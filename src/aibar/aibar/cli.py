@@ -4142,7 +4142,9 @@ def _build_result_panel(
     GNOME single-window progress-bar behavior, do not emit `Window <window>`
     headings, insert one blank separator between Copilot `Remaining credits`
     and `Cost` rows, and end with one right-aligned freshness line.
-    OpenRouter `OK` blocks render `Total cost: <currency_symbol><total_cost>`
+    OpenRouter `OK` blocks render the currency-symbol-prefixed
+    `Remaining credits:` row after `Resets in` (REQ-035, REQ-269), render
+    `Total cost: <currency_symbol><total_cost>`
     after the `Cost` row from `metrics.total_cost` and MUST NOT render
     `Requests`/`Tokens` rows because the key API exposes no request/token
     counters (REQ-155, REQ-157).
@@ -4167,6 +4169,7 @@ def _build_result_panel(
     @satisfies REQ-132
     @satisfies REQ-155
     @satisfies REQ-157
+    @satisfies REQ-269
     @satisfies REQ-245
     @satisfies REQ-246
     """
@@ -4242,6 +4245,7 @@ def _build_result_panel(
         in (
             ProviderName.CODEX,
             ProviderName.COPILOT,
+            ProviderName.OPENROUTER,
         )
         and m.remaining is not None
         and m.limit is not None
@@ -4249,9 +4253,16 @@ def _build_result_panel(
         if detail_lines and detail_lines[-1].startswith("Resets in: "):
             detail_lines.append("")
         # Legacy source-pattern anchor: lines.append(f"Remaining credits: {m.remaining:.1f} / {m.limit:.1f}")
-        detail_lines.append(
-            f"Remaining credits: {_format_bright_white_bold(f'{m.remaining:.1f}')} / {m.limit:.1f}"
-        )
+        if name == ProviderName.OPENROUTER:
+            detail_lines.append(
+                f"Remaining credits: "
+                f"{_format_bright_white_bold(f'{m.currency_symbol}{m.remaining:.1f}')} / "
+                f"{m.currency_symbol}{m.limit:.1f}"
+            )
+        else:
+            detail_lines.append(
+                f"Remaining credits: {_format_bright_white_bold(f'{m.remaining:.1f}')} / {m.limit:.1f}"
+            )
 
     copilot_has_remaining_credits = (
         name == ProviderName.COPILOT

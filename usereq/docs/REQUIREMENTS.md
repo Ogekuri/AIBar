@@ -207,6 +207,8 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-155**: OpenRouter `OK` CLI text blocks and GNOME provider cards MUST NOT render `Requests` or `Tokens` rows because the OpenRouter key API exposes no per-key request/token counters.
 - **REQ-156**: OpenRouter provider fetch MUST normalize API all-time usage `data.usage` into `UsageMetrics.total_cost`, with `None` when the value is absent or non-finite.
 - **REQ-157**: OpenRouter CLI text blocks and GNOME provider cards MUST render `Total cost: <currency_symbol><total_cost>` after the `Cost` row, and `show --json` MUST expose `metrics.total_cost`, when `total_cost` is finite.
+- **REQ-269**: MUST prefix both OpenRouter `Remaining credits` row values with `metrics.currency_symbol` in CLI text and GNOME provider cards, without hardcoding `$`.
+- **REQ-270**: MUST render the `Remaining credits` row on the OpenRouter GNOME provider card when cached status is `OK` and `metrics.remaining` and `metrics.limit` exist, and MUST hide it otherwise.
 - **REQ-012**: MUST ignore requested window for Copilot fetch, return effective window `30d`, and publish `premium_requests_extra_cost = max(premium_requests - premium_requests_included, 0) * copilot_extra_premium_request_cost` in payload, CLI text, and `show --json`.
 - **REQ-013**: MUST select Codex rate-limit primary window for `5h` and secondary window for other requested windows.
 - **REQ-014**: MUST attempt Codex token refresh when refresh token exists and `last_refresh` age is at least eight days.
@@ -232,7 +234,7 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-099**: `gnome-install` update flow MUST mask non-zero disable outcomes caused by extension absence and continue copy/enable without exposing raw disable errors.
 - **REQ-033**: `scripts/test-gnome-extension.sh` MUST NOT accept subcommand parameters and MUST execute its install-and-launch flow immediately on invocation without arguments.
 - **REQ-034**: MUST render reset countdown as `Resets in: <d>d <h>h <m>m` for durations >= 24 hours in CLI text output.
-- **REQ-035**: MUST print `Remaining credits: <remaining> / <limit>` for Codex and Copilot only when rendered status is `OK` and both values exist; line MUST follow `Resets in` after one blank line and `<remaining>` MUST be bold bright white.
+- **REQ-035**: MUST print `Remaining credits: <remaining> / <limit>` for Codex, Copilot, and OpenRouter only when rendered status is `OK` and both values exist; line MUST follow `Resets in` after one blank line and `<remaining>` MUST be bold bright white.
 - **REQ-036**: CLI text `show` MUST render `FAIL` provider/window blocks as `Status: FAIL`, blank line, `Reason: <reason>`, blank line, and `Updated: <datetime>, Next: <datetime>`, while `openai`, `codex`, `geminiai` `OK` blocks MUST normalize null API counters to `0`.
 - **REQ-037**: CLI text `show` and GNOME provider-card error blocks MUST NOT append HTTP status or retry-after metadata in `FAIL` output blocks.
 - **REQ-038**: MUST update only the refreshed provider idle-time entry after success by setting `last_success_at` to refresh completion time and `idle_until` to `last_success_at + idle_delay_seconds`, then persist epoch and human-readable values in `~/.cache/aibar/idle-time.json`.
@@ -448,7 +450,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 - **TST-008**: MUST verify `pyproject.toml` declares `[build-system]` with `hatchling`, `[project.scripts]` entry `aibar = "aibar.cli:main"`, `requires-python >= 3.12`, `[project.urls]`, `classifiers`, runtime `dependencies`, and dev-group `pytest` per CTN-019.
 - **TST-065**: MUST verify repository root tracks `.python-version` with content `3.12`.
 - **TST-009**: MUST verify `gnome-install` resolves package source, validates source directory, branches install/update by target-directory presence, executes update disable→copy→enable ordering, masks extension-absence disable failures, and exits non-zero on missing source; MUST verify `gnome-uninstall` disables extension then removes directory and exits non-zero when directory is missing.
-- **TST-010**: MUST verify `Remaining credits: <remaining> / <limit>` appears for Codex and Copilot only when corresponding status is `OK`, appears after one blank line following `Resets in`, and renders `<remaining>` as bold bright white.
+- **TST-010**: MUST verify `Remaining credits: <remaining> / <limit>` appears for Codex, Copilot, and OpenRouter only when corresponding status is `OK`, appears after one blank line following `Resets in`, and renders `<remaining>` as bold bright white.
 - **TST-011**: MUST verify every provider refresh failure updates provider-scoped idle-time using `idle_until = last_attempt_at + max(idle_delay_seconds, retry_after_seconds_or_0)`, including HTTP `429` and authentication failures without `retry_after` metadata.
 - **TST-013**: MUST verify `setup` prompts provider activation first, then `idle_delay_seconds`, `api_call_delay_milliseconds` (default `100`), `api_call_timeout_milliseconds` (default `5000`), `default_retry_after_seconds` (default `3600`), `gnome_refresh_interval_seconds`, `billing_data`, Copilot extra-premium cost (default `0.04`), currency prompts, and final logging prompts, and persists all values into `~/.config/aibar/config.json`.
 - **TST-055**: MUST verify `setup` presents and persists `enabled_providers` as the first setup section, with provider order `agy`, `openrouter`, `copilot`, `codex`, `openai`, `geminiai`.
@@ -550,6 +552,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 - **TST-117**: MUST verify `setup` GeminiAI credential prompts accept only service-account key JSON, reject OAuth client-secret JSON documents with a validation error, and expose no `login` credential source choice.
 - **TST-118**: MUST verify `setup` resolves `~`-prefixed and `$HOME`-prefixed GeminiAI service-account key file paths against the user home directory before reading.
 - **TST-119**: MUST verify `setup` re-prompts the GeminiAI service-account key file path after a file read or JSON decode failure and completes persistence once a readable JSON document is provided.
+- **TST-120**: MUST verify the OpenRouter OK CLI panel and GNOME card render the `Remaining credits` row with `metrics.currency_symbol` prefixes and hide it when `metrics.limit` is absent.
 
 ## 5. Evidence
 
@@ -611,7 +614,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-023 | `pyproject.toml` + `[project.scripts]` + `aibar = "aibar.cli:main"` declaration. |
 | REQ-024 | `src/aibar/aibar/__main__.py` + `main()` import and invocation from `aibar.cli`. |
 | REQ-034 | `src/aibar/aibar/cli.py` + `_format_reset_duration/_print_result` + day-token reset countdown formatting in text output. |
-| REQ-035 | `src/aibar/aibar/cli.py` + `_build_result_panel/_print_result` + remaining-credits line gated to `result.is_error == False` and `remaining/limit` presence. |
+| REQ-035 | `src/aibar/aibar/cli.py` + `_build_result_panel/_print_result` + remaining-credits line for Codex/Copilot/OpenRouter gated to `result.is_error == False` and `remaining/limit` presence. |
 | REQ-036 | `src/aibar/aibar/cli.py` + `_build_result_panel` failed-state branch returns after error diagnostics and suppresses usage/reset/quota/cost statistics lines; `openai/codex/geminiai` `Requests`/`Tokens` lines render with null→`0` normalization on `OK` states, while OpenRouter `OK` blocks omit `Requests`/`Tokens` rows and render the `Total cost:` row from `metrics.total_cost`. |
 | REQ-037 | `src/aibar/aibar/cli.py` + error-rendering lines include unified `HTTP status: <code>, Retry after: <seconds> sec.` string; `src/aibar/aibar/gnome-extension/.../extension.js` + provider-card error block includes equivalent retry metadata text. |
 | REQ-038 | `src/aibar/aibar/cli.py` + successful refresh path computes per-provider `idle_until = last_success_at + idle_delay_seconds` and writes provider-keyed epoch/human-readable values to `~/.cache/aibar/idle-time.json`. |
@@ -632,7 +635,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | TST-006 | `pi-usereq/docs/REFERENCES.md` + generated configured-source symbol coverage validates documentation inventory completeness. |
 | TST-007 | `tests/test_extension_quota_label.py` + single `Err` projection assertions for OAuth/rate-limit failures, provider-color bold-style assertions, normal-state order/style assertions, and zero-cost/missing-metric behavior checks. |
 | TST-008 | `tests/test_pyproject_metadata.py` + assertions for `[build-system]` backend, `[project.scripts]` entry, `requires-python`, `[project.urls]`, `classifiers`, runtime `dependencies` excluding `pytest`, and `[dependency-groups]` dev `pytest` in `pyproject.toml`. |
-| TST-010 | `src/aibar/aibar/cli.py` + `_build_result_panel` remaining-credits rendering path appears only for successful Codex/Copilot states. |
+| TST-010 | `src/aibar/aibar/cli.py` + `_build_result_panel` remaining-credits rendering path appears only for successful Codex/Copilot/OpenRouter states. |
 | TST-011 | `tests/test_cli_idle_time_429.py` + provider failure scenarios verify provider-scoped `idle_until = last_attempt_at + max(idle_delay_seconds, retry_after_seconds_or_0)` updates across HTTP `429` and auth failures without retry-after metadata. |
 | TST-013 | `tests/test_setup_runtime_config.py` + setup prompt-order/default assertions and `~/.config/aibar/config.json` persistence checks for idle delay, API delay, and gnome_refresh_interval_seconds. |
 | TST-014 | `tests/test_cli_idle_cache.py` + provider-scoped idle-time future/missing/expired branches verify per-provider cache-serving behavior and refresh gating in `show`. |
@@ -891,3 +894,6 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-253 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` DeepSeek monetary markup; `_panelBalanceText` keeps the panel token on `metrics.remaining`. |
 | TST-112 | `tests/test_deepseek_provider.py` + monetary-row and absent `Spent`/`Cost` assertions for CLI and GNOME. |
 | TST-113 | `tests/test_deepseek_provider.py` + `#FF375F` stylesheet and `\033[38;5;204m` CLI color assertions. |
+| REQ-269 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter remaining-credits row prefixing both values with `metrics.currency_symbol`; `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter remaining-credits markup. |
+| REQ-270 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` + `shouldRenderRemainingCredits` including `openrouter` with FAIL-path `byokLabel` hide and BYOK fallback. |
+| TST-120 | `src/aibar/aibar/cli.py` + `_build_result_panel` and `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` provide the OpenRouter remaining-credits assertion points; dedicated standalone test pending (no existing test maps to this behavior). |

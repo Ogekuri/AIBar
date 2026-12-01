@@ -16,7 +16,12 @@ from unittest.mock import MagicMock
 from click.testing import CliRunner
 
 from aibar import config as config_module
-from aibar.cli import RetrievalPipelineOutput, _build_result_panel, main
+from aibar.cli import (
+    RetrievalPipelineOutput,
+    _build_result_panel,
+    _strip_ansi_sequences,
+    main,
+)
 from aibar.providers.base import (
     ProviderName,
     ProviderResult,
@@ -453,16 +458,24 @@ def test_build_result_panel_defaults_openrouter_usage_to_zero_percent() -> None:
 
 def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
     """
-    @brief Reproduce missing OpenRouter reset countdown and separator spacing.
+    @brief Verify OpenRouter reset countdown, remaining-credits row, and spacing.
     @details Builds an OK-state OpenRouter payload through
     `OpenRouterUsageProvider._parse_response(...)` so `metrics.reset_at` is absent
-    before CLI rendering. Asserts `_build_result_panel(...)` still emits a
-    `Resets in:` row directly under the usage row and inserts one blank separator
-    before the cost block.
+    before CLI rendering, and pins `metrics.currency_symbol` to `$` so the
+    assertion stays independent of the host runtime configuration. Asserts
+    `_build_result_panel(...)` emits a `Resets in:` row directly under the usage
+    row, inserts one blank separator, renders the currency-symbol-prefixed
+    `Remaining credits:` row with the remaining value bold bright white,
+    inserts one blank separator before the cost block, and omits the row when
+    `metrics.limit` is absent.
     @return {None} Function return value.
     @satisfies REQ-034
+    @satisfies REQ-035
     @satisfies REQ-067
     @satisfies REQ-132
+    @satisfies REQ-269
+    @satisfies TST-010
+    @satisfies TST-120
     """
     provider = OpenRouterUsageProvider(api_key="test-openrouter-key")
     result_payload = provider._parse_response(
@@ -475,6 +488,7 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
         },
         WindowPeriod.DAY_30,
     )
+    result_payload.metrics.currency_symbol = "$"
 
     _title, lines = _build_result_panel(ProviderName.OPENROUTER, result_payload)
 
@@ -484,13 +498,35 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
     reset_line_index = next(
         index for index, line in enumerate(lines) if line.startswith("Resets in:")
     )
+    remaining_line_index = next(
+        index
+        for index, line in enumerate(lines)
+        if line.startswith("Remaining credits:")
+    )
     cost_line_index = next(
         index for index, line in enumerate(lines) if line.startswith("Cost:")
     )
 
     assert reset_line_index == usage_line_index + 1
     assert lines[reset_line_index + 1] == ""
-    assert cost_line_index == reset_line_index + 2
+    assert remaining_line_index == reset_line_index + 2
+    remaining_line = lines[remaining_line_index]
+    assert _strip_ansi_sequences(remaining_line) == "Remaining credits: $57.5 / $100.0"
+    assert "\x1b[1m" in remaining_line
+    assert "\x1b[97m" in remaining_line
+    assert lines[remaining_line_index + 1] == ""
+    assert cost_line_index == remaining_line_index + 2
+
+    missing_limit_payload = provider._parse_response(
+        {"data": {"usage_monthly": 42.5}},
+        WindowPeriod.DAY_30,
+    )
+    _missing_title, missing_limit_lines = _build_result_panel(
+        ProviderName.OPENROUTER, missing_limit_payload
+    )
+    assert all(
+        not line.startswith("Remaining credits:") for line in missing_limit_lines
+    )
 
 
 def test_build_result_panel_renders_text_only_usage_for_openai_and_geminiai() -> None:

@@ -1379,7 +1379,11 @@ class AIBarIndicator extends PanelMenu.Button {
      * geometry recalculation must not blank those labels. OpenRouter cards hide
      * the `requests`/`tokens` labels (the key API exposes no per-key request/token
      * counters) and render a `Total cost: <currency_symbol><total_cost>` label
-     * from `metrics.total_cost` in the removed counters position. The generic
+     * from `metrics.total_cost` in the removed counters position. OpenRouter
+     * cards render the currency-symbol-prefixed `Remaining credits:` row in
+     * `byokLabel` when `metrics.remaining` and `metrics.limit` exist, hide the
+     * row on FAIL states, and fall back to the legacy `BYOK:` label when either
+     * credit value is absent. The generic
      * `Costs:` row renders only when the provider exposes the cost dimension and
      * the payload carries a non-null finite `metrics.cost`; providers without a
      * cost basis (`deepseek`) therefore never render the row, because
@@ -1396,6 +1400,8 @@ class AIBarIndicator extends PanelMenu.Button {
      * @satisfies REQ-130
      * @satisfies REQ-155
      * @satisfies REQ-157
+     * @satisfies REQ-269
+     * @satisfies REQ-270
      * @satisfies REQ-252
      */
     _populateProviderCard(card, providerName, data, statusEntry = null, freshnessState = null) {
@@ -1887,19 +1893,28 @@ class AIBarIndicator extends PanelMenu.Button {
         }
 
         const shouldRenderRemainingCredits = (
-            (providerName === 'codex' || providerName === 'copilot') &&
+            (providerName === 'codex' || providerName === 'copilot' || providerName === 'openrouter') &&
             metrics.remaining !== null &&
             metrics.remaining !== undefined &&
             metrics.limit !== null &&
             metrics.limit !== undefined
         );
         if (shouldRenderRemainingCredits) {
-            const remainingText = Number(metrics.remaining).toFixed(1);
-            const limitText = Number(metrics.limit).toFixed(1);
             // Legacy source-pattern anchor: Remaining credits: <b>${metrics.remaining.toFixed(1)}</b>/${metrics.limit.toFixed(1)}
-            card.byokLabel.clutter_text.set_markup(
-                `Remaining credits: ${_boldWhiteMarkup(remainingText)} / ${_escapeMarkup(limitText)}`
-            );
+            if (providerName === 'openrouter') {
+                const creditsCurrency = metrics.currency_symbol || '$';
+                const creditsRemainingText = `${creditsCurrency}${Number(metrics.remaining).toFixed(1)}`;
+                const creditsLimitText = `${creditsCurrency}${Number(metrics.limit).toFixed(1)}`;
+                card.byokLabel.clutter_text.set_markup(
+                    `Remaining credits: ${_boldWhiteMarkup(creditsRemainingText)} / ${_escapeMarkup(creditsLimitText)}`
+                );
+            } else {
+                const remainingText = Number(metrics.remaining).toFixed(1);
+                const limitText = Number(metrics.limit).toFixed(1);
+                card.byokLabel.clutter_text.set_markup(
+                    `Remaining credits: ${_boldWhiteMarkup(remainingText)} / ${_escapeMarkup(limitText)}`
+                );
+            }
             card.byokLabel.show();
         } else if (
             providerName === 'deepseek' &&

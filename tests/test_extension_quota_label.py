@@ -826,3 +826,33 @@ def test_extension_filters_disabled_providers_before_ui_projection() -> None:
     assert "tabData.button.hide();" in source
     assert "card.container.hide();" in source
 
+
+def test_openrouter_remaining_credits_row_uses_currency_symbol_markup() -> None:
+    """
+    @brief Verify OpenRouter card renders the currency-symbol-prefixed Remaining credits row.
+    @details Asserts `shouldRenderRemainingCredits` includes `openrouter`, the
+    OpenRouter branch prefixes both credit values with the resolved
+    `metrics.currency_symbol` fallback, wraps the remaining value in
+    `_boldWhiteMarkup`, escapes the limit value, keeps the legacy anchor comment
+    intact, and keeps the `byokLabel` hide path for rows without values.
+    @return {None} Function return value.
+    @satisfies REQ-269
+    @satisfies REQ-270
+    @satisfies TST-120
+    """
+    source = EXTENSION_PATH.read_text(encoding="utf-8")
+    assert (
+        "(providerName === 'codex' || providerName === 'copilot' || "
+        "providerName === 'openrouter') &&"
+    ) in source
+    assert "const creditsCurrency = metrics.currency_symbol || '$';" in source
+    assert (
+        "`Remaining credits: ${_boldWhiteMarkup(creditsRemainingText)} / "
+        "${_escapeMarkup(creditsLimitText)}`"
+    ) in source
+    assert (
+        "// Legacy source-pattern anchor: Remaining credits: "
+        "<b>${metrics.remaining.toFixed(1)}</b>/${metrics.limit.toFixed(1)}"
+    ) in source
+    assert "card.byokLabel.hide();" in source
+
