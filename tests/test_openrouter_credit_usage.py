@@ -324,3 +324,38 @@ def test_fetch_credits_omits_non_finite_fields(monkeypatch: pytest.MonkeyPatch) 
 
     assert not result.is_error
     assert result.raw["openrouter_credits"] == {"total_available": 18.15}
+
+
+def test_fetch_credits_derives_total_available_from_real_payload(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """
+    @brief Verify total_available is derived when the credits API omits it.
+    @details Uses the observed real credits payload shape (`total_credits` and
+    `total_usage` only) and asserts `raw.openrouter_credits.total_available`
+    equals `total_credits - total_usage` so the Pay-as-you-go balance row can
+    render; explicitly provided `total_available` values are never overwritten.
+    @param monkeypatch {pytest.MonkeyPatch} Pytest monkeypatch fixture.
+    @return {None} Function return value.
+    @satisfies REQ-272
+    @satisfies REQ-273
+    @satisfies TST-121
+    """
+    provider = OpenRouterUsageProvider(api_key="test-openrouter-key")
+    key_payload = {"data": {"usage_monthly": 0.0, "limit": 50.0}}
+    credits_payload = {"data": {"total_credits": 150, "total_usage": 131.849553551}}
+    client = _install_openrouter_transport(
+        monkeypatch,
+        {
+            provider.USAGE_URL: _FakeResponse(200, key_payload),
+            provider.CREDITS_URL: _FakeResponse(200, credits_payload),
+        },
+    )
+
+    result = asyncio.run(provider.fetch(WindowPeriod.DAY_30))
+
+    assert client.calls == [provider.USAGE_URL, provider.CREDITS_URL]
+    assert not result.is_error
+    assert result.raw["openrouter_credits"]["total_available"] == pytest.approx(
+        150 - 131.849553551
+    )

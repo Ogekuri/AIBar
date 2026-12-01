@@ -152,7 +152,7 @@ class OpenRouterUsageProvider(BaseProvider):
     ) -> dict:
         """
         @brief Fetch and normalize the OpenRouter account-credits payload non-fatally.
-        @details Issues one GET to `CREDITS_URL` (REQ-271), decodes the `data` object, and normalizes `total_credits`, `total_usage`, and `total_available` through `_to_optional_float` into one float record (REQ-272). HTTP failures, non-JSON payloads, missing `data`, and transport errors return an empty record so the key-usage result stays unchanged.
+        @details Issues one GET to `CREDITS_URL` (REQ-271), decodes the `data` object, and normalizes `total_credits`, `total_usage`, and `total_available` through `_to_optional_float` into one float record (REQ-272); when the API omits `total_available`, it is derived as `total_credits - total_usage` when both components are finite so the Pay-as-you-go balance surface stays populated. HTTP failures, non-JSON payloads, missing `data`, and transport errors return an empty record so the key-usage result stays unchanged.
         @param client {httpx.AsyncClient} Shared asynchronous client with the key timeout.
         @param headers {dict} Key-authentication request headers.
         @return {dict} Normalized credits record; empty when unavailable.
@@ -174,6 +174,11 @@ class OpenRouterUsageProvider(BaseProvider):
                 value = self._to_optional_float(credits_data.get(field))
                 if value is not None:
                     credits[field] = value
+            if "total_available" not in credits:
+                total_credits = credits.get("total_credits")
+                total_usage = credits.get("total_usage")
+                if total_credits is not None and total_usage is not None:
+                    credits["total_available"] = total_credits - total_usage
             return credits
         except (httpx.HTTPError, ValueError):
             return {}

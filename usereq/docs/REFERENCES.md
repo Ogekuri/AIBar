@@ -4155,7 +4155,7 @@ from aibar.config import resolve_currency_symbol
 
 ---
 
-# openrouter.py | Python | 305L | 14 symbols | 6 imports | 13 comments
+# openrouter.py | Python | 310L | 14 symbols | 6 imports | 13 comments
 > Path: `src/aibar/aibar/providers/openrouter.py`
 - @brief OpenRouter key usage and credit provider.
 - @details Fetches key usage snapshots and credit limits, then transforms provider payloads into normalized cost and credit quota metrics. Exposes the all-time API usage total (`data.usage`) as `UsageMetrics.total_cost`; the key API exposes no per-key request/token counters so those metrics stay `None`.
@@ -4205,10 +4205,10 @@ from aibar.config import resolve_currency_symbol
 
 ### fn `async def _fetch_credits(` `priv` (L150-151)
 
-### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L181-243)
+### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L186-248)
 - @brief Fetch and normalize the OpenRouter account-credits payload non-fatally.
 - @brief Normalize OpenRouter key-usage payload to ProviderResult with API credit quota.
-- @details Issues one GET to `CREDITS_URL` (REQ-271), decodes the `data` object, and normalizes `total_credits`, `total_usage`, and `total_available` through `_to_optional_float` into one float record (REQ-272). HTTP failures, non-JSON payloads, missing `data`, and transport errors return an empty record so the key-usage result stays unchanged.
+- @details Issues one GET to `CREDITS_URL` (REQ-271), decodes the `data` object, and normalizes `total_credits`, `total_usage`, and `total_available` through `_to_optional_float` into one float record (REQ-272); when the API omits `total_available`, it is derived as `total_credits - total_usage` when both components are finite so the Pay-as-you-go balance surface stays populated. HTTP failures, non-JSON payloads, missing `data`, and transport errors return an empty record so the key-usage result stays unchanged.
 - @details Derives current spend from `usage_monthly` via `_get_usage`, then projects that spend against the API key credit total `data.limit` so the normalized `metrics.limit` equals the total credit and `metrics.remaining` equals `limit - cost` residual credit (negative when spend exceeds purchased credits). `UsageMetrics.usage_percent` then resolves to `cost / (cost + remaining) * 100` (equivalent to `cost / limit * 100`), exceeding `100` when over-credit so the shared >100 over-limit progress-bar segment renders identically to Copilot over-quota bars. When `data.limit` is absent or zero (e.g. free-tier keys), `limit` and `remaining` normalize to `None` so `usage_percent` becomes `None` and renderers fall back to the zero-percent usage display. `metrics.total_cost` normalizes the all-time API usage total `data.usage` (raw `data` is preserved unmodified for `show --json` consumers); `requests`/`input_tokens`/`output_tokens` remain `None` because the key API exposes no per-key request/token counters (REQ-155).
 - @param client {httpx.AsyncClient} Shared asynchronous client with the key timeout.
 - @param headers {dict} Key-authentication request headers.
@@ -4226,27 +4226,27 @@ from aibar.config import resolve_currency_symbol
 - @satisfies REQ-155
 - @satisfies REQ-156
 
-### fn `def _get_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L244-257)
+### fn `def _get_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L249-262)
 - @brief Execute get usage.
 - @details Applies get usage logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param payload {dict} Input parameter `payload`.
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {float} Function return value.
 
-### fn `def _get_byok_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L258-271)
+### fn `def _get_byok_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L263-276)
 - @brief Execute get byok usage.
 - @details Applies get byok usage logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param payload {dict} Input parameter `payload`.
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {float} Function return value.
 
-### fn `def _to_float(self, value: float | int | None) -> float` `priv` (L272-285)
+### fn `def _to_float(self, value: float | int | None) -> float` `priv` (L277-290)
 - @brief Execute to float.
 - @details Applies to float logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param value {float | int | None} Input parameter `value`.
 - @return {float} Function return value.
 
-### fn `def _to_optional_float(self, value: object) -> float | None` `priv` (L286-306)
+### fn `def _to_optional_float(self, value: object) -> float | None` `priv` (L291-311)
 - @brief Convert one API numeric field to float preserving missing values as None.
 - @details Extracts `data.usage` (all-time API usage total) into a normalized `UsageMetrics.total_cost` value. Returns `None` for absent, non-numeric, and non-finite payload values so renderers can distinguish unavailable totals from exact zero usage.
 - @param value {object} Raw candidate value from the OpenRouter key payload.
@@ -4265,11 +4265,11 @@ from aibar.config import resolve_currency_symbol
 |`OpenRouterUsageProvider.get_config_help`|fn|pub|54-61|def get_config_help(self) -> str|
 |`fetch`|fn|pub|67-149|async def fetch(self, window: WindowPeriod = WindowPeriod...|
 |`_fetch_credits`|fn|priv|150-151|async def _fetch_credits(|
-|`_parse_response`|fn|priv|181-243|def _parse_response(self, data: dict, window: WindowPerio...|
-|`_get_usage`|fn|priv|244-257|def _get_usage(self, payload: dict, window: WindowPeriod)...|
-|`_get_byok_usage`|fn|priv|258-271|def _get_byok_usage(self, payload: dict, window: WindowPe...|
-|`_to_float`|fn|priv|272-285|def _to_float(self, value: float | int | None) -> float|
-|`_to_optional_float`|fn|priv|286-306|def _to_optional_float(self, value: object) -> float | None|
+|`_parse_response`|fn|priv|186-248|def _parse_response(self, data: dict, window: WindowPerio...|
+|`_get_usage`|fn|priv|249-262|def _get_usage(self, payload: dict, window: WindowPeriod)...|
+|`_get_byok_usage`|fn|priv|263-276|def _get_byok_usage(self, payload: dict, window: WindowPe...|
+|`_to_float`|fn|priv|277-290|def _to_float(self, value: float | int | None) -> float|
+|`_to_optional_float`|fn|priv|291-311|def _to_optional_float(self, value: object) -> float | None|
 
 
 ---
