@@ -206,13 +206,15 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-154**: MUST render OpenRouter usage-row and GNOME single-window bar labels with the effective-window label `30d`, because the OpenRouter key API exposes no explicit timeframe field (it returns `usage_daily`, `usage_weekly`, `usage_monthly`, and all-time `usage` basis values only) and the fixed `WindowPeriod.DAY_30` effective window matches the `usage_monthly` credit basis.
 - **REQ-155**: OpenRouter `OK` CLI text blocks and GNOME provider cards MUST NOT render `Requests` or `Tokens` rows because the OpenRouter key API exposes no per-key request/token counters.
 - **REQ-156**: OpenRouter provider fetch MUST normalize API all-time usage `data.usage` into `UsageMetrics.total_cost`, with `None` when the value is absent or non-finite.
-- **REQ-157**: OpenRouter CLI text blocks and GNOME provider cards MUST render `Total cost: <currency_symbol><total_cost>` after the `Cost` row, and `show --json` MUST expose `metrics.total_cost`, when `total_cost` is finite.
-- **REQ-269**: MUST prefix both OpenRouter `Remaining credits` row values with `metrics.currency_symbol` in CLI text and GNOME provider cards, without hardcoding `$`.
-- **REQ-270**: MUST render the `Remaining credits` row on the OpenRouter GNOME provider card when cached status is `OK` and `metrics.remaining` and `metrics.limit` exist, and MUST hide it otherwise.
+- **REQ-157**: OpenRouter CLI text blocks and GNOME provider cards MUST render `Account usage (all-time): <currency_symbol><total_cost>`, and `show --json` MUST expose `metrics.total_cost`, when `total_cost` is finite.
+- **REQ-269**: OpenRouter monetary rows MUST render values as `<currency_symbol><value>` with two decimals in bold bright white form in CLI text and GNOME cards, without hardcoding `$`.
+- **REQ-270**: The OpenRouter GNOME card MUST render `Key limit`, `Key spent`, and `Key remaining` rows from `metrics.limit`, `metrics.cost`, and `metrics.remaining`, hidden when values are absent.
 - **REQ-271**: `OpenRouterUsageProvider.fetch` MUST issue a second `GET https://openrouter.ai/api/v1/credits` request with the key-authentication headers within the same client and timeout, treated as non-fatal on HTTP failure.
 - **REQ-272**: OpenRouter fetch MUST normalize credits fields `total_credits`, `total_usage`, and `total_available` into `raw.openrouter_credits` float records, omitted when absent or non-finite.
-- **REQ-273**: OpenRouter OK CLI panels MUST render `Pay-as-you-go balance: <currency_symbol><total_available>` when `raw.openrouter_credits.total_available` exists, and omit the row otherwise.
-- **REQ-274**: The OpenRouter GNOME card MUST render the `Pay-as-you-go balance` row from `raw.openrouter_credits.total_available` on OK state, hidden on FAIL or absent value.
+- **REQ-273**: OpenRouter OK CLI panels MUST render `Account balance: <currency_symbol><total_available>` as the final monetary block row when the credits payload provides it.
+- **REQ-274**: The OpenRouter GNOME card MUST render `Account balance: <currency_symbol><total_available>` as the final `tokensLabel` line when the credits payload provides it.
+- **REQ-275**: OpenRouter OK CLI panels MUST render the monetary block rows `Key limit (30d)`, `Key spent (30d)`, `Key remaining (30d)`, `Account usage (all-time)`, and `Account balance` in this order, each omitted when its value is absent.
+- **REQ-276**: The OpenRouter GNOME card MUST reproduce the CLI monetary block labels and order, combining `Account usage` and `Account balance` into one two-line `tokensLabel`.
 - **REQ-012**: MUST ignore requested window for Copilot fetch, return effective window `30d`, and publish `premium_requests_extra_cost = max(premium_requests - premium_requests_included, 0) * copilot_extra_premium_request_cost` in payload, CLI text, and `show --json`.
 - **REQ-013**: MUST select Codex rate-limit primary window for `5h` and secondary window for other requested windows.
 - **REQ-014**: MUST attempt Codex token refresh when refresh token exists and `last_refresh` age is at least eight days.
@@ -238,7 +240,7 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-099**: `gnome-install` update flow MUST mask non-zero disable outcomes caused by extension absence and continue copy/enable without exposing raw disable errors.
 - **REQ-033**: `scripts/test-gnome-extension.sh` MUST NOT accept subcommand parameters and MUST execute its install-and-launch flow immediately on invocation without arguments.
 - **REQ-034**: MUST render reset countdown as `Resets in: <d>d <h>h <m>m` for durations >= 24 hours in CLI text output.
-- **REQ-035**: MUST print `Remaining credits: <remaining> / <limit>` for Codex, Copilot, and OpenRouter only when rendered status is `OK` and both values exist; line MUST follow `Resets in` after one blank line and `<remaining>` MUST be bold bright white.
+- **REQ-035**: MUST print `Remaining credits: <remaining> / <limit>` for Codex and Copilot only when rendered status is `OK` and both values exist; line MUST follow `Resets in` after one blank line and `<remaining>` MUST be bold bright white.
 - **REQ-036**: CLI text `show` MUST render `FAIL` provider/window blocks as `Status: FAIL`, blank line, `Reason: <reason>`, blank line, and `Updated: <datetime>, Next: <datetime>`, while `openai`, `codex`, `geminiai` `OK` blocks MUST normalize null API counters to `0`.
 - **REQ-037**: CLI text `show` and GNOME provider-card error blocks MUST NOT append HTTP status or retry-after metadata in `FAIL` output blocks.
 - **REQ-038**: MUST update only the refreshed provider idle-time entry after success by setting `last_success_at` to refresh completion time and `idle_until` to `last_success_at + idle_delay_seconds`, then persist epoch and human-readable values in `~/.cache/aibar/idle-time.json`.
@@ -454,7 +456,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 - **TST-008**: MUST verify `pyproject.toml` declares `[build-system]` with `hatchling`, `[project.scripts]` entry `aibar = "aibar.cli:main"`, `requires-python >= 3.12`, `[project.urls]`, `classifiers`, runtime `dependencies`, and dev-group `pytest` per CTN-019.
 - **TST-065**: MUST verify repository root tracks `.python-version` with content `3.12`.
 - **TST-009**: MUST verify `gnome-install` resolves package source, validates source directory, branches install/update by target-directory presence, executes update disable→copy→enable ordering, masks extension-absence disable failures, and exits non-zero on missing source; MUST verify `gnome-uninstall` disables extension then removes directory and exits non-zero when directory is missing.
-- **TST-010**: MUST verify `Remaining credits: <remaining> / <limit>` appears for Codex, Copilot, and OpenRouter only when corresponding status is `OK`, appears after one blank line following `Resets in`, and renders `<remaining>` as bold bright white.
+- **TST-010**: MUST verify `Remaining credits: <remaining> / <limit>` appears for Codex and Copilot only when corresponding status is `OK`, appears after one blank line following `Resets in`, and renders `<remaining>` as bold bright white.
 - **TST-011**: MUST verify every provider refresh failure updates provider-scoped idle-time using `idle_until = last_attempt_at + max(idle_delay_seconds, retry_after_seconds_or_0)`, including HTTP `429` and authentication failures without `retry_after` metadata.
 - **TST-013**: MUST verify `setup` prompts provider activation first, then `idle_delay_seconds`, `api_call_delay_milliseconds` (default `100`), `api_call_timeout_milliseconds` (default `5000`), `default_retry_after_seconds` (default `3600`), `gnome_refresh_interval_seconds`, `billing_data`, Copilot extra-premium cost (default `0.04`), currency prompts, and final logging prompts, and persists all values into `~/.config/aibar/config.json`.
 - **TST-055**: MUST verify `setup` presents and persists `enabled_providers` as the first setup section, with provider order `agy`, `openrouter`, `copilot`, `codex`, `openai`, `geminiai`.
@@ -556,9 +558,10 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 - **TST-117**: MUST verify `setup` GeminiAI credential prompts accept only service-account key JSON, reject OAuth client-secret JSON documents with a validation error, and expose no `login` credential source choice.
 - **TST-118**: MUST verify `setup` resolves `~`-prefixed and `$HOME`-prefixed GeminiAI service-account key file paths against the user home directory before reading.
 - **TST-119**: MUST verify `setup` re-prompts the GeminiAI service-account key file path after a file read or JSON decode failure and completes persistence once a readable JSON document is provided.
-- **TST-120**: MUST verify the OpenRouter OK CLI panel and GNOME card render the `Remaining credits` row with `metrics.currency_symbol` prefixes and hide it when `metrics.limit` is absent.
+- **TST-120**: MUST verify OpenRouter OK CLI panel and GNOME card render the `Key limit`, `Key spent`, and `Key remaining` rows with `metrics.currency_symbol` prefixes and hide them when `metrics.limit` is absent.
 - **TST-121**: MUST verify the OpenRouter credits fetch is non-fatal, maps `total_credits`, `total_usage`, and `total_available` into `raw.openrouter_credits` only when finite, and survives the cache round-trip.
-- **TST-122**: MUST verify the OpenRouter OK CLI panel and GNOME card render the currency-symbol-prefixed `Pay-as-you-go balance` row and hide it when `total_available` is absent.
+- **TST-122**: MUST verify the OpenRouter OK CLI panel and GNOME card render the currency-symbol-prefixed `Account balance` row and hide it when `total_available` is absent.
+- **TST-123**: MUST verify the OpenRouter GNOME card reproduces the CLI monetary block labels and order by combining `Account usage` and `Account balance` into one two-line `tokensLabel`.
 
 ## 5. Evidence
 
@@ -605,7 +608,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-154 | `src/aibar/aibar/cli.py` + `_build_result_panel`/`_build_cli_usage_line` + `usage_window_label = label or result.window.value` renders the `30d` effective-window label on OpenRouter OK usage rows; `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` + `configuredWindowLabel` renders `30d` on OpenRouter single-window bars; the key API exposes no explicit timeframe field (only `usage_daily`/`usage_weekly`/`usage_monthly`/`usage`), so the fixed `WindowPeriod.DAY_30` label matches the `usage_monthly` credit basis (REQ-011). |
 | REQ-155 | `src/aibar/aibar/cli.py` + `_API_COUNTER_PROVIDERS`/`_provider_supports_api_counters`/`_build_result_panel` + OpenRouter excluded from null-to-zero counter normalization; `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `API_COUNTER_PROVIDERS`/`_providerSupportsApiCounters`/`_populateProviderCard` + OpenRouter cards hide `requests`/`tokens` labels when counters are null. |
 | REQ-156 | `src/aibar/aibar/providers/openrouter.py` + `_parse_response` + `UsageMetrics.total_cost` normalized from `data.usage` all-time usage with `None` fallback. |
-| REQ-157 | `src/aibar/aibar/cli.py` + `_build_result_panel` + `Total cost: <currency_symbol><total_cost>` row emitted after the OpenRouter `Cost` row; `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` + OpenRouter `Total cost: <currency_symbol><total_cost>` label rendered in the removed counters position. |
+| REQ-157 | `src/aibar/aibar/cli.py` + `_build_result_panel` + `Account usage (all-time): <currency_symbol><total_cost>` monetary block row; `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` + OpenRouter `Account usage (all-time)` first `tokensLabel` line. |
 | REQ-012 | `src/aibar/aibar/providers/copilot.py` + `fetch` + sets `effective_window = WindowPeriod.DAY_30` and returns that window. |
 | REQ-013 | `src/aibar/aibar/providers/codex.py` + `_parse_response` + `window_key = "primary_window" if 5h else "secondary_window"`. |
 | REQ-014 | `src/aibar/aibar/providers/codex.py` + `CodexCredentials.needs_refresh` + threshold `age.days >= 8`; `CodexProvider.fetch` calls refresher. |
@@ -620,7 +623,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-023 | `pyproject.toml` + `[project.scripts]` + `aibar = "aibar.cli:main"` declaration. |
 | REQ-024 | `src/aibar/aibar/__main__.py` + `main()` import and invocation from `aibar.cli`. |
 | REQ-034 | `src/aibar/aibar/cli.py` + `_format_reset_duration/_print_result` + day-token reset countdown formatting in text output. |
-| REQ-035 | `src/aibar/aibar/cli.py` + `_build_result_panel/_print_result` + remaining-credits line for Codex/Copilot/OpenRouter gated to `result.is_error == False` and `remaining/limit` presence. |
+| REQ-035 | `src/aibar/aibar/cli.py` + `_build_result_panel/_print_result` + remaining-credits line for Codex/Copilot gated to `result.is_error == False` and `remaining/limit` presence. |
 | REQ-036 | `src/aibar/aibar/cli.py` + `_build_result_panel` failed-state branch returns after error diagnostics and suppresses usage/reset/quota/cost statistics lines; `openai/codex/geminiai` `Requests`/`Tokens` lines render with null→`0` normalization on `OK` states, while OpenRouter `OK` blocks omit `Requests`/`Tokens` rows and render the `Total cost:` row from `metrics.total_cost`. |
 | REQ-037 | `src/aibar/aibar/cli.py` + error-rendering lines include unified `HTTP status: <code>, Retry after: <seconds> sec.` string; `src/aibar/aibar/gnome-extension/.../extension.js` + provider-card error block includes equivalent retry metadata text. |
 | REQ-038 | `src/aibar/aibar/cli.py` + successful refresh path computes per-provider `idle_until = last_success_at + idle_delay_seconds` and writes provider-keyed epoch/human-readable values to `~/.cache/aibar/idle-time.json`. |
@@ -641,7 +644,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | TST-006 | `pi-usereq/docs/REFERENCES.md` + generated configured-source symbol coverage validates documentation inventory completeness. |
 | TST-007 | `tests/test_extension_quota_label.py` + single `Err` projection assertions for OAuth/rate-limit failures, provider-color bold-style assertions, normal-state order/style assertions, and zero-cost/missing-metric behavior checks. |
 | TST-008 | `tests/test_pyproject_metadata.py` + assertions for `[build-system]` backend, `[project.scripts]` entry, `requires-python`, `[project.urls]`, `classifiers`, runtime `dependencies` excluding `pytest`, and `[dependency-groups]` dev `pytest` in `pyproject.toml`. |
-| TST-010 | `src/aibar/aibar/cli.py` + `_build_result_panel` remaining-credits rendering path appears only for successful Codex/Copilot/OpenRouter states. |
+| TST-010 | `src/aibar/aibar/cli.py` + `_build_result_panel` remaining-credits rendering path appears only for successful Codex/Copilot states. |
 | TST-011 | `tests/test_cli_idle_time_429.py` + provider failure scenarios verify provider-scoped `idle_until = last_attempt_at + max(idle_delay_seconds, retry_after_seconds_or_0)` updates across HTTP `429` and auth failures without retry-after metadata. |
 | TST-013 | `tests/test_setup_runtime_config.py` + setup prompt-order/default assertions and `~/.config/aibar/config.json` persistence checks for idle delay, API delay, and gnome_refresh_interval_seconds. |
 | TST-014 | `tests/test_cli_idle_cache.py` + provider-scoped idle-time future/missing/expired branches verify per-provider cache-serving behavior and refresh gating in `show`. |
@@ -900,12 +903,15 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-253 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` DeepSeek monetary markup; `_panelBalanceText` keeps the panel token on `metrics.remaining`. |
 | TST-112 | `tests/test_deepseek_provider.py` + monetary-row and absent `Spent`/`Cost` assertions for CLI and GNOME. |
 | TST-113 | `tests/test_deepseek_provider.py` + `#FF375F` stylesheet and `\033[38;5;204m` CLI color assertions. |
-| REQ-269 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter remaining-credits row prefixing both values with `metrics.currency_symbol`; `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter remaining-credits markup. |
+| REQ-269 | `src/aibar/aibar/cli.py` + `_build_result_panel` and `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter monetary rows rendering two-decimal bold values prefixed with `metrics.currency_symbol`. |
 | REQ-270 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` + `shouldRenderRemainingCredits` including `openrouter` with FAIL-path `byokLabel` hide and BYOK fallback. |
-| TST-120 | `src/aibar/aibar/cli.py` + `_build_result_panel` and `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` provide the OpenRouter remaining-credits assertion points; dedicated standalone test pending (no existing test maps to this behavior). |
+| TST-120 | `tests/test_cli_show_status_messages.py` + `tests/test_extension_quota_label.py` + OpenRouter `Key limit`/`Key spent`/`Key remaining` rendering assertions. |
 | REQ-271 | `src/aibar/aibar/providers/openrouter.py` + `OpenRouterUsageProvider.fetch/_fetch_credits` + non-fatal second GET to `https://openrouter.ai/api/v1/credits` via `CREDITS_URL`. |
 | REQ-272 | `src/aibar/aibar/providers/openrouter.py` + `_fetch_credits/_to_optional_float` + `raw.openrouter_credits` float mapping omitted when absent or non-finite. |
-| REQ-273 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter `Pay-as-you-go balance:` row from `raw.openrouter_credits.total_available`. |
-| REQ-274 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter `Pay-as-you-go balance:` label on `tokensLabel` from `raw.openrouter_credits.total_available`. |
+| REQ-273 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter `Account balance:` final monetary row from `raw.openrouter_credits.total_available`. |
+| REQ-274 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter `Account balance:` final `tokensLabel` line. |
+| REQ-275 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter monetary block `Key limit (30d)`/`Key spent (30d)`/`Key remaining (30d)`/`Account usage (all-time)`/`Account balance` ordered rows. |
+| REQ-276 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` two-line `tokensLabel` combining `Account usage (all-time)` and `Account balance`. |
 | TST-121 | `tests/test_openrouter_credit_usage.py` + fetch non-fatal/raw-mapping/cache-round-trip assertions. |
-| TST-122 | `tests/test_cli_show_status_messages.py` + `tests/test_extension_quota_label.py` + Pay-as-you-go balance rendering assertions. |
+| TST-122 | `tests/test_cli_show_status_messages.py` + `tests/test_extension_quota_label.py` + `Account balance` rendering assertions. |
+| TST-123 | `tests/test_extension_quota_label.py` + GNOME monetary block label/order assertions. |

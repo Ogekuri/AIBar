@@ -1378,15 +1378,14 @@ class AIBarIndicator extends PanelMenu.Button {
      * providers preserve fixed left labels `5h` and `7d`; progress-width
      * geometry recalculation must not blank those labels. OpenRouter cards hide
      * the `requests`/`tokens` labels (the key API exposes no per-key request/token
-     * counters) and render a `Total cost: <currency_symbol><total_cost>` label
-     * from `metrics.total_cost` in the removed counters position. OpenRouter
-     * cards render the currency-symbol-prefixed `Remaining credits:` row in
-     * `byokLabel` when `metrics.remaining` and `metrics.limit` exist, hide the
-     * row on FAIL states, and fall back to the legacy `BYOK:` label when either
-     * credit value is absent; OpenRouter cards also render the
-     * currency-symbol-prefixed `Pay-as-you-go balance:` row on `tokensLabel`
-     * from `raw.openrouter_credits.total_available` when present, hiding the
-     * row on FAIL states or when the credits payload is absent. The generic
+     * counters) and reproduce the CLI monetary block on dedicated labels:
+     * OpenRouter cards render `Key limit (30d)` on `costLabel` from
+     * `metrics.limit`, `Key spent (30d)` on `byokLabel` from `metrics.cost`,
+     * `Key remaining (30d)` on `requestsLabel` from `metrics.remaining`, and
+     * combine `Account usage (all-time)` plus `Account balance` into one
+     * two-line `tokensLabel` fed by `metrics.total_cost` and
+     * `raw.openrouter_credits.total_available`; every row is hidden on FAIL
+     * states or when its value is absent. The generic
      * `Costs:` row renders only when the provider exposes the cost dimension and
      * the payload carries a non-null finite `metrics.cost`; providers without a
      * cost basis (`deepseek`) therefore never render the row, because
@@ -1406,6 +1405,8 @@ class AIBarIndicator extends PanelMenu.Button {
      * @satisfies REQ-269
      * @satisfies REQ-270
      * @satisfies REQ-274
+     * @satisfies REQ-275
+     * @satisfies REQ-276
      * @satisfies REQ-252
      */
     _populateProviderCard(card, providerName, data, statusEntry = null, freshnessState = null) {
@@ -1879,46 +1880,51 @@ class AIBarIndicator extends PanelMenu.Button {
                 card.costLabel.text = '';
                 card.costLabel.hide();
             }
+        } else if (providerName === 'openrouter') {
+            if (metrics.limit !== null && metrics.limit !== undefined) {
+                const keyLimitText = `${metrics.currency_symbol || '$'}${Number(metrics.limit).toFixed(2)}`;
+                card.costLabel.clutter_text.set_markup(
+                    `Key limit (30d): ${_boldWhiteMarkup(keyLimitText)}`
+                );
+                card.costLabel.show();
+            } else {
+                card.costLabel.text = '';
+                card.costLabel.hide();
+            }
         } else if (hasMetricsCost) {
             const currencySymbol = metrics.currency_symbol || '$';
             const costText = `${currencySymbol}${metricsCost.toFixed(4)}`;
-            if (providerName === 'openrouter' && metrics.limit !== null && metrics.limit !== undefined) {
-                const limitText = `${currencySymbol}${metrics.limit.toFixed(2)}`;
-                card.costLabel.clutter_text.set_markup(
-                    `Costs: ${_boldWhiteMarkup(costText)} / ${_boldWhiteMarkup(limitText)}`
-                );
-            } else {
-                card.costLabel.clutter_text.set_markup(`Costs: ${_boldWhiteMarkup(costText)}`);
-            }
+            card.costLabel.clutter_text.set_markup(`Costs: ${_boldWhiteMarkup(costText)}`);
             card.costLabel.show();
         } else {
             card.costLabel.text = '';
             card.costLabel.hide();
         }
 
-        const shouldRenderRemainingCredits = (
-            (providerName === 'codex' || providerName === 'copilot' || providerName === 'openrouter') &&
+        if (providerName === 'openrouter') {
+            if (metrics.cost !== null && metrics.cost !== undefined) {
+                const keySpentText = `${metrics.currency_symbol || '$'}${Number(metrics.cost).toFixed(2)}`;
+                card.byokLabel.clutter_text.set_markup(
+                    `Key spent (30d): ${_boldWhiteMarkup(keySpentText)}`
+                );
+                card.byokLabel.show();
+            } else {
+                card.byokLabel.text = '';
+                card.byokLabel.hide();
+            }
+        } else if (
+            (providerName === 'codex' || providerName === 'copilot') &&
             metrics.remaining !== null &&
             metrics.remaining !== undefined &&
             metrics.limit !== null &&
             metrics.limit !== undefined
-        );
-        if (shouldRenderRemainingCredits) {
+        ) {
             // Legacy source-pattern anchor: Remaining credits: <b>${metrics.remaining.toFixed(1)}</b>/${metrics.limit.toFixed(1)}
-            if (providerName === 'openrouter') {
-                const creditsCurrency = metrics.currency_symbol || '$';
-                const creditsRemainingText = `${creditsCurrency}${Number(metrics.remaining).toFixed(1)}`;
-                const creditsLimitText = `${creditsCurrency}${Number(metrics.limit).toFixed(1)}`;
-                card.byokLabel.clutter_text.set_markup(
-                    `Remaining credits: ${_boldWhiteMarkup(creditsRemainingText)} / ${_escapeMarkup(creditsLimitText)}`
-                );
-            } else {
-                const remainingText = Number(metrics.remaining).toFixed(1);
-                const limitText = Number(metrics.limit).toFixed(1);
-                card.byokLabel.clutter_text.set_markup(
-                    `Remaining credits: ${_boldWhiteMarkup(remainingText)} / ${_escapeMarkup(limitText)}`
-                );
-            }
+            const remainingText = Number(metrics.remaining).toFixed(1);
+            const limitText = Number(metrics.limit).toFixed(1);
+            card.byokLabel.clutter_text.set_markup(
+                `Remaining credits: ${_boldWhiteMarkup(remainingText)} / ${_escapeMarkup(limitText)}`
+            );
             card.byokLabel.show();
         } else if (
             providerName === 'deepseek' &&
@@ -1956,23 +1962,6 @@ class AIBarIndicator extends PanelMenu.Button {
             }
             card.byokLabel.clutter_text.set_markup(deepseekMarkup.join('\n'));
             card.byokLabel.show();
-        } else if (providerName === 'openrouter' && raw.data) {
-            let byokValue = null;
-            if (data.window === '5h')
-                byokValue = raw.data.byok_usage_daily;
-            else if (data.window === '30d')
-                byokValue = raw.data.byok_usage_monthly;
-            else
-                byokValue = raw.data.byok_usage_weekly;
-
-            if (byokValue !== null && byokValue !== undefined && byokValue > 0) {
-                const byokCurrency = metrics.currency_symbol || '$';
-                card.byokLabel.text = `BYOK: ${byokCurrency}${byokValue.toFixed(4)}`;
-                card.byokLabel.show();
-            } else {
-                card.byokLabel.text = '';
-                card.byokLabel.hide();
-            }
         } else {
             card.byokLabel.text = '';
             card.byokLabel.hide();
@@ -2032,42 +2021,49 @@ class AIBarIndicator extends PanelMenu.Button {
         }
 
         if (providerName === 'openrouter') {
-            const openRouterTotalCost = (
-                metrics.total_cost !== null &&
-                metrics.total_cost !== undefined &&
-                Number.isFinite(Number(metrics.total_cost))
-            ) ? Number(metrics.total_cost) : null;
-            if (openRouterTotalCost !== null) {
-                const totalCostCurrency = metrics.currency_symbol || '$';
-                card.requestsLabel.text = (
-                    `Total cost: ${totalCostCurrency}${openRouterTotalCost.toFixed(4)}`
+            if (metrics.remaining !== null && metrics.remaining !== undefined) {
+                const keyRemainingText = `${metrics.currency_symbol || '$'}${Number(metrics.remaining).toFixed(2)}`;
+                card.requestsLabel.clutter_text.set_markup(
+                    `Key remaining (30d): ${_boldWhiteMarkup(keyRemainingText)}`
                 );
                 card.requestsLabel.show();
             } else {
                 card.requestsLabel.text = '';
                 card.requestsLabel.hide();
             }
-            card.tokensLabel.text = '';
-            card.tokensLabel.hide();
-        }
-
-        const openrouterCredits = (
-            providerName === 'openrouter' &&
-            raw.openrouter_credits &&
-            typeof raw.openrouter_credits === 'object'
-        )
-            ? raw.openrouter_credits
-            : null;
-        if (openrouterCredits &&
-            openrouterCredits.total_available !== null &&
-            openrouterCredits.total_available !== undefined
-        ) {
-            const paygCurrency = metrics.currency_symbol || '$';
-            const paygBalanceText = `${paygCurrency}${Number(openrouterCredits.total_available).toFixed(2)}`;
-            card.tokensLabel.clutter_text.set_markup(
-                `Pay-as-you-go balance: ${_boldWhiteMarkup(paygBalanceText)}`
-            );
-            card.tokensLabel.show();
+            const openrouterCredits = (
+                raw.openrouter_credits && typeof raw.openrouter_credits === 'object'
+            )
+                ? raw.openrouter_credits
+                : null;
+            const accountRows = [];
+            if (
+                metrics.total_cost !== null &&
+                metrics.total_cost !== undefined &&
+                Number.isFinite(Number(metrics.total_cost))
+            ) {
+                const accountUsageText = `${metrics.currency_symbol || '$'}${Number(metrics.total_cost).toFixed(2)}`;
+                accountRows.push(
+                    `Account usage (all-time): ${_boldWhiteMarkup(accountUsageText)}`
+                );
+            }
+            if (
+                openrouterCredits &&
+                openrouterCredits.total_available !== null &&
+                openrouterCredits.total_available !== undefined
+            ) {
+                const accountBalanceText = `${metrics.currency_symbol || '$'}${Number(openrouterCredits.total_available).toFixed(2)}`;
+                accountRows.push(
+                    `Account balance: ${_boldWhiteMarkup(accountBalanceText)}`
+                );
+            }
+            if (accountRows.length > 0) {
+                card.tokensLabel.clutter_text.set_markup(accountRows.join('\n'));
+                card.tokensLabel.show();
+            } else {
+                card.tokensLabel.text = '';
+                card.tokensLabel.hide();
+            }
         }
 
         if (metrics.reset_at) {

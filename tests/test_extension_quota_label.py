@@ -165,10 +165,6 @@ def test_provider_card_cost_rows_use_costs_prefix_style_parity_and_no_empty_row(
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
     assert "let costLabel = new St.Label({style_class: 'aibar-stat'});" in source
-    assert (
-        "`Costs: ${_boldWhiteMarkup(costText)} / ${_boldWhiteMarkup(limitText)}`"
-        in source
-    )
     assert "`Costs: ${_boldWhiteMarkup(costText)}`" in source
     assert "_boldWhiteMarkup(costText)" in source
     assert "card.byokLabel.hide();" in source
@@ -827,14 +823,14 @@ def test_extension_filters_disabled_providers_before_ui_projection() -> None:
     assert "card.container.hide();" in source
 
 
-def test_openrouter_remaining_credits_row_uses_currency_symbol_markup() -> None:
+def test_openrouter_key_rows_render_on_card_labels() -> None:
     """
-    @brief Verify OpenRouter card renders the currency-symbol-prefixed Remaining credits row.
-    @details Asserts `shouldRenderRemainingCredits` includes `openrouter`, the
-    OpenRouter branch prefixes both credit values with the resolved
-    `metrics.currency_symbol` fallback, wraps the remaining value in
-    `_boldWhiteMarkup`, escapes the limit value, keeps the legacy anchor comment
-    intact, and keeps the `byokLabel` hide path for rows without values.
+    @brief Verify OpenRouter card renders the Key monetary rows on dedicated labels.
+    @details Asserts the card renders `Key limit (30d)` on `costLabel` from
+    `metrics.limit`, `Key spent (30d)` on `byokLabel` from `metrics.cost`, and
+    `Key remaining (30d)` on `requestsLabel` from `metrics.remaining`, keeps the
+    Codex/Copilot `Remaining credits` gate untouched with its legacy anchor
+    comment, and keeps the `byokLabel` hide path for rows without values.
     @return {None} Function return value.
     @satisfies REQ-269
     @satisfies REQ-270
@@ -842,14 +838,15 @@ def test_openrouter_remaining_credits_row_uses_currency_symbol_markup() -> None:
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
     assert (
-        "(providerName === 'codex' || providerName === 'copilot' || "
-        "providerName === 'openrouter') &&"
+        "`Key limit (30d): ${_boldWhiteMarkup(keyLimitText)}`"
     ) in source
-    assert "const creditsCurrency = metrics.currency_symbol || '$';" in source
     assert (
-        "`Remaining credits: ${_boldWhiteMarkup(creditsRemainingText)} / "
-        "${_escapeMarkup(creditsLimitText)}`"
+        "`Key spent (30d): ${_boldWhiteMarkup(keySpentText)}`"
     ) in source
+    assert (
+        "`Key remaining (30d): ${_boldWhiteMarkup(keyRemainingText)}`"
+    ) in source
+    assert "(providerName === 'codex' || providerName === 'copilot') &&" in source
     assert (
         "// Legacy source-pattern anchor: Remaining credits: "
         "<b>${metrics.remaining.toFixed(1)}</b>/${metrics.limit.toFixed(1)}"
@@ -857,25 +854,29 @@ def test_openrouter_remaining_credits_row_uses_currency_symbol_markup() -> None:
     assert "card.byokLabel.hide();" in source
 
 
-def test_openrouter_payg_balance_row_renders_on_tokens_label() -> None:
+def test_openrouter_account_rows_render_on_tokens_label() -> None:
     """
-    @brief Verify OpenRouter card renders the Pay-as-you-go balance row.
-    @details Asserts the card gates the row on `raw.openrouter_credits`,
-    renders the currency-symbol-prefixed `Pay-as-you-go balance:` markup on
-    `tokensLabel`, and keeps the FAIL-path `tokensLabel` hide so the row stays
-    hidden on failed states.
+    @brief Verify OpenRouter card renders the Account rows on a two-line tokensLabel.
+    @details Asserts the card gates the account rows on `raw.openrouter_credits`
+    and finite `metrics.total_cost`, combines `Account usage (all-time)` and
+    `Account balance` into one multi-line `tokensLabel`, and keeps the
+    FAIL-path `tokensLabel` hide so the rows stay hidden on failed states.
     @return {None} Function return value.
+    @satisfies REQ-273
     @satisfies REQ-274
+    @satisfies REQ-276
     @satisfies TST-122
+    @satisfies TST-123
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
     assert "const openrouterCredits = (" in source
     assert "raw.openrouter_credits" in source
     assert (
-        "`Pay-as-you-go balance: ${_boldWhiteMarkup(paygBalanceText)}`"
+        "`Account usage (all-time): ${_boldWhiteMarkup(accountUsageText)}`"
     ) in source
-    assert "card.tokensLabel.clutter_text.set_markup(" in source
+    assert "`Account balance: ${_boldWhiteMarkup(accountBalanceText)}`" in source
+    assert "card.tokensLabel.clutter_text.set_markup(accountRows.join('\\n'))" in source
     assert (
-        "card.tokensLabel.text = '';\n            card.tokensLabel.hide();"
+        "card.tokensLabel.text = '';\n                card.tokensLabel.hide();"
     ) in source
 

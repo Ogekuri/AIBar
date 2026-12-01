@@ -4142,14 +4142,12 @@ def _build_result_panel(
     GNOME single-window progress-bar behavior, do not emit `Window <window>`
     headings, insert one blank separator between Copilot `Remaining credits`
     and `Cost` rows, and end with one right-aligned freshness line.
-    OpenRouter `OK` blocks render the currency-symbol-prefixed
-    `Remaining credits:` row after `Resets in` (REQ-035, REQ-269), render
-    `Total cost: <currency_symbol><total_cost>`
-    after the `Cost` row from `metrics.total_cost`, render the
-    currency-symbol-prefixed `Pay-as-you-go balance:` row from
-    `raw.openrouter_credits.total_available` (REQ-273), and MUST NOT render
-    `Requests`/`Tokens` rows because the key API exposes no request/token
-    counters (REQ-155, REQ-157).
+    OpenRouter `OK` blocks render the currency-symbol-prefixed monetary
+    block `Key limit (30d)`, `Key spent (30d)`, `Key remaining (30d)`,
+    `Account usage (all-time)`, and `Account balance` rows after `Resets in`
+    in this order, each omitted when its value is absent (REQ-269, REQ-273,
+    REQ-275), and MUST NOT render `Requests`/`Tokens` rows because the key
+    API exposes no request/token counters (REQ-155).
     @param name {ProviderName} Provider name enum value.
     @param result {ProviderResult} Provider result to render.
     @param label {str | None} Optional window label suffix (e.g. `"5h"`, `"7d"`).
@@ -4173,6 +4171,7 @@ def _build_result_panel(
     @satisfies REQ-157
     @satisfies REQ-269
     @satisfies REQ-273
+    @satisfies REQ-275
     @satisfies REQ-245
     @satisfies REQ-246
     """
@@ -4248,7 +4247,6 @@ def _build_result_panel(
         in (
             ProviderName.CODEX,
             ProviderName.COPILOT,
-            ProviderName.OPENROUTER,
         )
         and m.remaining is not None
         and m.limit is not None
@@ -4256,16 +4254,9 @@ def _build_result_panel(
         if detail_lines and detail_lines[-1].startswith("Resets in: "):
             detail_lines.append("")
         # Legacy source-pattern anchor: lines.append(f"Remaining credits: {m.remaining:.1f} / {m.limit:.1f}")
-        if name == ProviderName.OPENROUTER:
-            detail_lines.append(
-                f"Remaining credits: "
-                f"{_format_bright_white_bold(f'{m.currency_symbol}{m.remaining:.1f}')} / "
-                f"{m.currency_symbol}{m.limit:.1f}"
-            )
-        else:
-            detail_lines.append(
-                f"Remaining credits: {_format_bright_white_bold(f'{m.remaining:.1f}')} / {m.limit:.1f}"
-            )
+        detail_lines.append(
+            f"Remaining credits: {_format_bright_white_bold(f'{m.remaining:.1f}')} / {m.limit:.1f}"
+        )
 
     copilot_has_remaining_credits = (
         name == ProviderName.COPILOT
@@ -4273,26 +4264,13 @@ def _build_result_panel(
         and detail_lines[-1].startswith("Remaining credits: ")
     )
 
-    if m.cost is not None:
-        if (
-            openrouter_needs_post_usage_separator
-            and detail_lines
-            and detail_lines[-1] != ""
-        ):
-            detail_lines.append("")
-            openrouter_needs_post_usage_separator = False
+    if m.cost is not None and name != ProviderName.OPENROUTER:
         if copilot_has_remaining_credits:
             detail_lines.append("")
             copilot_has_remaining_credits = False
-        if name == ProviderName.OPENROUTER and m.limit is not None:
-            detail_lines.append(
-                f"Cost: {_format_bright_white_bold(f'{m.currency_symbol}{m.cost:.4f}')} / "
-                f"{_format_bright_white_bold(f'{m.currency_symbol}{m.limit:.2f}')}"
-            )
-        else:
-            detail_lines.append(
-                f"Cost: {_format_bright_white_bold(f'{m.currency_symbol}{m.cost:.4f}')}"
-            )
+        detail_lines.append(
+            f"Cost: {_format_bright_white_bold(f'{m.currency_symbol}{m.cost:.4f}')}"
+        )
 
     if name == ProviderName.COPILOT and m.cost is None:
         copilot_extra_cost_line = _build_copilot_extra_premium_cost_line(result)
@@ -4302,20 +4280,38 @@ def _build_result_panel(
                 copilot_has_remaining_credits = False
             detail_lines.append(copilot_extra_cost_line)
 
-    if name == ProviderName.OPENROUTER and m.total_cost is not None:
-        detail_lines.append(
-            f"Total cost: {_format_bright_white_bold(f'{m.currency_symbol}{m.total_cost:.4f}')}"
-        )
-
     if name == ProviderName.OPENROUTER:
+        if (
+            openrouter_needs_post_usage_separator
+            and detail_lines
+            and detail_lines[-1] != ""
+        ):
+            detail_lines.append("")
+            openrouter_needs_post_usage_separator = False
         openrouter_credits = result.raw.get("openrouter_credits")
+        payg_balance = None
         if isinstance(openrouter_credits, dict):
             payg_balance = openrouter_credits.get("total_available")
-            if payg_balance is not None:
-                detail_lines.append(
-                    "Pay-as-you-go balance: "
-                    f"{_format_bright_white_bold(f'{m.currency_symbol}{payg_balance:.2f}')}"
-                )
+        if m.limit is not None:
+            detail_lines.append(
+                f"Key limit (30d): {_format_bright_white_bold(f'{m.currency_symbol}{m.limit:.2f}')}"
+            )
+        if m.cost is not None:
+            detail_lines.append(
+                f"Key spent (30d): {_format_bright_white_bold(f'{m.currency_symbol}{m.cost:.2f}')}"
+            )
+        if m.remaining is not None:
+            detail_lines.append(
+                f"Key remaining (30d): {_format_bright_white_bold(f'{m.currency_symbol}{m.remaining:.2f}')}"
+            )
+        if m.total_cost is not None:
+            detail_lines.append(
+                f"Account usage (all-time): {_format_bright_white_bold(f'{m.currency_symbol}{m.total_cost:.2f}')}"
+            )
+        if payg_balance is not None:
+            detail_lines.append(
+                f"Account balance: {_format_bright_white_bold(f'{m.currency_symbol}{payg_balance:.2f}')}"
+            )
 
     if _provider_supports_api_counters(name):
         if (

@@ -304,10 +304,10 @@ def test_gnome_extension_orders_deepseek_last_with_rose_surfaces() -> None:
     assert "this._panelDeepSeekBalanceLabel.hide();" in source
     assert "['Balance', Number(metrics.remaining)]" in source
     assert "['Topped up', deepseekRecord.topped_up_balance]" in source
+    assert "deepseekRows = [" in source
     assert "['Granted', deepseekRecord.granted_balance]" in source
     assert "`${deepseekRowLabel}: ${_boldWhiteMarkup(deepseekValueText)}`" in source
     assert "deepseekMarkup.join('\\n')" in source
-    assert "Spent" not in source
     assert 'ProviderName.DEEPSEEK: "\\033[38;5;204m",' in cli_source
     assert "const PROGRESS_BAR_PROVIDERS = new Set(['agy', 'openrouter', 'copilot', 'codex', 'zai']);" in source
     assert "const API_COUNTER_PROVIDERS = new Set(['openai', 'codex', 'geminiai']);" in source

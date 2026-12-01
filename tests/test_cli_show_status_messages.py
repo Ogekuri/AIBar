@@ -458,22 +458,23 @@ def test_build_result_panel_defaults_openrouter_usage_to_zero_percent() -> None:
 
 def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
     """
-    @brief Verify OpenRouter reset countdown, remaining-credits row, and spacing.
+    @brief Verify OpenRouter reset countdown and monetary block layout.
     @details Builds an OK-state OpenRouter payload through
     `OpenRouterUsageProvider._parse_response(...)` so `metrics.reset_at` is absent
     before CLI rendering, and pins `metrics.currency_symbol` to `$` so the
     assertion stays independent of the host runtime configuration. Asserts
     `_build_result_panel(...)` emits a `Resets in:` row directly under the usage
-    row, inserts one blank separator, renders the currency-symbol-prefixed
-    `Remaining credits:` row with the remaining value bold bright white,
-    inserts one blank separator before the cost block, and omits the row when
-    `metrics.limit` is absent.
+    row, inserts one blank separator, then renders the ordered monetary block
+    `Key limit (30d)`, `Key spent (30d)`, and `Key remaining (30d)` in bold
+    bright white without the legacy `Remaining credits`/`Cost`/`Total cost`
+    labels, and hides key rows when `metrics.limit` is absent.
     @return {None} Function return value.
     @satisfies REQ-034
     @satisfies REQ-035
     @satisfies REQ-067
     @satisfies REQ-132
     @satisfies REQ-269
+    @satisfies REQ-275
     @satisfies TST-010
     @satisfies TST-120
     """
@@ -492,30 +493,43 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
 
     _title, lines = _build_result_panel(ProviderName.OPENROUTER, result_payload)
 
+    visible_lines = [_strip_ansi_sequences(line) for line in lines]
     usage_line_index = next(
         index for index, line in enumerate(lines) if line.startswith("Usage:")
     )
     reset_line_index = next(
         index for index, line in enumerate(lines) if line.startswith("Resets in:")
     )
-    remaining_line_index = next(
+    key_limit_index = next(
         index
         for index, line in enumerate(lines)
-        if line.startswith("Remaining credits:")
+        if line.startswith("Key limit (30d):")
     )
-    cost_line_index = next(
-        index for index, line in enumerate(lines) if line.startswith("Cost:")
+    key_spent_index = next(
+        index
+        for index, line in enumerate(lines)
+        if line.startswith("Key spent (30d):")
+    )
+    key_remaining_index = next(
+        index
+        for index, line in enumerate(lines)
+        if line.startswith("Key remaining (30d):")
     )
 
     assert reset_line_index == usage_line_index + 1
     assert lines[reset_line_index + 1] == ""
-    assert remaining_line_index == reset_line_index + 2
-    remaining_line = lines[remaining_line_index]
-    assert _strip_ansi_sequences(remaining_line) == "Remaining credits: $57.5 / $100.0"
-    assert "\x1b[1m" in remaining_line
-    assert "\x1b[97m" in remaining_line
-    assert lines[remaining_line_index + 1] == ""
-    assert cost_line_index == remaining_line_index + 2
+    assert key_limit_index == reset_line_index + 2
+    assert key_spent_index == key_limit_index + 1
+    assert key_remaining_index == key_spent_index + 1
+    assert visible_lines[key_limit_index] == "Key limit (30d): $100.00"
+    assert visible_lines[key_spent_index] == "Key spent (30d): $42.50"
+    assert visible_lines[key_remaining_index] == "Key remaining (30d): $57.50"
+    assert "\x1b[1m" in lines[key_limit_index]
+    joined_lines = "\n".join(lines)
+    assert "Remaining credits:" not in joined_lines
+    assert "Cost:" not in joined_lines
+    assert "Total cost:" not in joined_lines
+    assert "Pay-as-you-go balance:" not in joined_lines
 
     missing_limit_payload = provider._parse_response(
         {"data": {"usage_monthly": 42.5}},
@@ -524,26 +538,35 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
     _missing_title, missing_limit_lines = _build_result_panel(
         ProviderName.OPENROUTER, missing_limit_payload
     )
-    assert all(
-        not line.startswith("Remaining credits:") for line in missing_limit_lines
-    )
+    missing_joined = "\n".join(missing_limit_lines)
+    assert "Key limit (30d):" not in missing_joined
+    assert "Key remaining (30d):" not in missing_joined
+    assert "Key spent (30d):" in missing_joined
 
 
-def test_build_result_panel_renders_openrouter_payg_balance() -> None:
+def test_build_result_panel_renders_openrouter_account_rows() -> None:
     """
-    @brief Verify OpenRouter panel renders the Pay-as-you-go balance row.
+    @brief Verify OpenRouter panel renders Account usage and Account balance rows.
     @details Builds an OK-state OpenRouter payload carrying
-    `raw.openrouter_credits.total_available` and asserts the panel renders the
-    currency-symbol-prefixed `Pay-as-you-go balance:` row with the balance in
-    bold bright white, and omits the row when the credits payload is absent.
+    `raw.openrouter_credits.total_available` and all-time usage and asserts the
+    panel renders the currency-symbol-prefixed `Account usage (all-time)` and
+    final `Account balance` rows in bold bright white, and omits both rows when
+    the credits payload and all-time usage are absent.
     @return {None} Function return value.
+    @satisfies REQ-157
     @satisfies REQ-273
+    @satisfies REQ-275
     @satisfies TST-122
     """
     result_payload = ProviderResult(
         provider=ProviderName.OPENROUTER,
         window=WindowPeriod.DAY_30,
-        metrics=UsageMetrics(cost=1.85, remaining=48.15, limit=50.0),
+        metrics=UsageMetrics(
+            cost=1.85,
+            remaining=48.15,
+            limit=50.0,
+            total_cost=131.8496,
+        ),
         raw={
             "status_code": 200,
             "openrouter_credits": {
@@ -556,12 +579,19 @@ def test_build_result_panel_renders_openrouter_payg_balance() -> None:
 
     _title, lines = _build_result_panel(ProviderName.OPENROUTER, result_payload)
 
-    payg_line = next(
-        line for line in lines if line.startswith("Pay-as-you-go balance:")
+    account_usage_line = next(
+        line for line in lines if line.startswith("Account usage (all-time):")
     )
-    assert _strip_ansi_sequences(payg_line) == "Pay-as-you-go balance: $18.15"
-    assert "\x1b[1m" in payg_line
-    assert "\x1b[97m" in payg_line
+    account_balance_line = next(
+        line for line in lines if line.startswith("Account balance:")
+    )
+    assert (
+        _strip_ansi_sequences(account_usage_line)
+        == "Account usage (all-time): $131.85"
+    )
+    assert _strip_ansi_sequences(account_balance_line) == "Account balance: $18.15"
+    assert "\x1b[1m" in account_balance_line
+    assert "\x1b[97m" in account_balance_line
 
     no_credits_payload = ProviderResult(
         provider=ProviderName.OPENROUTER,
@@ -572,9 +602,9 @@ def test_build_result_panel_renders_openrouter_payg_balance() -> None:
     _no_credits_title, no_credits_lines = _build_result_panel(
         ProviderName.OPENROUTER, no_credits_payload
     )
-    assert all(
-        not line.startswith("Pay-as-you-go balance:") for line in no_credits_lines
-    )
+    no_credits_joined = "\n".join(no_credits_lines)
+    assert "Account balance:" not in no_credits_joined
+    assert "Account usage (all-time):" not in no_credits_joined
 
 
 def test_build_result_panel_renders_text_only_usage_for_openai_and_geminiai() -> None:
