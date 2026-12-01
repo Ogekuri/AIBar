@@ -1,12 +1,27 @@
 # Changelog
 
-## [0.61.3](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.3) - 2026-11-27
+## [0.61.4](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.4) - 2026-12-01
 ### 🐛  Bug Fixes
+- derive total_available when credits API omits it [useReq] *(openrouter)*
+  The live /api/v1/credits payload returns only total_credits and total_usage, so the Pay-as-you-go balance row never rendered (REQ-273 gate requires raw.openrouter_credits.total_available).
+  _fetch_credits now derives total_available as total_credits - total_usage when the API omits it and both components are finite, never overwriting an explicit value. Adds a failing reproducer test using the observed real payload shape (150 - 131.849553551 = 18.15); full suite: 365 passed, 1 skipped; verified end-to-end via scripts/aibar.sh showing 'Pay-as-you-go balance: 8.15'.
 - render show panels with rounded borders and double-line header separator [useReq] *(cli)*
   Align _emit_provider_panel with REQ-267/REQ-268: rounded corners and double-line title/body separator for aibar show text-mode panels.; Add failing-first reproducer test for show panel border contract; update strictly related border assertions.; Update WORKFLOW.md renderer node and regenerate REFERENCES.md.
 - Update .gitignore file.
 
 ### 🚜  Changes
+- add Account remaining credit and Account spent rows [useReq] *(openrouter)*
+  Rename Account balance to Account remaining credit and add the Account spent (all-time) row from credits total_credits, rendered in that order after one blank separator under the Key rows on both the CLI panel and the GNOME openrouter card multi-line tokensLabel (REQ-273/274/276 rewritten, REQ-275 split, new REQ-277; TST-122/123 updated).
+  Suite: 365 passed, 1 skipped.
+- rename OpenRouter monetary rows to Key/Account labels [useReq] *(openrouter)*
+  Replace the redundant Remaining credits/Cost/Total cost/Pay-as-you-go balance rows with the non-overlapping Key limit (30d)/Key spent (30d)/Key remaining (30d)/Account usage (all-time)/Account balance monetary block, rendered once per value in two-decimal bold bright white form.
+  REQ-157/REQ-269/REQ-270/REQ-273/REQ-274 rewritten and new REQ-275/REQ-276 plus TST-120/122 rewritten and TST-123 added; GNOME openrouter card mirrors the CLI labels and order with a two-line tokensLabel, dropping the legacy BYOK fallback. Suite: 365 passed, 1 skipped.
+- add Pay-as-you-go balance row to OpenRouter output [useReq] *(openrouter)*
+  Add REQ-271..REQ-274 and TST-121/TST-122 covering the non-fatal account-credits GET to /api/v1/credits, the raw.openrouter_credits float mapping, and the currency-symbol-prefixed 'Pay-as-you-go balance' row on the CLI panel and GNOME card.
+  OpenRouterUsageProvider.fetch now issues the second credits GET within the same client and timeout, omits the raw record on HTTP or payload failure, and keeps REQ-148 key-bundle metrics unchanged; extension renders the row on tokensLabel with BYOK/Remaining credits behavior preserved. Suite: 364 passed, 1 skipped.
+- render OpenRouter remaining credits row in CLI and GNOME [useReq] *(openrouter)*
+  Extend REQ-035 to OpenRouter and add REQ-269/REQ-270 mandating the currency-symbol-prefixed Remaining credits row on CLI panels and GNOME provider cards, with TST-010 update and TST-120 coverage.
+  cli.py _build_result_panel now includes OPENROUTER in the remaining-credits gate; extension.js shouldRenderRemainingCredits includes openrouter with the BYOK label fallback preserved. Tests updated to the new layout; full suite: 359 passed, 1 skipped.
 - render tables with rounded borders and double-line header separator [useReq] *(config_cli)*
   Add REQ-267/REQ-268 to usereq/docs/REQUIREMENTS.md: every generated table uses rounded corners and the double-line header separator.; Update format_config_table in src/aibar/aibar/config_cli.py to emit rounded top/bottom borders and the double-line header separator.; Realign table golden assertions and frame-character validators in tests to the new table contract.; Update WORKFLOW.md renderer nodes and regenerate REFERENCES.md.
 - expand ~ and $HOME in service-account key path and re-prompt on error [useReq] *(setup)*
@@ -1622,7 +1637,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.3\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.3
+- \[0.61.4\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.4
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1685,4 +1700,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.3]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.3
+[0.61.4]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.4
