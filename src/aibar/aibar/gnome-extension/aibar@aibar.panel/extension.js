@@ -1383,7 +1383,10 @@ class AIBarIndicator extends PanelMenu.Button {
      * cards render the currency-symbol-prefixed `Remaining credits:` row in
      * `byokLabel` when `metrics.remaining` and `metrics.limit` exist, hide the
      * row on FAIL states, and fall back to the legacy `BYOK:` label when either
-     * credit value is absent. The generic
+     * credit value is absent; OpenRouter cards also render the
+     * currency-symbol-prefixed `Pay-as-you-go balance:` row on `tokensLabel`
+     * from `raw.openrouter_credits.total_available` when present, hiding the
+     * row on FAIL states or when the credits payload is absent. The generic
      * `Costs:` row renders only when the provider exposes the cost dimension and
      * the payload carries a non-null finite `metrics.cost`; providers without a
      * cost basis (`deepseek`) therefore never render the row, because
@@ -1402,6 +1405,7 @@ class AIBarIndicator extends PanelMenu.Button {
      * @satisfies REQ-157
      * @satisfies REQ-269
      * @satisfies REQ-270
+     * @satisfies REQ-274
      * @satisfies REQ-252
      */
     _populateProviderCard(card, providerName, data, statusEntry = null, freshnessState = null) {
@@ -2045,6 +2049,25 @@ class AIBarIndicator extends PanelMenu.Button {
             }
             card.tokensLabel.text = '';
             card.tokensLabel.hide();
+        }
+
+        const openrouterCredits = (
+            providerName === 'openrouter' &&
+            raw.openrouter_credits &&
+            typeof raw.openrouter_credits === 'object'
+        )
+            ? raw.openrouter_credits
+            : null;
+        if (openrouterCredits &&
+            openrouterCredits.total_available !== null &&
+            openrouterCredits.total_available !== undefined
+        ) {
+            const paygCurrency = metrics.currency_symbol || '$';
+            const paygBalanceText = `${paygCurrency}${Number(openrouterCredits.total_available).toFixed(2)}`;
+            card.tokensLabel.clutter_text.set_markup(
+                `Pay-as-you-go balance: ${_boldWhiteMarkup(paygBalanceText)}`
+            );
+            card.tokensLabel.show();
         }
 
         if (metrics.reset_at) {

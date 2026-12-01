@@ -209,6 +209,10 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-157**: OpenRouter CLI text blocks and GNOME provider cards MUST render `Total cost: <currency_symbol><total_cost>` after the `Cost` row, and `show --json` MUST expose `metrics.total_cost`, when `total_cost` is finite.
 - **REQ-269**: MUST prefix both OpenRouter `Remaining credits` row values with `metrics.currency_symbol` in CLI text and GNOME provider cards, without hardcoding `$`.
 - **REQ-270**: MUST render the `Remaining credits` row on the OpenRouter GNOME provider card when cached status is `OK` and `metrics.remaining` and `metrics.limit` exist, and MUST hide it otherwise.
+- **REQ-271**: `OpenRouterUsageProvider.fetch` MUST issue a second `GET https://openrouter.ai/api/v1/credits` request with the key-authentication headers within the same client and timeout, treated as non-fatal on HTTP failure.
+- **REQ-272**: OpenRouter fetch MUST normalize credits fields `total_credits`, `total_usage`, and `total_available` into `raw.openrouter_credits` float records, omitted when absent or non-finite.
+- **REQ-273**: OpenRouter OK CLI panels MUST render `Pay-as-you-go balance: <currency_symbol><total_available>` when `raw.openrouter_credits.total_available` exists, and omit the row otherwise.
+- **REQ-274**: The OpenRouter GNOME card MUST render the `Pay-as-you-go balance` row from `raw.openrouter_credits.total_available` on OK state, hidden on FAIL or absent value.
 - **REQ-012**: MUST ignore requested window for Copilot fetch, return effective window `30d`, and publish `premium_requests_extra_cost = max(premium_requests - premium_requests_included, 0) * copilot_extra_premium_request_cost` in payload, CLI text, and `show --json`.
 - **REQ-013**: MUST select Codex rate-limit primary window for `5h` and secondary window for other requested windows.
 - **REQ-014**: MUST attempt Codex token refresh when refresh token exists and `last_refresh` age is at least eight days.
@@ -553,6 +557,8 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 - **TST-118**: MUST verify `setup` resolves `~`-prefixed and `$HOME`-prefixed GeminiAI service-account key file paths against the user home directory before reading.
 - **TST-119**: MUST verify `setup` re-prompts the GeminiAI service-account key file path after a file read or JSON decode failure and completes persistence once a readable JSON document is provided.
 - **TST-120**: MUST verify the OpenRouter OK CLI panel and GNOME card render the `Remaining credits` row with `metrics.currency_symbol` prefixes and hide it when `metrics.limit` is absent.
+- **TST-121**: MUST verify the OpenRouter credits fetch is non-fatal, maps `total_credits`, `total_usage`, and `total_available` into `raw.openrouter_credits` only when finite, and survives the cache round-trip.
+- **TST-122**: MUST verify the OpenRouter OK CLI panel and GNOME card render the currency-symbol-prefixed `Pay-as-you-go balance` row and hide it when `total_available` is absent.
 
 ## 5. Evidence
 
@@ -897,3 +903,9 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-269 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter remaining-credits row prefixing both values with `metrics.currency_symbol`; `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter remaining-credits markup. |
 | REQ-270 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` + `shouldRenderRemainingCredits` including `openrouter` with FAIL-path `byokLabel` hide and BYOK fallback. |
 | TST-120 | `src/aibar/aibar/cli.py` + `_build_result_panel` and `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` provide the OpenRouter remaining-credits assertion points; dedicated standalone test pending (no existing test maps to this behavior). |
+| REQ-271 | `src/aibar/aibar/providers/openrouter.py` + `OpenRouterUsageProvider.fetch/_fetch_credits` + non-fatal second GET to `https://openrouter.ai/api/v1/credits` via `CREDITS_URL`. |
+| REQ-272 | `src/aibar/aibar/providers/openrouter.py` + `_fetch_credits/_to_optional_float` + `raw.openrouter_credits` float mapping omitted when absent or non-finite. |
+| REQ-273 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter `Pay-as-you-go balance:` row from `raw.openrouter_credits.total_available`. |
+| REQ-274 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter `Pay-as-you-go balance:` label on `tokensLabel` from `raw.openrouter_credits.total_available`. |
+| TST-121 | `tests/test_openrouter_credit_usage.py` + fetch non-fatal/raw-mapping/cache-round-trip assertions. |
+| TST-122 | `tests/test_cli_show_status_messages.py` + `tests/test_extension_quota_label.py` + Pay-as-you-go balance rendering assertions. |

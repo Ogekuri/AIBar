@@ -22,11 +22,12 @@ from aibar.providers.base import (
 class OpenRouterUsageProvider(BaseProvider):
     """
     @brief Define open router usage provider component.
-    @details Encapsulates open router usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
+    @details Encapsulates open router usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces. The provider issues one key-usage GET to `USAGE_URL` plus one non-fatal account-credits GET to `CREDITS_URL` whose `total_credits`/`total_usage`/`total_available` fields are normalized into `raw.openrouter_credits`.
     """
 
     name = ProviderName.OPENROUTER
     USAGE_URL = "https://openrouter.ai/api/v1/key"
+    CREDITS_URL = "https://openrouter.ai/api/v1/credits"
     TOKEN_ENV_VAR = "OPENROUTER_API_KEY"
 
     def __init__(self, api_key: str | None = None) -> None:
@@ -66,10 +67,12 @@ class OpenRouterUsageProvider(BaseProvider):
     async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult:
         """
         @brief Execute fetch.
-        @details Applies fetch logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
+        @details Fetches the key-usage payload from `USAGE_URL`, then performs the non-fatal account-credits GET from `CREDITS_URL` (REQ-271) and stores the normalized `total_credits`/`total_usage`/`total_available` floats in `raw.openrouter_credits` (REQ-272); credits failures leave the key-usage result unchanged.
         @param window {WindowPeriod} Input parameter `window`.
         @return {ProviderResult} Function return value.
         @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
+        @satisfies REQ-271
+        @satisfies REQ-272
         """
         if not self.is_configured():
             return self._make_error_result(
@@ -81,13 +84,14 @@ class OpenRouterUsageProvider(BaseProvider):
             from aibar.config import get_api_call_timeout_seconds
 
             async with httpx.AsyncClient(timeout=get_api_call_timeout_seconds()) as client:
+                request_headers = {
+                    "Authorization": f"Bearer {self._api_key}",
+                    "Accept": "application/json",
+                    "User-Agent": "aibar",
+                }
                 response = await client.get(
                     self.USAGE_URL,
-                    headers={
-                        "Authorization": f"Bearer {self._api_key}",
-                        "Accept": "application/json",
-                        "User-Agent": "aibar",
-                    },
+                    headers=request_headers,
                 )
 
                 if response.status_code == 401:
@@ -128,7 +132,11 @@ class OpenRouterUsageProvider(BaseProvider):
                     )
 
                 data = response.json()
-                return self._parse_response(data, window)
+                result = self._parse_response(data, window)
+                credits = await self._fetch_credits(client, request_headers)
+                if credits:
+                    result.raw["openrouter_credits"] = credits
+                return result
 
         except AuthenticationError:
             raise
@@ -138,6 +146,37 @@ class OpenRouterUsageProvider(BaseProvider):
             return self._make_error_result(window=window, error=f"Network error: {e}")
         except Exception as e:
             raise ProviderError(f"Unexpected error: {e}") from e
+
+    async def _fetch_credits(
+        self, client: httpx.AsyncClient, headers: dict
+    ) -> dict:
+        """
+        @brief Fetch and normalize the OpenRouter account-credits payload non-fatally.
+        @details Issues one GET to `CREDITS_URL` (REQ-271), decodes the `data` object, and normalizes `total_credits`, `total_usage`, and `total_available` through `_to_optional_float` into one float record (REQ-272). HTTP failures, non-JSON payloads, missing `data`, and transport errors return an empty record so the key-usage result stays unchanged.
+        @param client {httpx.AsyncClient} Shared asynchronous client with the key timeout.
+        @param headers {dict} Key-authentication request headers.
+        @return {dict} Normalized credits record; empty when unavailable.
+        @satisfies REQ-271
+        @satisfies REQ-272
+        """
+        try:
+            credits_response = await client.get(self.CREDITS_URL, headers=headers)
+            if credits_response.status_code != 200:
+                return {}
+            credits_payload = credits_response.json()
+            if not isinstance(credits_payload, dict):
+                return {}
+            credits_data = credits_payload.get("data", {})
+            if not isinstance(credits_data, dict):
+                return {}
+            credits: dict = {}
+            for field in ("total_credits", "total_usage", "total_available"):
+                value = self._to_optional_float(credits_data.get(field))
+                if value is not None:
+                    credits[field] = value
+            return credits
+        except (httpx.HTTPError, ValueError):
+            return {}
 
     def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult:
         """

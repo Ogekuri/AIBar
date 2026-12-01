@@ -4145,7 +4145,9 @@ def _build_result_panel(
     OpenRouter `OK` blocks render the currency-symbol-prefixed
     `Remaining credits:` row after `Resets in` (REQ-035, REQ-269), render
     `Total cost: <currency_symbol><total_cost>`
-    after the `Cost` row from `metrics.total_cost` and MUST NOT render
+    after the `Cost` row from `metrics.total_cost`, render the
+    currency-symbol-prefixed `Pay-as-you-go balance:` row from
+    `raw.openrouter_credits.total_available` (REQ-273), and MUST NOT render
     `Requests`/`Tokens` rows because the key API exposes no request/token
     counters (REQ-155, REQ-157).
     @param name {ProviderName} Provider name enum value.
@@ -4170,6 +4172,7 @@ def _build_result_panel(
     @satisfies REQ-155
     @satisfies REQ-157
     @satisfies REQ-269
+    @satisfies REQ-273
     @satisfies REQ-245
     @satisfies REQ-246
     """
@@ -4303,6 +4306,16 @@ def _build_result_panel(
         detail_lines.append(
             f"Total cost: {_format_bright_white_bold(f'{m.currency_symbol}{m.total_cost:.4f}')}"
         )
+
+    if name == ProviderName.OPENROUTER:
+        openrouter_credits = result.raw.get("openrouter_credits")
+        if isinstance(openrouter_credits, dict):
+            payg_balance = openrouter_credits.get("total_available")
+            if payg_balance is not None:
+                detail_lines.append(
+                    "Pay-as-you-go balance: "
+                    f"{_format_bright_white_bold(f'{m.currency_symbol}{payg_balance:.2f}')}"
+                )
 
     if _provider_supports_api_counters(name):
         if (

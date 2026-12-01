@@ -856,3 +856,26 @@ def test_openrouter_remaining_credits_row_uses_currency_symbol_markup() -> None:
     ) in source
     assert "card.byokLabel.hide();" in source
 
+
+def test_openrouter_payg_balance_row_renders_on_tokens_label() -> None:
+    """
+    @brief Verify OpenRouter card renders the Pay-as-you-go balance row.
+    @details Asserts the card gates the row on `raw.openrouter_credits`,
+    renders the currency-symbol-prefixed `Pay-as-you-go balance:` markup on
+    `tokensLabel`, and keeps the FAIL-path `tokensLabel` hide so the row stays
+    hidden on failed states.
+    @return {None} Function return value.
+    @satisfies REQ-274
+    @satisfies TST-122
+    """
+    source = EXTENSION_PATH.read_text(encoding="utf-8")
+    assert "const openrouterCredits = (" in source
+    assert "raw.openrouter_credits" in source
+    assert (
+        "`Pay-as-you-go balance: ${_boldWhiteMarkup(paygBalanceText)}`"
+    ) in source
+    assert "card.tokensLabel.clutter_text.set_markup(" in source
+    assert (
+        "card.tokensLabel.text = '';\n            card.tokensLabel.hide();"
+    ) in source
+

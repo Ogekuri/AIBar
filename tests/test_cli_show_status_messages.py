@@ -529,6 +529,54 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
     )
 
 
+def test_build_result_panel_renders_openrouter_payg_balance() -> None:
+    """
+    @brief Verify OpenRouter panel renders the Pay-as-you-go balance row.
+    @details Builds an OK-state OpenRouter payload carrying
+    `raw.openrouter_credits.total_available` and asserts the panel renders the
+    currency-symbol-prefixed `Pay-as-you-go balance:` row with the balance in
+    bold bright white, and omits the row when the credits payload is absent.
+    @return {None} Function return value.
+    @satisfies REQ-273
+    @satisfies TST-122
+    """
+    result_payload = ProviderResult(
+        provider=ProviderName.OPENROUTER,
+        window=WindowPeriod.DAY_30,
+        metrics=UsageMetrics(cost=1.85, remaining=48.15, limit=50.0),
+        raw={
+            "status_code": 200,
+            "openrouter_credits": {
+                "total_credits": 20.0,
+                "total_usage": 1.85,
+                "total_available": 18.15,
+            },
+        },
+    )
+
+    _title, lines = _build_result_panel(ProviderName.OPENROUTER, result_payload)
+
+    payg_line = next(
+        line for line in lines if line.startswith("Pay-as-you-go balance:")
+    )
+    assert _strip_ansi_sequences(payg_line) == "Pay-as-you-go balance: $18.15"
+    assert "\x1b[1m" in payg_line
+    assert "\x1b[97m" in payg_line
+
+    no_credits_payload = ProviderResult(
+        provider=ProviderName.OPENROUTER,
+        window=WindowPeriod.DAY_30,
+        metrics=UsageMetrics(cost=1.85, remaining=48.15, limit=50.0),
+        raw={"status_code": 200},
+    )
+    _no_credits_title, no_credits_lines = _build_result_panel(
+        ProviderName.OPENROUTER, no_credits_payload
+    )
+    assert all(
+        not line.startswith("Pay-as-you-go balance:") for line in no_credits_lines
+    )
+
+
 def test_build_result_panel_renders_text_only_usage_for_openai_and_geminiai() -> None:
     """
     @brief Verify OpenAI and GeminiAI usage rows omit CLI progress bars.

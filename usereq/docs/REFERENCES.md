@@ -62,7 +62,7 @@ from aibar.cli import main
 
 ---
 
-# cli.py | Python | 5617L | 143 symbols | 29 imports | 237 comments
+# cli.py | Python | 5630L | 143 symbols | 29 imports | 237 comments
 > Path: `src/aibar/aibar/cli.py`
 - @brief Command-line interface for aibar.
 - @details Defines command parsing, provider dispatch, formatted output, setup helpers, login flows, and UI launch hooks.
@@ -1296,7 +1296,7 @@ freshness line (`Updated: ..., Next: ...`) using provider freshness state.
 
 ### fn `def _build_result_panel(` `priv` (L4124-4128)
 
-### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4404-4431)
+### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4417-4444)
 - @brief Build one provider panel title/body payload for CLI text rendering.
 - @brief Build human-readable GeminiAI billing service summary.
 - @details Formats deterministic panel lines for one provider/window result and
@@ -1315,7 +1315,9 @@ and `Cost` rows, and end with one right-aligned freshness line.
 OpenRouter `OK` blocks render the currency-symbol-prefixed
 `Remaining credits:` row after `Resets in` (REQ-035, REQ-269), render
 `Total cost: <currency_symbol><total_cost>`
-after the `Cost` row from `metrics.total_cost` and MUST NOT render
+after the `Cost` row from `metrics.total_cost`, render the
+currency-symbol-prefixed `Pay-as-you-go balance:` row from
+`raw.openrouter_credits.total_available` (REQ-273), and MUST NOT render
 `Requests`/`Tokens` rows because the key API exposes no request/token
 counters (REQ-155, REQ-157).
 - @details Extracts ordered `service_description` values from billing service entries and returns all valid names in source order as one comma-separated summary string.
@@ -1343,13 +1345,14 @@ carrying `last_success_timestamp` and `idle_until_timestamp` freshness values.
 - @satisfies REQ-155
 - @satisfies REQ-157
 - @satisfies REQ-269
+- @satisfies REQ-273
 - @satisfies REQ-245
 - @satisfies REQ-246
 - @satisfies REQ-106
 
-### fn `def _build_dual_window_section(` `priv` (L4432-4434)
+### fn `def _build_dual_window_section(` `priv` (L4445-4447)
 
-### fn `def _build_dual_window_panel(` `priv` (L4450-4454)
+### fn `def _build_dual_window_panel(` `priv` (L4463-4467)
 - @brief Build one labeled dual-window CLI section.
 - @details Prepends the raw window label (`5h` or `7d`) to the ordered detail
 lines for one dual-window provider section. The helper intentionally preserves
@@ -1360,7 +1363,7 @@ rows remain visible in both windows.
 - @return {list[str]} Section heading followed by the provided detail lines.
 - @satisfies REQ-002
 
-### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4560-4584)
+### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4573-4597)
 - @brief Build one grouped CLI panel for dual-window providers.
 - @brief Render CLI text output for one provider result.
 - @details Produces one provider panel from `5h` and `7d` results while
@@ -1396,13 +1399,13 @@ line.
 - @satisfies REQ-131
 - @satisfies REQ-132
 
-### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4585-4600)
+### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4598-4613)
 - @brief Execute format reset duration.
 - @details Applies format reset duration logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param seconds {float} Input parameter `seconds`.
 - @return {str} Function return value.
 
-### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4601-4633)
+### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4614-4646)
 - @brief Compute fixed-width CLI progress-bar segment widths.
 - @details Normalizes `percent` to a non-negative finite value. Percentages up to `100` allocate provider-color fill plus empty cells. Percentages above `100` allocate one 100%-boundary marker cell and one over-limit segment scaled across the extra `0..100` range, clamped for larger values, and forced visible for any positive over-limit usage. Time complexity O(1). Space complexity O(1).
 - @param percent {float} Raw usage percentage.
@@ -1410,7 +1413,7 @@ line.
 - @return {tuple[int, int, int]} Tuple `(base_width, over_limit_width, marker_width)`.
 - @satisfies REQ-122
 
-### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4634-4658)
+### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4647-4671)
 - @brief Render one fixed-width CLI usage bar.
 - @details Uses provider-color fill for in-limit usage. Percentages above `100` preserve fixed bar width by rendering a bright-white `|` marker at the 100% boundary and a neutral shaded over-limit segment (`▓`) inside the same bar. Time complexity O(width). Space complexity O(width).
 - @param percent {float} Raw usage percentage.
@@ -1420,24 +1423,24 @@ line.
 - @satisfies REQ-122
 - @satisfies REQ-128
 
-### fn `def doctor() -> None` (L4663-4718)
+### fn `def doctor() -> None` (L4676-4731)
 - @brief Execute doctor.
 - @details Applies doctor logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def env() -> None` (L4723-4731)
+### fn `def env() -> None` (L4736-4744)
 - @brief Execute env.
 - @details Applies env logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4732-4744)
+### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4745-4757)
 - @brief Expand home-directory references in one user-provided file path.
 - @details Resolves a leading `~` or `~user` segment through `os.path.expanduser` and `$HOME`-style variable references through `os.path.expandvars`, returning the resolved path text unchanged when no reference applies.
 - @param raw_path {str} Raw path text entered at the setup prompt.
 - @return {str} Path text with home-directory references resolved.
 - @satisfies REQ-265
 
-### fn `def setup() -> None` (L4749-4948)
+### fn `def setup() -> None` (L4762-4961)
 - @brief Execute setup.
 - @details Prompts dedicated provider-activation section first, then prompts `idle_delay_seconds`, `api_call_delay_milliseconds`, `api_call_timeout_milliseconds`, `default_retry_after_seconds`, `gnome_refresh_interval_seconds`, and `billing_data` in order, then prompts dedicated Copilot overage pricing field `copilot_extra_premium_request_cost` (USD/request), then prompts provider currency symbols including `geminiai` (choices: `$`, `£`, `€`, default `$`), then persists all values to `~/.config/aibar/config.json`. Final setup section configures logging flags (`log_enabled`, `debug_enabled`). GeminiAI credential source supports `skip`, `file`, and `paste`; the source accepts a Google service-account key JSON (field `type=service_account`, validated on `project_id`, `private_key`, and `client_email`) and persists the document verbatim to `~/.config/aibar/geminiai_service_account.json`. Also prompts for provider API keys and writes them to `~/.config/aibar/env`.
 - @return {None} Function return value.
@@ -1451,7 +1454,7 @@ line.
 - @satisfies REQ-059
 - @satisfies REQ-257
 
-### fn `def login(provider: str | None) -> None` (L5148-5176)
+### fn `def login(provider: str | None) -> None` (L5161-5189)
 - @brief Execute provider login dispatch.
 - @details With `--provider`, executes the single provider login flow and prints diagnostics with non-zero exit for unsupported provider values. Without `--provider`, delegates to `_login_error_state_providers(...)` so only login-capable providers whose cached last-attempt status is `FAIL` are re-authenticated (the former default `copilot` fallback is removed).
 - @param provider {str | None} Optional provider selector (`copilot`, `geminiai`); `None` selects cached error-state providers.
@@ -1462,18 +1465,18 @@ line.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _login_copilot() -> None` `priv` (L5177-5204)
+### fn `def _login_copilot() -> None` `priv` (L5190-5217)
 - @brief Execute login copilot.
 - @details Applies login copilot logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _login_geminiai() -> None` `priv` (L5205-5229)
+### fn `def _login_geminiai() -> None` `priv` (L5218-5242)
 - @brief Print the GeminiAI service-account authentication guidance.
 - @details GeminiAI authenticates exclusively through the service-account key JSON persisted by `aibar setup`; no interactive OAuth authorization flow exists, so the command prints an informational message and returns with exit status 0.
 - @return {None} Function return value.
 - @satisfies REQ-261
 
-### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5236-5265)
+### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5249-5278)
 - @brief Select login-capable providers whose cached last-attempt status is FAIL.
 - @details Reads `~/.cache/aibar/cache.json` through the locked `load_cli_cache` reader, extracts the canonical `status` section via `_cache_status_section(...)`, and returns one registry-ordered entry per login-capable provider carrying at least one cached window status with `result == "FAIL"`. Providers whose cached window statuses are all `OK` or absent are skipped (REQ-173). Missing, corrupt, or empty cache documents yield an empty selection.
 - @return {list[ProviderName]} Registry-ordered login-capable providers in error state.
@@ -1481,7 +1484,7 @@ line.
 - @satisfies REQ-172
 - @satisfies REQ-173
 
-### fn `def _login_error_state_providers() -> None` `priv` (L5266-5311)
+### fn `def _login_error_state_providers() -> None` `priv` (L5279-5324)
 - @brief Re-authenticate login-capable providers currently in cached error state.
 - @details Selects cached `result=FAIL` login-capable providers via `_select_login_error_providers(...)`. An empty selection prints one informational message and returns with exit status 0 (REQ-174). Each selected provider executes its login flow sequentially in registry order (REQ-172); `SystemExit` raised by a failed flow and any flow exception are captured per provider so remaining providers still execute. When at least one flow fails, one `ClickException` forces a non-zero exit after all flows complete (REQ-175).
 - @return {None} Function return value.
@@ -1490,7 +1493,7 @@ line.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5312-5333)
+### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5325-5346)
 - @brief Resolve the GNOME Shell extension installation target directory.
 - @details Returns `Path(AIBAR_EXT_TARGET_DIR)` when that environment override is set to a non-blank value, otherwise returns the module-level canonical target `~/.local/share/gnome-shell/extensions/aibar@aibar.panel` read at call time so per-test monkeypatching of `_EXT_TARGET_DIR` stays effective. The override lets isolated executions (unit-test suites, CI jobs) guarantee that no install/update/remove operation can mutate the developer's real extension directory (REQ-026, REQ-081).
 - @return {Path} Absolute extension target directory candidate.
@@ -1499,7 +1502,7 @@ line.
 - @satisfies REQ-026
 - @satisfies REQ-081
 
-### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5334-5374)
+### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5347-5387)
 - @brief Validate one GNOME Shell extension `metadata.json` document.
 - @details Decodes `metadata_path` as UTF-8 JSON and enforces the GNOME Shell load contract: the root node MUST be a JSON object, `uuid` MUST be a non-empty string, and `shell-version` MUST be a non-empty array of non-empty strings. Every failure mode (missing file, unreadable file, invalid JSON, contract violation) returns one deterministic diagnostic instead of raising, so `gnome_install` can abort before `os.makedirs`, `shutil.copy2`, `gnome-extensions disable`, or `gnome-extensions enable` execute. This prevents a source tree with placeholder metadata (`{}`) from overwriting a valid installed extension and making it unloadable (REQ-027, REQ-029).
 - @param metadata_path {Path} Candidate extension metadata file path.
@@ -1509,13 +1512,13 @@ line.
 - @satisfies REQ-027
 - @satisfies REQ-030
 
-### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5375-5387)
+### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5388-5400)
 - @brief Resolve GNOME extension source directory from within the `aibar` package.
 - @details Uses `Path(__file__).resolve().parent` to locate the `aibar` package directory, then appends `gnome-extension/<UUID>/`. Works in development (editable install), wheel-installed, and `uv tool install` layouts because the extension directory resides inside the `aibar` Python package subtree.
 - @return {Path} Absolute path to the extension source directory.
 - @satisfies REQ-025, REQ-083
 
-### fn `def gnome_install() -> None` (L5398-5534)
+### fn `def gnome_install() -> None` (L5411-5547)
 - @brief Install or update the AIBar GNOME Shell extension to the user's local extensions directory.
 - @details Resolves extension source from the installed package path, validates source directory contains `metadata.json` and is non-empty, validates the metadata document against the GNOME Shell load contract (`uuid`, `shell-version`) before any target mutation, then executes one of two flows: install flow (`target` absent) creates target and copies files before enabling extension; update flow (`target` present) disables extension, copies files, then enables extension. The target directory resolves through `_resolve_extension_target_dir`, so an `AIBAR_EXT_TARGET_DIR` override keeps isolated executions away from the real user extension directory. Update flow masks non-zero disable outcomes caused by missing extension and continues. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1523,7 +1526,7 @@ line.
 - @see _validate_extension_metadata
 - @satisfies PRJ-008, REQ-025, REQ-026, REQ-027, REQ-028, REQ-029, REQ-030, REQ-032, REQ-099
 
-### fn `def gnome_uninstall() -> None` (L5544-5615)
+### fn `def gnome_uninstall() -> None` (L5557-5628)
 - @brief Remove the AIBar GNOME Shell extension from the user's local extensions directory.
 - @details Disables the extension via `gnome-extensions disable`, then removes the entire extension directory resolved by `_resolve_extension_target_dir` (canonical `~/.local/share/gnome-shell/extensions/aibar@aibar.panel/`, overridable through `AIBAR_EXT_TARGET_DIR`). Exits with code 1 if the extension directory does not exist. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1655,27 +1658,27 @@ line.
 |`_build_agy_quota_lines`|fn|priv|4013-4046|def _build_agy_quota_lines(result: ProviderResult) -> lis...|
 |`_build_deepseek_balance_lines`|fn|priv|4047-4123|def _build_deepseek_balance_lines(result: ProviderResult)...|
 |`_build_result_panel`|fn|priv|4124-4128|def _build_result_panel(|
-|`_format_billing_service_descriptions`|fn|priv|4404-4431|def _format_billing_service_descriptions(services: list[o...|
-|`_build_dual_window_section`|fn|priv|4432-4434|def _build_dual_window_section(|
-|`_build_dual_window_panel`|fn|priv|4450-4454|def _build_dual_window_panel(|
-|`_print_result`|fn|priv|4560-4584|def _print_result(name: ProviderName, result, label: str ...|
-|`_format_reset_duration`|fn|priv|4585-4600|def _format_reset_duration(seconds: float) -> str|
-|`_progress_bar_layout`|fn|priv|4601-4633|def _progress_bar_layout(percent: float, width: int) -> t...|
-|`_progress_bar`|fn|priv|4634-4658|def _progress_bar(percent: float, provider_name: Provider...|
-|`doctor`|fn|pub|4663-4718|def doctor() -> None|
-|`env`|fn|pub|4723-4731|def env() -> None|
-|`_expand_user_home_path`|fn|priv|4732-4744|def _expand_user_home_path(raw_path: str) -> str|
-|`setup`|fn|pub|4749-4948|def setup() -> None|
-|`login`|fn|pub|5148-5176|def login(provider: str | None) -> None|
-|`_login_copilot`|fn|priv|5177-5204|def _login_copilot() -> None|
-|`_login_geminiai`|fn|priv|5205-5229|def _login_geminiai() -> None|
-|`_select_login_error_providers`|fn|priv|5236-5265|def _select_login_error_providers() -> list[ProviderName]|
-|`_login_error_state_providers`|fn|priv|5266-5311|def _login_error_state_providers() -> None|
-|`_resolve_extension_target_dir`|fn|priv|5312-5333|def _resolve_extension_target_dir() -> Path|
-|`_validate_extension_metadata`|fn|priv|5334-5374|def _validate_extension_metadata(metadata_path: Path) -> ...|
-|`_resolve_extension_source_dir`|fn|priv|5375-5387|def _resolve_extension_source_dir() -> Path|
-|`gnome_install`|fn|pub|5398-5534|def gnome_install() -> None|
-|`gnome_uninstall`|fn|pub|5544-5615|def gnome_uninstall() -> None|
+|`_format_billing_service_descriptions`|fn|priv|4417-4444|def _format_billing_service_descriptions(services: list[o...|
+|`_build_dual_window_section`|fn|priv|4445-4447|def _build_dual_window_section(|
+|`_build_dual_window_panel`|fn|priv|4463-4467|def _build_dual_window_panel(|
+|`_print_result`|fn|priv|4573-4597|def _print_result(name: ProviderName, result, label: str ...|
+|`_format_reset_duration`|fn|priv|4598-4613|def _format_reset_duration(seconds: float) -> str|
+|`_progress_bar_layout`|fn|priv|4614-4646|def _progress_bar_layout(percent: float, width: int) -> t...|
+|`_progress_bar`|fn|priv|4647-4671|def _progress_bar(percent: float, provider_name: Provider...|
+|`doctor`|fn|pub|4676-4731|def doctor() -> None|
+|`env`|fn|pub|4736-4744|def env() -> None|
+|`_expand_user_home_path`|fn|priv|4745-4757|def _expand_user_home_path(raw_path: str) -> str|
+|`setup`|fn|pub|4762-4961|def setup() -> None|
+|`login`|fn|pub|5161-5189|def login(provider: str | None) -> None|
+|`_login_copilot`|fn|priv|5190-5217|def _login_copilot() -> None|
+|`_login_geminiai`|fn|priv|5218-5242|def _login_geminiai() -> None|
+|`_select_login_error_providers`|fn|priv|5249-5278|def _select_login_error_providers() -> list[ProviderName]|
+|`_login_error_state_providers`|fn|priv|5279-5324|def _login_error_state_providers() -> None|
+|`_resolve_extension_target_dir`|fn|priv|5325-5346|def _resolve_extension_target_dir() -> Path|
+|`_validate_extension_metadata`|fn|priv|5347-5387|def _validate_extension_metadata(metadata_path: Path) -> ...|
+|`_resolve_extension_source_dir`|fn|priv|5388-5400|def _resolve_extension_source_dir() -> Path|
+|`gnome_install`|fn|pub|5411-5547|def gnome_install() -> None|
+|`gnome_uninstall`|fn|pub|5557-5628|def gnome_uninstall() -> None|
 
 
 ---
@@ -2621,7 +2624,7 @@ output can be piped into JSON tools.
 
 ---
 
-# extension.js | JavaScript | 2927L | 53 symbols | 9 imports | 68 comments
+# extension.js | JavaScript | 2950L | 53 symbols | 9 imports | 68 comments
 > Path: `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js`
 - @brief GNOME Shell panel extension for aibar metrics.
 - @details Collects usage JSON from the aibar CLI and renders provider-specific quota/cost cards in the GNOME panel popup.
@@ -2897,7 +2900,7 @@ Time O(1); space O(1).
 - @return {Object<string, any>} Container, row, fill and label actors.
 - @satisfies REQ-187
 
-### fn `const updateWindowBar = (bar, pct, resetTime, useDays, allowResetPendingHint = true) =>` (L1651-1715)
+### fn `const updateWindowBar = (bar, pct, resetTime, useDays, allowResetPendingHint = true) =>` (L1655-1719)
 - @brief Execute populate provider card.
 - @details Projects provider payload and cached status into one card surface.
 Failed states render a strict block with `Status: FAIL` and `Reason: ...`
@@ -2917,7 +2920,10 @@ from `metrics.total_cost` in the removed counters position. OpenRouter
 cards render the currency-symbol-prefixed `Remaining credits:` row in
 `byokLabel` when `metrics.remaining` and `metrics.limit` exist, hide the
 row on FAIL states, and fall back to the legacy `BYOK:` label when either
-credit value is absent. The generic
+credit value is absent; OpenRouter cards also render the
+currency-symbol-prefixed `Pay-as-you-go balance:` row on `tokensLabel`
+from `raw.openrouter_credits.total_available` when present, hiding the
+row on FAIL states or when the credits payload is absent. The generic
 `Costs:` row renders only when the provider exposes the cost dimension and
 the payload carries a non-null finite `metrics.cost`; providers without a
 cost basis (`deepseek`) therefore never render the row, because
@@ -2936,13 +2942,14 @@ cost basis (`deepseek`) therefore never render the row, because
 - @satisfies REQ-157
 - @satisfies REQ-269
 - @satisfies REQ-270
+- @satisfies REQ-274
 - @satisfies REQ-252
 
-### fn `const setResetLabel = (baseText) =>` (L1657-1663)
+### fn `const setResetLabel = (baseText) =>` (L1661-1667)
 
-### fn `const showResetPendingHint = () =>` (L1670-1672)
+### fn `const showResetPendingHint = () =>` (L1674-1676)
 
-### fn `const toPercent = (value) =>` (L2425-2430)
+### fn `const toPercent = (value) =>` (L2448-2453)
 - @brief Execute update u i.
 - @details Applies update u i logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects.
 Resolves provider-window failure metadata from cache `status` section and forwards it
@@ -2960,7 +2967,7 @@ After card refresh, re-sizes the popup provider viewport to the visible card hei
 - @satisfies REQ-120
 - @satisfies REQ-127
 
-### fn `const getPanelUsageValues = (providerName, data) =>` (L2451-2636)
+### fn `const getPanelUsageValues = (providerName, data) =>` (L2474-2659)
 - @brief Resolve panel icon threshold percentage inputs for one provider payload.
 - @details Returns `{primary, secondary[, max]}` percentages consumed by the
 `_updateUI(...)` panel aggregation. Provider sources: AGY reads
@@ -2980,7 +2987,7 @@ provider quotas Q. Space complexity O(1).
 - @satisfies REQ-149
 - @satisfies REQ-170
 
-### class `export default class AIBarExtension extends Extension` : Extension (L2901-2927)
+### class `export default class AIBarExtension extends Extension` : Extension (L2924-2950)
 - @brief GNOME extension lifecycle adapter for AIBarIndicator registration.
 - @brief Execute enable.
 - @details Extends Extension (GNOME Shell 45+ API) to integrate with the extension lifecycle.
@@ -3039,12 +3046,12 @@ Uses this.uuid (provided by the Extension base class) as the status-area key.
 |`_applyProgressFillGeometry`|fn||680-728|function _applyProgressFillGeometry(fillActor, background...|
 |`AIBarIndicator`|class||732-1031|class AIBarIndicator extends PanelMenu.Button|
 |`createWindowBar`|fn||1219-1265|const createWindowBar = (labelText) =>|
-|`updateWindowBar`|fn||1651-1715|const updateWindowBar = (bar, pct, resetTime, useDays, al...|
-|`setResetLabel`|fn||1657-1663|const setResetLabel = (baseText) =>|
-|`showResetPendingHint`|fn||1670-1672|const showResetPendingHint = () =>|
-|`toPercent`|fn||2425-2430|const toPercent = (value) =>|
-|`getPanelUsageValues`|fn||2451-2636|const getPanelUsageValues = (providerName, data) =>|
-|`AIBarExtension`|class||2901-2927|export default class AIBarExtension extends Extension|
+|`updateWindowBar`|fn||1655-1719|const updateWindowBar = (bar, pct, resetTime, useDays, al...|
+|`setResetLabel`|fn||1661-1667|const setResetLabel = (baseText) =>|
+|`showResetPendingHint`|fn||1674-1676|const showResetPendingHint = () =>|
+|`toPercent`|fn||2448-2453|const toPercent = (value) =>|
+|`getPanelUsageValues`|fn||2474-2659|const getPanelUsageValues = (providerName, data) =>|
+|`AIBarExtension`|class||2924-2950|export default class AIBarExtension extends Extension|
 
 
 ---
@@ -4148,7 +4155,7 @@ from aibar.config import resolve_currency_symbol
 
 ---
 
-# openrouter.py | Python | 266L | 12 symbols | 6 imports | 12 comments
+# openrouter.py | Python | 305L | 14 symbols | 6 imports | 13 comments
 > Path: `src/aibar/aibar/providers/openrouter.py`
 - @brief OpenRouter key usage and credit provider.
 - @details Fetches key usage snapshots and credit limits, then transforms provider payloads into normalized cost and credit quota metrics. Exposes the all-time API usage total (`data.usage`) as `UsageMetrics.total_cost`; the key API exposes no per-key request/token counters so those metrics stay `None`.
@@ -4165,40 +4172,52 @@ from aibar.config import resolve_currency_symbol
 
 ## Definitions
 
-### class `class OpenRouterUsageProvider(BaseProvider)` : BaseProvider (L22-60)
+### class `class OpenRouterUsageProvider(BaseProvider)` : BaseProvider (L22-61)
 - @brief Define open router usage provider component.
-- @details Encapsulates open router usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
+- @details Encapsulates open router usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces. The provider issues one key-usage GET to `USAGE_URL` plus one non-fatal account-credits GET to `CREDITS_URL` whose `total_credits`/`total_usage`/`total_available` fields are normalized into `raw.openrouter_credits`.
 - var `USAGE_URL = "https://openrouter.ai/api/v1/key"` (L29)
   - @brief Define open router usage provider component.
-  - @details Encapsulates open router usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `TOKEN_ENV_VAR = "OPENROUTER_API_KEY"` (L30)
-- fn `def __init__(self, api_key: str | None = None) -> None` `priv` (L32-44)
+  - @details Encapsulates open router usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces. The provider issues one key-usage GET to `USAGE_URL` plus one non-fatal account-credits GET to `CREDITS_URL` whose `total_credits`/`total_usage`/`total_available` fields are normalized into `raw.openrouter_credits`.
+- var `CREDITS_URL = "https://openrouter.ai/api/v1/credits"` (L30)
+- var `TOKEN_ENV_VAR = "OPENROUTER_API_KEY"` (L31)
+- fn `def __init__(self, api_key: str | None = None) -> None` `priv` (L33-45)
   - @brief Execute init.
   - @details Applies init logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param api_key {str | None} Input parameter `api_key`.
   - @return {None} Function return value.
-- fn `def is_configured(self) -> bool` (L45-52)
+- fn `def is_configured(self) -> bool` (L46-53)
   - @brief Execute is configured.
   - @details Applies is configured logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {bool} Function return value.
-- fn `def get_config_help(self) -> str` (L53-60)
+- fn `def get_config_help(self) -> str` (L54-61)
   - @brief Execute get config help.
   - @details Applies get config help logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {str} Function return value.
 
-### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L66-141)
+### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L67-149)
 - @brief Execute fetch.
-- @details Applies fetch logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
+- @details Fetches the key-usage payload from `USAGE_URL`, then performs the non-fatal account-credits GET from `CREDITS_URL` (REQ-271) and stores the normalized `total_credits`/`total_usage`/`total_available` floats in `raw.openrouter_credits` (REQ-272); credits failures leave the key-usage result unchanged.
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {ProviderResult} Function return value.
 - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
+- @satisfies REQ-271
+- @satisfies REQ-272
 
-### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L142-204)
+### fn `async def _fetch_credits(` `priv` (L150-151)
+
+### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L181-243)
+- @brief Fetch and normalize the OpenRouter account-credits payload non-fatally.
 - @brief Normalize OpenRouter key-usage payload to ProviderResult with API credit quota.
+- @details Issues one GET to `CREDITS_URL` (REQ-271), decodes the `data` object, and normalizes `total_credits`, `total_usage`, and `total_available` through `_to_optional_float` into one float record (REQ-272). HTTP failures, non-JSON payloads, missing `data`, and transport errors return an empty record so the key-usage result stays unchanged.
 - @details Derives current spend from `usage_monthly` via `_get_usage`, then projects that spend against the API key credit total `data.limit` so the normalized `metrics.limit` equals the total credit and `metrics.remaining` equals `limit - cost` residual credit (negative when spend exceeds purchased credits). `UsageMetrics.usage_percent` then resolves to `cost / (cost + remaining) * 100` (equivalent to `cost / limit * 100`), exceeding `100` when over-credit so the shared >100 over-limit progress-bar segment renders identically to Copilot over-quota bars. When `data.limit` is absent or zero (e.g. free-tier keys), `limit` and `remaining` normalize to `None` so `usage_percent` becomes `None` and renderers fall back to the zero-percent usage display. `metrics.total_cost` normalizes the all-time API usage total `data.usage` (raw `data` is preserved unmodified for `show --json` consumers); `requests`/`input_tokens`/`output_tokens` remain `None` because the key API exposes no per-key request/token counters (REQ-155).
+- @param client {httpx.AsyncClient} Shared asynchronous client with the key timeout.
+- @param headers {dict} Key-authentication request headers.
 - @param data {dict} Raw OpenRouter API JSON payload.
 - @param window {WindowPeriod} Effective window (`30d` for OpenRouter).
+- @return {dict} Normalized credits record; empty when unavailable.
 - @return {ProviderResult} Normalized provider result payload.
+- @satisfies REQ-271
+- @satisfies REQ-272
 - @satisfies REQ-011
 - @satisfies REQ-050
 - @satisfies REQ-148
@@ -4207,27 +4226,27 @@ from aibar.config import resolve_currency_symbol
 - @satisfies REQ-155
 - @satisfies REQ-156
 
-### fn `def _get_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L205-218)
+### fn `def _get_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L244-257)
 - @brief Execute get usage.
 - @details Applies get usage logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param payload {dict} Input parameter `payload`.
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {float} Function return value.
 
-### fn `def _get_byok_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L219-232)
+### fn `def _get_byok_usage(self, payload: dict, window: WindowPeriod) -> float` `priv` (L258-271)
 - @brief Execute get byok usage.
 - @details Applies get byok usage logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param payload {dict} Input parameter `payload`.
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {float} Function return value.
 
-### fn `def _to_float(self, value: float | int | None) -> float` `priv` (L233-246)
+### fn `def _to_float(self, value: float | int | None) -> float` `priv` (L272-285)
 - @brief Execute to float.
 - @details Applies to float logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param value {float | int | None} Input parameter `value`.
 - @return {float} Function return value.
 
-### fn `def _to_optional_float(self, value: object) -> float | None` `priv` (L247-267)
+### fn `def _to_optional_float(self, value: object) -> float | None` `priv` (L286-306)
 - @brief Convert one API numeric field to float preserving missing values as None.
 - @details Extracts `data.usage` (all-time API usage total) into a normalized `UsageMetrics.total_cost` value. Returns `None` for absent, non-numeric, and non-finite payload values so renderers can distinguish unavailable totals from exact zero usage.
 - @param value {object} Raw candidate value from the OpenRouter key payload.
@@ -4237,18 +4256,20 @@ from aibar.config import resolve_currency_symbol
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`OpenRouterUsageProvider`|class|pub|22-60|class OpenRouterUsageProvider(BaseProvider)|
+|`OpenRouterUsageProvider`|class|pub|22-61|class OpenRouterUsageProvider(BaseProvider)|
 |`OpenRouterUsageProvider.USAGE_URL`|var|pub|29||
-|`OpenRouterUsageProvider.TOKEN_ENV_VAR`|var|pub|30||
-|`OpenRouterUsageProvider.__init__`|fn|priv|32-44|def __init__(self, api_key: str | None = None) -> None|
-|`OpenRouterUsageProvider.is_configured`|fn|pub|45-52|def is_configured(self) -> bool|
-|`OpenRouterUsageProvider.get_config_help`|fn|pub|53-60|def get_config_help(self) -> str|
-|`fetch`|fn|pub|66-141|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_parse_response`|fn|priv|142-204|def _parse_response(self, data: dict, window: WindowPerio...|
-|`_get_usage`|fn|priv|205-218|def _get_usage(self, payload: dict, window: WindowPeriod)...|
-|`_get_byok_usage`|fn|priv|219-232|def _get_byok_usage(self, payload: dict, window: WindowPe...|
-|`_to_float`|fn|priv|233-246|def _to_float(self, value: float | int | None) -> float|
-|`_to_optional_float`|fn|priv|247-267|def _to_optional_float(self, value: object) -> float | None|
+|`OpenRouterUsageProvider.CREDITS_URL`|var|pub|30||
+|`OpenRouterUsageProvider.TOKEN_ENV_VAR`|var|pub|31||
+|`OpenRouterUsageProvider.__init__`|fn|priv|33-45|def __init__(self, api_key: str | None = None) -> None|
+|`OpenRouterUsageProvider.is_configured`|fn|pub|46-53|def is_configured(self) -> bool|
+|`OpenRouterUsageProvider.get_config_help`|fn|pub|54-61|def get_config_help(self) -> str|
+|`fetch`|fn|pub|67-149|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`_fetch_credits`|fn|priv|150-151|async def _fetch_credits(|
+|`_parse_response`|fn|priv|181-243|def _parse_response(self, data: dict, window: WindowPerio...|
+|`_get_usage`|fn|priv|244-257|def _get_usage(self, payload: dict, window: WindowPeriod)...|
+|`_get_byok_usage`|fn|priv|258-271|def _get_byok_usage(self, payload: dict, window: WindowPe...|
+|`_to_float`|fn|priv|272-285|def _to_float(self, value: float | int | None) -> float|
+|`_to_optional_float`|fn|priv|286-306|def _to_optional_float(self, value: object) -> float | None|
 
 
 ---
