@@ -1,7 +1,8 @@
 # Changelog
 
-## [0.61.4](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.4) - 2026-12-01
+## [0.61.5](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.5) - 2026-12-01
 ### 🐛  Bug Fixes
+- Remove .pi-usereq.json file.
 - derive total_available when credits API omits it [useReq] *(openrouter)*
   The live /api/v1/credits payload returns only total_credits and total_usage, so the Pay-as-you-go balance row never rendered (REQ-273 gate requires raw.openrouter_credits.total_available).
   _fetch_credits now derives total_available as total_credits - total_usage when the API omits it and both components are finite, never overwriting an explicit value. Adds a failing reproducer test using the observed real payload shape (150 - 131.849553551 = 18.15); full suite: 365 passed, 1 skipped; verified end-to-end via scripts/aibar.sh showing 'Pay-as-you-go balance: 8.15'.
@@ -1637,7 +1638,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.4\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.4
+- \[0.61.5\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.5
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1700,4 +1701,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.4]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.4
+[0.61.5]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.5
