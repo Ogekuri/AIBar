@@ -211,10 +211,11 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-270**: The OpenRouter GNOME card MUST render `Key limit`, `Key spent`, and `Key remaining` rows from `metrics.limit`, `metrics.cost`, and `metrics.remaining`, hidden when values are absent.
 - **REQ-271**: `OpenRouterUsageProvider.fetch` MUST issue a second `GET https://openrouter.ai/api/v1/credits` request with the key-authentication headers within the same client and timeout, treated as non-fatal on HTTP failure.
 - **REQ-272**: OpenRouter fetch MUST normalize credits fields `total_credits`, `total_usage`, and `total_available` into `raw.openrouter_credits` float records, omitted when absent or non-finite.
-- **REQ-273**: OpenRouter OK CLI panels MUST render `Account balance: <currency_symbol><total_available>` as the final monetary block row when the credits payload provides it.
-- **REQ-274**: The OpenRouter GNOME card MUST render `Account balance: <currency_symbol><total_available>` as the final `tokensLabel` line when the credits payload provides it.
-- **REQ-275**: OpenRouter OK CLI panels MUST render the monetary block rows `Key limit (30d)`, `Key spent (30d)`, `Key remaining (30d)`, `Account usage (all-time)`, and `Account balance` in this order, each omitted when its value is absent.
-- **REQ-276**: The OpenRouter GNOME card MUST reproduce the CLI monetary block labels and order, combining `Account usage` and `Account balance` into one two-line `tokensLabel`.
+- **REQ-273**: OpenRouter OK CLI panels MUST render `Account remaining credit: <currency_symbol><total_available>` as the first account block row when the credits payload provides it.
+- **REQ-274**: The OpenRouter GNOME card MUST render `Account remaining credit: <currency_symbol><total_available>` as the first `tokensLabel` line when the credits payload provides it.
+- **REQ-275**: OpenRouter OK CLI panels MUST render the `Key limit (30d)`, `Key spent (30d)`, and `Key remaining (30d)` rows in this order, each omitted when its value is absent.
+- **REQ-276**: The OpenRouter GNOME card MUST reproduce the CLI monetary block labels and order, combining the `Account remaining credit`, `Account usage (all-time)`, and `Account spent (all-time)` rows into one multi-line `tokensLabel`.
+- **REQ-277**: OpenRouter OK CLI panels MUST render the `Account remaining credit`, `Account usage (all-time)`, and `Account spent (all-time)` rows in this order after one blank separator, each omitted when absent.
 - **REQ-012**: MUST ignore requested window for Copilot fetch, return effective window `30d`, and publish `premium_requests_extra_cost = max(premium_requests - premium_requests_included, 0) * copilot_extra_premium_request_cost` in payload, CLI text, and `show --json`.
 - **REQ-013**: MUST select Codex rate-limit primary window for `5h` and secondary window for other requested windows.
 - **REQ-014**: MUST attempt Codex token refresh when refresh token exists and `last_refresh` age is at least eight days.
@@ -560,8 +561,8 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 - **TST-119**: MUST verify `setup` re-prompts the GeminiAI service-account key file path after a file read or JSON decode failure and completes persistence once a readable JSON document is provided.
 - **TST-120**: MUST verify OpenRouter OK CLI panel and GNOME card render the `Key limit`, `Key spent`, and `Key remaining` rows with `metrics.currency_symbol` prefixes and hide them when `metrics.limit` is absent.
 - **TST-121**: MUST verify the OpenRouter credits fetch is non-fatal, maps `total_credits`, `total_usage`, and `total_available` into `raw.openrouter_credits` only when finite, and survives the cache round-trip.
-- **TST-122**: MUST verify the OpenRouter OK CLI panel and GNOME card render the currency-symbol-prefixed `Account balance` row and hide it when `total_available` is absent.
-- **TST-123**: MUST verify the OpenRouter GNOME card reproduces the CLI monetary block labels and order by combining `Account usage` and `Account balance` into one two-line `tokensLabel`.
+- **TST-122**: MUST verify the OpenRouter OK CLI panel and GNOME card render the currency-symbol-prefixed `Account remaining credit` and `Account spent (all-time)` rows and hide them when the credits payload is absent.
+- **TST-123**: MUST verify the OpenRouter GNOME card reproduces the CLI monetary block labels and order by combining the three `Account` rows into one multi-line `tokensLabel`.
 
 ## 5. Evidence
 
@@ -908,10 +909,11 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | TST-120 | `tests/test_cli_show_status_messages.py` + `tests/test_extension_quota_label.py` + OpenRouter `Key limit`/`Key spent`/`Key remaining` rendering assertions. |
 | REQ-271 | `src/aibar/aibar/providers/openrouter.py` + `OpenRouterUsageProvider.fetch/_fetch_credits` + non-fatal second GET to `https://openrouter.ai/api/v1/credits` via `CREDITS_URL`. |
 | REQ-272 | `src/aibar/aibar/providers/openrouter.py` + `_fetch_credits/_to_optional_float` + `raw.openrouter_credits` float mapping omitted when absent or non-finite. |
-| REQ-273 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter `Account balance:` final monetary row from `raw.openrouter_credits.total_available`. |
-| REQ-274 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter `Account balance:` final `tokensLabel` line. |
-| REQ-275 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter monetary block `Key limit (30d)`/`Key spent (30d)`/`Key remaining (30d)`/`Account usage (all-time)`/`Account balance` ordered rows. |
-| REQ-276 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` two-line `tokensLabel` combining `Account usage (all-time)` and `Account balance`. |
+| REQ-273 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter `Account remaining credit:` first account row from `raw.openrouter_credits.total_available`. |
+| REQ-274 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` OpenRouter `Account remaining credit:` first `tokensLabel` line. |
+| REQ-275 | `src/aibar/aibar/cli.py` + `_build_result_panel` OpenRouter key block `Key limit (30d)`/`Key spent (30d)`/`Key remaining (30d)` ordered rows. |
+| REQ-276 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_populateProviderCard` multi-line `tokensLabel` combining `Account remaining credit`/`Account usage (all-time)`/`Account spent (all-time)`. |
+| REQ-277 | `src/aibar/aibar/cli.py` + `_build_result_panel` account block `Account remaining credit`/`Account usage (all-time)`/`Account spent (all-time)` rows after one blank separator. |
 | TST-121 | `tests/test_openrouter_credit_usage.py` + fetch non-fatal/raw-mapping/cache-round-trip assertions. |
-| TST-122 | `tests/test_cli_show_status_messages.py` + `tests/test_extension_quota_label.py` + `Account balance` rendering assertions. |
+| TST-122 | `tests/test_cli_show_status_messages.py` + `tests/test_extension_quota_label.py` + `Account remaining credit`/`Account spent (all-time)` rendering assertions. |
 | TST-123 | `tests/test_extension_quota_label.py` + GNOME monetary block label/order assertions. |

@@ -546,16 +546,18 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
 
 def test_build_result_panel_renders_openrouter_account_rows() -> None:
     """
-    @brief Verify OpenRouter panel renders Account usage and Account balance rows.
+    @brief Verify OpenRouter panel renders the three Account rows after one blank separator.
     @details Builds an OK-state OpenRouter payload carrying
-    `raw.openrouter_credits.total_available` and all-time usage and asserts the
-    panel renders the currency-symbol-prefixed `Account usage (all-time)` and
-    final `Account balance` rows in bold bright white, and omits both rows when
-    the credits payload and all-time usage are absent.
+    `raw.openrouter_credits` with `total_available` and `total_credits` plus
+    all-time usage, and asserts the panel renders one blank separator after the
+    key rows, then the currency-symbol-prefixed `Account remaining credit`,
+    `Account usage (all-time)`, and `Account spent (all-time)` rows in this
+    order in bold bright white, and omits all three rows when the credits
+    payload and all-time usage are absent.
     @return {None} Function return value.
     @satisfies REQ-157
     @satisfies REQ-273
-    @satisfies REQ-275
+    @satisfies REQ-277
     @satisfies TST-122
     """
     result_payload = ProviderResult(
@@ -570,8 +572,8 @@ def test_build_result_panel_renders_openrouter_account_rows() -> None:
         raw={
             "status_code": 200,
             "openrouter_credits": {
-                "total_credits": 20.0,
-                "total_usage": 1.85,
+                "total_credits": 150.0,
+                "total_usage": 131.85,
                 "total_available": 18.15,
             },
         },
@@ -579,19 +581,37 @@ def test_build_result_panel_renders_openrouter_account_rows() -> None:
 
     _title, lines = _build_result_panel(ProviderName.OPENROUTER, result_payload)
 
+    key_remaining_index = next(
+        index
+        for index, line in enumerate(lines)
+        if line.startswith("Key remaining (30d):")
+    )
+    account_remaining_line = next(
+        line for line in lines if line.startswith("Account remaining credit:")
+    )
     account_usage_line = next(
         line for line in lines if line.startswith("Account usage (all-time):")
     )
-    account_balance_line = next(
-        line for line in lines if line.startswith("Account balance:")
+    account_spent_line = next(
+        line for line in lines if line.startswith("Account spent (all-time):")
     )
+    account_remaining_index = lines.index(account_remaining_line)
+
+    assert lines[key_remaining_index + 1] == ""
+    assert account_remaining_index == key_remaining_index + 2
+    assert lines.index(account_usage_line) == account_remaining_index + 1
+    assert lines.index(account_spent_line) == account_remaining_index + 2
+    assert _strip_ansi_sequences(account_remaining_line) == "Account remaining credit: $18.15"
     assert (
         _strip_ansi_sequences(account_usage_line)
         == "Account usage (all-time): $131.85"
     )
-    assert _strip_ansi_sequences(account_balance_line) == "Account balance: $18.15"
-    assert "\x1b[1m" in account_balance_line
-    assert "\x1b[97m" in account_balance_line
+    assert (
+        _strip_ansi_sequences(account_spent_line)
+        == "Account spent (all-time): $150.00"
+    )
+    assert "\x1b[1m" in account_remaining_line
+    assert "\x1b[97m" in account_remaining_line
 
     no_credits_payload = ProviderResult(
         provider=ProviderName.OPENROUTER,
@@ -603,8 +623,9 @@ def test_build_result_panel_renders_openrouter_account_rows() -> None:
         ProviderName.OPENROUTER, no_credits_payload
     )
     no_credits_joined = "\n".join(no_credits_lines)
-    assert "Account balance:" not in no_credits_joined
+    assert "Account remaining credit:" not in no_credits_joined
     assert "Account usage (all-time):" not in no_credits_joined
+    assert "Account spent (all-time):" not in no_credits_joined
 
 
 def test_build_result_panel_renders_text_only_usage_for_openai_and_geminiai() -> None:

@@ -856,15 +856,17 @@ def test_openrouter_key_rows_render_on_card_labels() -> None:
 
 def test_openrouter_account_rows_render_on_tokens_label() -> None:
     """
-    @brief Verify OpenRouter card renders the Account rows on a two-line tokensLabel.
+    @brief Verify OpenRouter card renders the Account rows on a multi-line tokensLabel.
     @details Asserts the card gates the account rows on `raw.openrouter_credits`
-    and finite `metrics.total_cost`, combines `Account usage (all-time)` and
-    `Account balance` into one multi-line `tokensLabel`, and keeps the
-    FAIL-path `tokensLabel` hide so the rows stay hidden on failed states.
+    and finite `metrics.total_cost`, combines `Account remaining credit`,
+    `Account usage (all-time)`, and `Account spent (all-time)` into one
+    multi-line `tokensLabel`, and keeps the FAIL-path `tokensLabel` hide so the
+    rows stay hidden on failed states.
     @return {None} Function return value.
     @satisfies REQ-273
     @satisfies REQ-274
     @satisfies REQ-276
+    @satisfies REQ-277
     @satisfies TST-122
     @satisfies TST-123
     """
@@ -872,9 +874,14 @@ def test_openrouter_account_rows_render_on_tokens_label() -> None:
     assert "const openrouterCredits = (" in source
     assert "raw.openrouter_credits" in source
     assert (
+        "`Account remaining credit: ${_boldWhiteMarkup(accountRemainingText)}`"
+    ) in source
+    assert (
         "`Account usage (all-time): ${_boldWhiteMarkup(accountUsageText)}`"
     ) in source
-    assert "`Account balance: ${_boldWhiteMarkup(accountBalanceText)}`" in source
+    assert (
+        "`Account spent (all-time): ${_boldWhiteMarkup(accountSpentText)}`"
+    ) in source
     assert "card.tokensLabel.clutter_text.set_markup(accountRows.join('\\n'))" in source
     assert (
         "card.tokensLabel.text = '';\n                card.tokensLabel.hide();"

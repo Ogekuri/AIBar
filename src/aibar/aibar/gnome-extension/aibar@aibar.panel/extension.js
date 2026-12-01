@@ -1382,9 +1382,10 @@ class AIBarIndicator extends PanelMenu.Button {
      * OpenRouter cards render `Key limit (30d)` on `costLabel` from
      * `metrics.limit`, `Key spent (30d)` on `byokLabel` from `metrics.cost`,
      * `Key remaining (30d)` on `requestsLabel` from `metrics.remaining`, and
-     * combine `Account usage (all-time)` plus `Account balance` into one
-     * two-line `tokensLabel` fed by `metrics.total_cost` and
-     * `raw.openrouter_credits.total_available`; every row is hidden on FAIL
+     * combine `Account remaining credit`, `Account usage (all-time)`, and
+     * `Account spent (all-time)` into one multi-line `tokensLabel` fed by
+     * `raw.openrouter_credits.total_available`, `metrics.total_cost`, and
+     * `raw.openrouter_credits.total_credits`; every row is hidden on FAIL
      * states or when its value is absent. The generic
      * `Costs:` row renders only when the provider exposes the cost dimension and
      * the payload carries a non-null finite `metrics.cost`; providers without a
@@ -1407,6 +1408,7 @@ class AIBarIndicator extends PanelMenu.Button {
      * @satisfies REQ-274
      * @satisfies REQ-275
      * @satisfies REQ-276
+     * @satisfies REQ-277
      * @satisfies REQ-252
      */
     _populateProviderCard(card, providerName, data, statusEntry = null, freshnessState = null) {
@@ -2038,6 +2040,16 @@ class AIBarIndicator extends PanelMenu.Button {
                 : null;
             const accountRows = [];
             if (
+                openrouterCredits &&
+                openrouterCredits.total_available !== null &&
+                openrouterCredits.total_available !== undefined
+            ) {
+                const accountRemainingText = `${metrics.currency_symbol || '$'}${Number(openrouterCredits.total_available).toFixed(2)}`;
+                accountRows.push(
+                    `Account remaining credit: ${_boldWhiteMarkup(accountRemainingText)}`
+                );
+            }
+            if (
                 metrics.total_cost !== null &&
                 metrics.total_cost !== undefined &&
                 Number.isFinite(Number(metrics.total_cost))
@@ -2049,12 +2061,12 @@ class AIBarIndicator extends PanelMenu.Button {
             }
             if (
                 openrouterCredits &&
-                openrouterCredits.total_available !== null &&
-                openrouterCredits.total_available !== undefined
+                openrouterCredits.total_credits !== null &&
+                openrouterCredits.total_credits !== undefined
             ) {
-                const accountBalanceText = `${metrics.currency_symbol || '$'}${Number(openrouterCredits.total_available).toFixed(2)}`;
+                const accountSpentText = `${metrics.currency_symbol || '$'}${Number(openrouterCredits.total_credits).toFixed(2)}`;
                 accountRows.push(
-                    `Account balance: ${_boldWhiteMarkup(accountBalanceText)}`
+                    `Account spent (all-time): ${_boldWhiteMarkup(accountSpentText)}`
                 );
             }
             if (accountRows.length > 0) {
