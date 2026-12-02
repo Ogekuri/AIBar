@@ -18,8 +18,12 @@ Tests are source-level and deterministic; they never execute the pipeline.
 @satisfies TST-107
 """
 
+import shutil
 import stat
+import subprocess
 from pathlib import Path
+
+import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = PROJECT_ROOT / "scripts" / "pre-release-check.sh"
@@ -164,3 +168,28 @@ def test_script_verifies_temporary_artifacts_and_labeled_stages() -> None:
         "run_stage 'build sdist and wheel' build_distribution",
         "run_stage 'verify test-build artifacts' require_test_build_artifacts",
     ]
+
+
+def test_script_passes_shellcheck_warning_severity() -> None:
+    """
+    @brief Verify the script is free of shellcheck findings at warning severity.
+    @details The pipeline runs `shellcheck --severity=warning --shell=bash`
+    over every `scripts/*.sh` file, including itself, and aborts on any
+    finding (PRJ-028 shell syntax validation stage). Arrange: locate the
+    optional `shellcheck` executable, skipping the test when the pipeline
+    itself would skip the check. Act: run shellcheck over this script only.
+    Assert: zero findings and empty diagnostics.
+    @return {None} Function return value.
+    @satisfies PRJ-020
+    @satisfies PRJ-022
+    """
+    shellcheck = shutil.which("shellcheck")
+    if shellcheck is None:
+        pytest.skip("shellcheck executable not installed")
+    result = subprocess.run(
+        [shellcheck, "--severity=warning", "--shell=bash", str(SCRIPT_PATH)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr

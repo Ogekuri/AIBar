@@ -59,8 +59,6 @@ TEST_BUILD_ROOT=""
 TEST_BUILD_ARTIFACT_DIR=""
 # var BUILD_DIR {string} Intermediate packaging directory removed when created by this pipeline.
 BUILD_DIR="$REPO_ROOT/build"
-# var PYTEST_CACHE_DIR {string} Pytest cache directory created by the test stage.
-PYTEST_CACHE_DIR="$REPO_ROOT/.pytest_cache"
 # var VENV_DIR {string} Project virtual environment created on demand by `uv`.
 VENV_DIR="$REPO_ROOT/.venv"
 # var EXTENSION_ZIP_NAME {string} Release archive file name of the GNOME extension.
@@ -705,13 +703,10 @@ verify_repository_integrity() {
     git diff --stat HEAD >&2
     failures=1
   fi
-  local generated_path
-  for generated_path in .pytest_cache; do
-    if [ -e "$generated_path" ]; then
-      printf 'ERROR: %s remains after cleanup.\n' "$generated_path" >&2
-      failures=1
-    fi
-  done
+  if [ -e .pytest_cache ]; then
+    printf 'ERROR: .pytest_cache remains after cleanup.\n' >&2
+    failures=1
+  fi
   if [ "$BUILD_DIR_PREEXISTING" = "false" ] && [ -e "$BUILD_DIR" ]; then
     printf 'ERROR: build/ created by this run remains after cleanup.\n' >&2
     failures=1
