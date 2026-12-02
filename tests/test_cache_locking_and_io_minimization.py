@@ -9,13 +9,14 @@ within one refresh execution.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
+from aibar.config import RuntimeConfig
+from aibar.providers.base import WindowPeriod
 
 from aibar import cli as cli_module
 from aibar import config as config_module
-from aibar.config import RuntimeConfig
-from aibar.providers.base import WindowPeriod
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> None:
@@ -82,9 +83,9 @@ def test_load_idle_time_waits_for_lock_release_with_250ms_poll(
             {
                 "openrouter": {
                     "last_success_timestamp": 1,
-                    "last_success_human": datetime.now(timezone.utc).isoformat(),
+                    "last_success_human": datetime.now(UTC).isoformat(),
                     "idle_until_timestamp": 2,
-                    "idle_until_human": datetime.now(timezone.utc).isoformat(),
+                    "idle_until_human": datetime.now(UTC).isoformat(),
                 }
             }
         ),
@@ -155,10 +156,9 @@ def test_retrieve_pipeline_avoids_redundant_cache_reload_after_refresh(monkeypat
         load_calls["count"] += 1
         if load_calls["count"] > 1:
             raise AssertionError("retrieve_results_via_cache_pipeline must not reload cache")
-        return None
 
     monkeypatch.setattr(cli_module, "load_cli_cache", _single_cache_load)
-    monkeypatch.setattr(cli_module, "load_idle_time", lambda: {})
+    monkeypatch.setattr(cli_module, "load_idle_time", dict)
     monkeypatch.setattr(cli_module, "load_runtime_config", lambda: RuntimeConfig())
     monkeypatch.setattr(
         cli_module,

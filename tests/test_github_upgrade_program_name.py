@@ -23,8 +23,7 @@ substitutes; assertions are behavior-focused per HDT principles.
 import sys
 from unittest.mock import patch
 
-from aibar import PROGRAM_NAME
-from aibar import cli
+from aibar import PROGRAM_NAME, cli
 
 
 class TestGithubUpgradeProgramName:

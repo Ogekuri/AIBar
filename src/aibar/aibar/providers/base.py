@@ -118,7 +118,6 @@ class ProviderError(Exception):
     @details Encapsulates provider error state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
     """
 
-    pass
 
 
 class AuthenticationError(ProviderError):
@@ -127,7 +126,6 @@ class AuthenticationError(ProviderError):
     @details Encapsulates authentication error state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
     """
 
-    pass
 
 
 class RateLimitError(ProviderError):
@@ -136,7 +134,6 @@ class RateLimitError(ProviderError):
     @details Encapsulates rate limit error state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
     """
 
-    pass
 
 
 class BaseProvider(ABC):
@@ -155,7 +152,6 @@ class BaseProvider(ABC):
         @param window {WindowPeriod} Input parameter `window`.
         @return {ProviderResult} Function return value.
         """
-        pass
 
     @abstractmethod
     def is_configured(self) -> bool:
@@ -164,7 +160,6 @@ class BaseProvider(ABC):
         @details Applies is configured logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
         @return {bool} Function return value.
         """
-        pass
 
     @abstractmethod
     def get_config_help(self) -> str:
@@ -173,7 +168,6 @@ class BaseProvider(ABC):
         @details Applies get config help logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
         @return {str} Function return value.
         """
-        pass
 
     def _make_error_result(
         self, window: WindowPeriod, error: str, raw: dict[str, Any] | None = None

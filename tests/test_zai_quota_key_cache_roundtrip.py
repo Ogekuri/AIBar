@@ -18,14 +18,13 @@ round-trip consumed by the panel, the card, and the CLI renderer.
 @satisfies DES-004
 """
 
-from pathlib import Path
 import json
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 import pytest
-
 from aibar.cli import _build_zai_quota_lines
 from aibar.config import _sanitize_cache_payload
 from aibar.providers.base import ProviderResult, WindowPeriod

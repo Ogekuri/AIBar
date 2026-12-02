@@ -22,10 +22,12 @@ def test_apply_api_call_delay_waits_for_remaining_interval() -> None:
     @satisfies TST-016
     """
     throttle_state: dict[str, float | int] = {"delay_milliseconds": 1000}
-    with patch("aibar.cli.time.monotonic", side_effect=[100.0, 100.0, 100.2, 100.2]):
-        with patch("aibar.cli.time.sleep") as sleep_mock:
-            _apply_api_call_delay(throttle_state)
-            _apply_api_call_delay(throttle_state)
+    with (
+        patch("aibar.cli.time.monotonic", side_effect=[100.0, 100.0, 100.2, 100.2]),
+        patch("aibar.cli.time.sleep") as sleep_mock,
+    ):
+        _apply_api_call_delay(throttle_state)
+        _apply_api_call_delay(throttle_state)
 
     sleep_mock.assert_called_once()
     assert abs(float(sleep_mock.call_args.args[0]) - 0.8) < 0.001

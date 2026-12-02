@@ -9,7 +9,6 @@ legacy `[1/4]` label with the `[2/5]`-`[5/5]` sequence.
 
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CLI_SOURCE_PATH = PROJECT_ROOT / "src" / "aibar" / "aibar" / "cli.py"
 

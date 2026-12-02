@@ -7,13 +7,10 @@ when body lines contain ANSI-colored progress bars.
 """
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import MagicMock
 
-from click.testing import CliRunner
-
-from aibar.cli import RetrievalPipelineOutput, main
-from aibar.cli import _emit_provider_panel, _print_result
+from aibar.cli import RetrievalPipelineOutput, _emit_provider_panel, _print_result, main
 from aibar.config import RuntimeConfig
 from aibar.providers.base import (
     ProviderName,
@@ -21,7 +18,7 @@ from aibar.providers.base import (
     UsageMetrics,
     WindowPeriod,
 )
-
+from click.testing import CliRunner
 
 _ANSI_ESCAPE_SEQUENCE_PATTERN = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -168,7 +165,7 @@ def test_print_result_keeps_panel_rows_aligned_with_over_limit_progress_bar(
     result = ProviderResult(
         provider=ProviderName.COPILOT,
         window=WindowPeriod.DAY_30,
-        updated_at=datetime(2026, 4, 15, 15, 19, tzinfo=timezone.utc),
+        updated_at=datetime(2026, 4, 15, 15, 19, tzinfo=UTC),
         metrics=metrics,
     )
 
@@ -309,7 +306,7 @@ def test_show_default_window_groups_dual_windows_into_one_panel_per_provider(
     @satisfies REQ-002
     @satisfies TST-030
     """
-    shared_updated_at = datetime(2026, 3, 18, 9, 0, tzinfo=timezone.utc)
+    shared_updated_at = datetime(2026, 3, 18, 9, 0, tzinfo=UTC)
 
     def _build_dual_parser(provider_name: ProviderName):
         def _parse(_raw: dict, window: WindowPeriod) -> ProviderResult:
@@ -468,20 +465,20 @@ def test_show_default_window_keeps_dual_section_labels_when_other_providers_are_
     @satisfies TST-030
     @satisfies TST-056
     """
-    shared_updated_at = datetime(2026, 3, 18, 9, 0, tzinfo=timezone.utc)
+    shared_updated_at = datetime(2026, 3, 18, 9, 0, tzinfo=UTC)
 
     def _build_equal_dual_parser(provider_name: ProviderName):
         def _parse(_raw: dict, window: WindowPeriod) -> ProviderResult:
             metrics = UsageMetrics(
                 remaining=50.0,
                 limit=100.0,
-                reset_at=datetime(2026, 3, 25, 12, 0, tzinfo=timezone.utc),
+                reset_at=datetime(2026, 3, 25, 12, 0, tzinfo=UTC),
             )
             if provider_name == ProviderName.CODEX:
                 metrics = UsageMetrics(
                     remaining=50.0,
                     limit=100.0,
-                    reset_at=datetime(2026, 3, 25, 12, 0, tzinfo=timezone.utc),
+                    reset_at=datetime(2026, 3, 25, 12, 0, tzinfo=UTC),
                     cost=1.2345,
                     requests=42,
                     input_tokens=420,
@@ -581,7 +578,7 @@ def test_show_fail_panel_uses_status_reason_updated_layout(monkeypatch) -> None:
                     window=WindowPeriod.DAY_30,
                     metrics=UsageMetrics(),
                     error="Invalid or expired OAuth token",
-                    updated_at=datetime(2026, 3, 18, 9, 0, tzinfo=timezone.utc),
+                    updated_at=datetime(2026, 3, 18, 9, 0, tzinfo=UTC),
                     raw={"status_code": 401, "retry_after_seconds": 300},
                 )
             },
@@ -640,7 +637,7 @@ def test_show_orders_provider_panels_status_first_and_updated_last(monkeypatch) 
                 input_tokens=80,
                 output_tokens=20,
             ),
-            updated_at=datetime(2026, 3, 18, 9, 0, tzinfo=timezone.utc),
+            updated_at=datetime(2026, 3, 18, 9, 0, tzinfo=UTC),
             raw={"status_code": 200},
         )
 

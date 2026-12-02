@@ -15,10 +15,9 @@ import asyncio
 import json
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import pytest
-
 from aibar.cli import _build_result_panel
 from aibar.providers.base import AuthenticationError, ProviderName, WindowPeriod
 from aibar.providers.deepseek import DeepSeekProvider
@@ -94,7 +93,7 @@ class _FakeAsyncClient:
         self._response = response
         self._recorder = recorder
 
-    async def __aenter__(self) -> "_FakeAsyncClient":
+    async def __aenter__(self) -> Self:
         """
         @brief Enter the asynchronous context manager.
         @return {_FakeAsyncClient} The same client instance.

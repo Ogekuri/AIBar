@@ -9,7 +9,6 @@ without creating or activating local/system virtual environments.
 
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 LAUNCHER_PATH = PROJECT_ROOT / "scripts" / "aibar.sh"
 

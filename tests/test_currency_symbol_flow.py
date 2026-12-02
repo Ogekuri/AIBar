@@ -178,7 +178,12 @@ class TestCliPrintResultUsesCurrencySymbol:
         @satisfies REQ-051
         """
         from aibar.cli import _print_result
-        from aibar.providers.base import ProviderName, ProviderResult, UsageMetrics, WindowPeriod
+        from aibar.providers.base import (
+            ProviderName,
+            ProviderResult,
+            UsageMetrics,
+            WindowPeriod,
+        )
 
         metrics = UsageMetrics(cost=1.2345, currency_symbol="£")
         result = ProviderResult(
@@ -200,7 +205,12 @@ class TestCliPrintResultUsesCurrencySymbol:
         @satisfies REQ-051
         """
         from aibar.cli import _print_result
-        from aibar.providers.base import ProviderName, ProviderResult, UsageMetrics, WindowPeriod
+        from aibar.providers.base import (
+            ProviderName,
+            ProviderResult,
+            UsageMetrics,
+            WindowPeriod,
+        )
 
         metrics = UsageMetrics(cost=0.5000, currency_symbol="$")
         result = ProviderResult(
@@ -221,7 +231,12 @@ class TestCliPrintResultUsesCurrencySymbol:
         @satisfies REQ-067
         """
         from aibar.cli import _print_result
-        from aibar.providers.base import ProviderName, ProviderResult, UsageMetrics, WindowPeriod
+        from aibar.providers.base import (
+            ProviderName,
+            ProviderResult,
+            UsageMetrics,
+            WindowPeriod,
+        )
 
         metrics = UsageMetrics(limit=100.0, remaining=75.0, currency_symbol="$")
         result = ProviderResult(

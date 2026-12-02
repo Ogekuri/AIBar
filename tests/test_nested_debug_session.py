@@ -19,7 +19,6 @@ from pathlib import Path
 
 import pytest
 
-
 ## @brief Repository root path for resolving repository scripts.
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 ## @brief Debug wrapper script under test.

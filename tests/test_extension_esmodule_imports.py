@@ -14,7 +14,6 @@ Fix: replace globalThis.imports.* bindings with ES6 gi:// and resource:// import
 
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXTENSION_PATH = (
     PROJECT_ROOT

@@ -4,9 +4,8 @@
 @details Validates machine-readable references coverage and per-symbol line-range evidence.
 """
 
-from pathlib import Path
 import re
-
+from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 REFERENCES_PATH = PROJECT_ROOT / "usereq" / "docs" / "REFERENCES.md"
@@ -30,10 +29,10 @@ def test_references_include_all_source_files() -> None:
     @brief Verify references index includes every tracked source file with symbols.
     """
     references = REFERENCES_PATH.read_text(encoding="utf-8")
-    documented_paths = set(
+    documented_paths = {
         match.group(1)
         for match in re.finditer(r"^> Path: `([^`]+)`$", references, flags=re.MULTILINE)
-    )
+    }
 
     expected_paths = set(_source_files_with_symbols())
     missing = sorted(expected_paths - documented_paths)

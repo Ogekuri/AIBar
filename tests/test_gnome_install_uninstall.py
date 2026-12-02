@@ -15,8 +15,6 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from click.testing import CliRunner
-
 from aibar.cli import (
     _EXT_UUID,
     _resolve_extension_source_dir,
@@ -24,7 +22,7 @@ from aibar.cli import (
     _validate_extension_metadata,
     main,
 )
-
+from click.testing import CliRunner
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXT_SRC_DIR = PROJECT_ROOT / "src" / "aibar" / "aibar" / "gnome-extension" / "aibar@aibar.panel"
@@ -338,6 +336,7 @@ class TestGnomeInstallComposed:
             assert result.exit_code == 0, f"Unexpected exit: {result.output}"
             mock_run.assert_called_once_with(
                 ["gnome-extensions", "enable", _EXT_UUID],
+                check=False,
                 capture_output=True,
             )
 
@@ -351,7 +350,9 @@ class TestGnomeInstallComposed:
         operation_sequence: list[str] = []
         original_copy2 = shutil.copy2
 
-        def tracking_run(args: list[str], capture_output: bool) -> mock.MagicMock:
+        def tracking_run(
+            args: list[str], check: bool, capture_output: bool
+        ) -> mock.MagicMock:
             operation_sequence.append(args[1])
             return mock.MagicMock(returncode=0)
 

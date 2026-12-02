@@ -13,10 +13,10 @@ from aibar.config_cli import (
     CONFIG_PARAM_SPECS_BY_KEY,
     ConfigNodeKind,
     ConfigTreeNode,
-    format_print_parameter,
     build_print_tree,
     display_width,
     format_config_table,
+    format_print_parameter,
     format_selection_state_table,
     render_config_tree,
 )

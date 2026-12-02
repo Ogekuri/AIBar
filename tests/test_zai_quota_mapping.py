@@ -11,11 +11,13 @@ clock, or configuration state.
 @satisfies REQ-136
 @satisfies REQ-137
 """
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 import pytest
 from aibar.providers.zai import ZaiProvider
+
 _RESET_EPOCH_MS = 1_700_000_000_000
-_EXPECTED_RESET_AT = datetime(2023, 11, 14, 22, 13, 20, tzinfo=timezone.utc)
+_EXPECTED_RESET_AT = datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC)
 def _limit_entry(unit: int, percentage: float, *, number: int) -> dict:
     """
     @brief Build one synthetic Z.ai limit entry for test execution.

@@ -9,9 +9,8 @@ installation.
 @satisfies TST-031, TST-009
 """
 
-import pytest
-
 import aibar.cli as cli_module
+import pytest
 
 
 def _noop_startup_preflight() -> None:
@@ -21,7 +20,7 @@ def _noop_startup_preflight() -> None:
     focused on startup preflight behavior.
     @return {None} Function return value.
     """
-    return None
+    return
 
 
 @pytest.fixture(autouse=True)

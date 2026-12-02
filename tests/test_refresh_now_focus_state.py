@@ -7,7 +7,6 @@ Refresh Now popup menu item after focus loss.
 
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 EXTENSION_PATH = (
     PROJECT_ROOT

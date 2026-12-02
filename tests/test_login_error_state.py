@@ -19,12 +19,12 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from aibar.cli import main
+from aibar.providers.base import ProviderName
 from click.testing import CliRunner
 
 from aibar import cli as cli_module
 from aibar import config as config_module
-from aibar.cli import main
-from aibar.providers.base import ProviderName
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> Path:

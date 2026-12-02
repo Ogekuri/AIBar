@@ -9,13 +9,10 @@ surfaces cached authentication/rate-limit status failures in text output.
 """
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from click.testing import CliRunner
-
-from aibar import config as config_module
 from aibar.cli import (
     RetrievalPipelineOutput,
     _build_result_panel,
@@ -29,6 +26,9 @@ from aibar.providers.base import (
     WindowPeriod,
 )
 from aibar.providers.openrouter import OpenRouterUsageProvider
+from click.testing import CliRunner
+
+from aibar import config as config_module
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> None:
@@ -66,9 +66,9 @@ def test_show_renders_updated_next_datetime_from_idle_time_state(
     @satisfies TST-038
     """
     _patch_config_paths(monkeypatch, tmp_path)
-    payload_updated_at = datetime(2026, 3, 17, 8, 0, tzinfo=timezone.utc)
-    idle_last_success = datetime(2026, 3, 18, 8, 58, tzinfo=timezone.utc)
-    idle_until = datetime(2026, 3, 18, 8, 59, tzinfo=timezone.utc)
+    payload_updated_at = datetime(2026, 3, 17, 8, 0, tzinfo=UTC)
+    idle_last_success = datetime(2026, 3, 18, 8, 58, tzinfo=UTC)
+    idle_until = datetime(2026, 3, 18, 8, 59, tzinfo=UTC)
     result_payload = ProviderResult(
         provider=ProviderName.OPENAI,
         window=WindowPeriod.DAY_30,
@@ -124,9 +124,9 @@ def test_show_json_exports_freshness_with_local_datetime_parity(
     @satisfies TST-038
     """
     _patch_config_paths(monkeypatch, tmp_path)
-    payload_updated_at = datetime(2026, 3, 17, 8, 0, tzinfo=timezone.utc)
-    idle_last_success = datetime(2026, 3, 18, 8, 58, tzinfo=timezone.utc)
-    idle_until = datetime(2026, 3, 18, 8, 59, tzinfo=timezone.utc)
+    payload_updated_at = datetime(2026, 3, 17, 8, 0, tzinfo=UTC)
+    idle_last_success = datetime(2026, 3, 18, 8, 58, tzinfo=UTC)
+    idle_until = datetime(2026, 3, 18, 8, 59, tzinfo=UTC)
     result_payload = ProviderResult(
         provider=ProviderName.OPENAI,
         window=WindowPeriod.DAY_30,
@@ -212,7 +212,7 @@ def test_show_renders_cached_failure_reason_block_with_freshness(
                     "30d": {
                         "result": "FAIL",
                         "error": "Invalid or expired OAuth token",
-                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                        "updated_at": datetime.now(UTC).isoformat(),
                         "status_code": 401,
                         "retry_after_seconds": 300,
                     }
@@ -220,7 +220,7 @@ def test_show_renders_cached_failure_reason_block_with_freshness(
             },
         }
     )
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     config_module.save_idle_time(
         {
             ProviderName.OPENROUTER.value: config_module.build_idle_time_state(
@@ -292,7 +292,7 @@ def test_show_dual_window_cached_fail_status_renders_reason_with_freshness(
             }
         },
     )
-    status_updated_at = datetime.now(timezone.utc).isoformat()
+    status_updated_at = datetime.now(UTC).isoformat()
     config_module.save_cli_cache(
         {
             "payload": {"codex": cached_success.model_dump(mode="json")},
@@ -316,7 +316,7 @@ def test_show_dual_window_cached_fail_status_renders_reason_with_freshness(
             },
         }
     )
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     config_module.save_idle_time(
         {
             ProviderName.CODEX.value: config_module.build_idle_time_state(

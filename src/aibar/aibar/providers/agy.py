@@ -7,9 +7,11 @@ tab-separated `<group>\\t<field>\\t<value>` rows into normalized per-quota
 used-percentage metrics covering `G 7d`, `G 5h`, `CG 7d`, `CG 5h`, and `A 7d`.
 """
 
+import asyncio
 import re
 import shutil
 import subprocess
+from typing import ClassVar
 
 from aibar.providers.base import (
     BaseProvider,
@@ -46,7 +48,7 @@ class AntigravityProvider(BaseProvider):
     """
 
     name = ProviderName.AGY
-    USAGE_COMMAND = ["agy", "-p", "/usage"]
+    USAGE_COMMAND: ClassVar[list[str]] = ["agy", "-p", "/usage"]
     _QUOTA_SPECS = (
         ("gemini_weekly", "G 7d", "Gemini Models", "Weekly Limit Remaining"),
         ("gemini_five_hour", "G 5h", "Gemini Models", "Five Hour Limit Remaining"),
@@ -103,6 +105,8 @@ class AntigravityProvider(BaseProvider):
         @param window {WindowPeriod} Requested window (ignored; effective window is `30d`).
         @return {ProviderResult} Normalized Antigravity quota result.
         @throws {ProviderError} When the subprocess cannot be executed.
+        @note Subprocess execution runs in a worker thread through
+`asyncio.to_thread`, so the running event loop is never blocked.
         @satisfies REQ-158
         @satisfies REQ-165
         @satisfies REQ-166
@@ -117,8 +121,10 @@ class AntigravityProvider(BaseProvider):
         from aibar.config import get_api_call_timeout_seconds
 
         try:
-            completed = subprocess.run(
+            completed = await asyncio.to_thread(
+                subprocess.run,
                 self.USAGE_COMMAND,
+                check=False,
                 capture_output=True,
                 text=True,
                 timeout=get_api_call_timeout_seconds(),

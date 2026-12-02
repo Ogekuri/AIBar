@@ -15,11 +15,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from aibar.cli import main
+from aibar.config_cli import display_width
 from click.testing import CliRunner, Result
 
 from aibar import config as config_module
-from aibar.cli import main
-from aibar.config_cli import display_width
 
 TREE_BRANCH = "├── "
 TREE_LAST = "└── "
@@ -65,7 +65,7 @@ def _split_segments(line: str) -> tuple[list[str], str]:
     """
     segments: list[str] = []
     remainder = line
-    while remainder.startswith(TREE_CONTINUE) or remainder.startswith(TREE_INDENT):
+    while remainder.startswith((TREE_CONTINUE, TREE_INDENT)):
         segments.append(remainder[:4])
         remainder = remainder[4:]
     return segments, remainder
@@ -77,7 +77,7 @@ def _is_structural(content: str) -> bool:
     @param content {str} Line content after prefix removal.
     @return {bool} True when the content starts with a tree marker.
     """
-    return content.startswith(TREE_BRANCH) or content.startswith(TREE_LAST)
+    return content.startswith((TREE_BRANCH, TREE_LAST))
 
 
 def _validate_tree_structure(lines: list[str]) -> None:

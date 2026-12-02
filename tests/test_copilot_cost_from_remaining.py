@@ -10,7 +10,6 @@ consistent `metrics.cost` values.
 """
 
 import pytest
-
 from aibar.config import RuntimeConfig
 from aibar.providers.base import WindowPeriod
 from aibar.providers.copilot import CopilotProvider

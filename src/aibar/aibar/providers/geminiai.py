@@ -12,7 +12,7 @@ import asyncio
 import json
 import os
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +53,7 @@ def _to_rfc3339_utc(value: datetime) -> str:
     @param value {datetime} Input datetime value.
     @return {str} RFC3339 UTC timestamp (e.g. `2026-03-08T11:00:00Z`).
     """
-    normalized = value.astimezone(timezone.utc).replace(microsecond=0)
+    normalized = value.astimezone(UTC).replace(microsecond=0)
     return normalized.isoformat().replace("+00:00", "Z")
 
 
@@ -222,7 +222,9 @@ class GeminiAICredentialStore:
         @satisfies REQ-257
         """
         if not isinstance(payload, dict):
-            raise ValueError("Service-account JSON must decode to a JSON object.")
+            # ValueError (not TypeError) is the documented @throws contract of this
+            # validator; the setup re-prompt loop depends on it (REQ-266, REQ-257).
+            raise ValueError("Service-account JSON must decode to a JSON object.")  # noqa: TRY004
         if payload.get("type") != "service_account":
             raise ValueError("Service-account JSON field type must equal 'service_account'.")
         required_fields = ("project_id", "private_key", "client_email")
@@ -406,7 +408,7 @@ class GeminiAIProvider(BaseProvider):
             raise
         except ProviderError as exc:
             return self._make_error_result(window=window, error=str(exc))
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             raise ProviderError(f"Unexpected error: {exc}") from exc
 
     def _load_fetch_credentials(self) -> AuthCredentials | None:
@@ -605,12 +607,12 @@ class GeminiAIProvider(BaseProvider):
         @satisfies REQ-098
         """
         del window
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         month_start = datetime(
             year=now.year,
             month=now.month,
             day=1,
-            tzinfo=timezone.utc,
+            tzinfo=UTC,
         )
         return GeminiAIWindowRange(start_time=month_start, end_time=now)
 

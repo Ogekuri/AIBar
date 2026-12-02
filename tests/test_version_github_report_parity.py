@@ -22,8 +22,7 @@ behavior-focused per HDT principles.
 
 from unittest.mock import patch
 
-from aibar import PROGRAM_NAME, __version__
-from aibar import cli
+from aibar import PROGRAM_NAME, __version__, cli
 
 
 def _github_response() -> cli.StartupReleaseCheckResponse:
@@ -133,14 +132,12 @@ class TestVersionGithubReportParity:
         arrange_github = _github_response()
         arrange_pypi = _pypi_response()
         expected_github_line: str = "Latest @ GitHub   : 1.2.3"
-        with patch.object(cli, "_LAST_PYPI_RELEASE_CHECK", None):
-            with patch.object(
-                cli, "_fetch_startup_latest_release", return_value=arrange_pypi
-            ):
-                with patch.object(
-                    cli, "_fetch_github_latest_release", return_value=arrange_github
-                ) as github_fetch:
-                    cli._emit_version_option_release_report()
+        with patch.object(cli, "_LAST_PYPI_RELEASE_CHECK", None), patch.object(
+            cli, "_fetch_startup_latest_release", return_value=arrange_pypi
+        ), patch.object(
+            cli, "_fetch_github_latest_release", return_value=arrange_github
+        ) as github_fetch:
+            cli._emit_version_option_release_report()
         assert github_fetch.call_count == 1
         captured = capsys.readouterr()
         assert expected_github_line in captured.out
@@ -169,14 +166,12 @@ class TestVersionGithubReportParity:
             "Latest @ PyPI     : 1.0.0",
             "Latest @ GitHub   : 1.2.3",
         ]
-        with patch.object(cli, "_LAST_PYPI_RELEASE_CHECK", None):
-            with patch.object(
-                cli, "_fetch_startup_latest_release", return_value=arrange_pypi
-            ):
-                with patch.object(
-                    cli, "_fetch_github_latest_release", return_value=arrange_github
-                ):
-                    cli._emit_version_option_release_report()
+        with patch.object(cli, "_LAST_PYPI_RELEASE_CHECK", None), patch.object(
+            cli, "_fetch_startup_latest_release", return_value=arrange_pypi
+        ), patch.object(
+            cli, "_fetch_github_latest_release", return_value=arrange_github
+        ):
+            cli._emit_version_option_release_report()
         captured = capsys.readouterr()
         observed_lines = captured.out.splitlines()
         assert observed_lines == expected_lines
@@ -203,14 +198,12 @@ class TestVersionGithubReportParity:
             "Latest @ GitHub   : unknown"
             " (GitHub release check failed: HTTP 404 Not Found.)"
         )
-        with patch.object(cli, "_LAST_PYPI_RELEASE_CHECK", None):
-            with patch.object(
-                cli, "_fetch_startup_latest_release", return_value=arrange_pypi
-            ):
-                with patch.object(
-                    cli, "_fetch_github_latest_release", return_value=arrange_github
-                ):
-                    cli._emit_version_option_release_report()
+        with patch.object(cli, "_LAST_PYPI_RELEASE_CHECK", None), patch.object(
+            cli, "_fetch_startup_latest_release", return_value=arrange_pypi
+        ), patch.object(
+            cli, "_fetch_github_latest_release", return_value=arrange_github
+        ):
+            cli._emit_version_option_release_report()
         captured = capsys.readouterr()
         observed_lines = captured.out.splitlines()
         assert len(observed_lines) == 3

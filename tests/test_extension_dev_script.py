@@ -8,11 +8,10 @@ No desktop, network, installed extension or user configuration is modified.
 """
 
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
-
 
 ## @brief Repository launcher under test; immutable source path.
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/test-gnome-extension.sh"
@@ -85,14 +84,16 @@ def test_launch_installs_before_windowed_shared_bus(launcher) -> None:
     """
     script, env, events = launcher
     result = subprocess.run(
-        ["/bin/bash", str(script)], env=env, capture_output=True,
+        ["/bin/bash", str(script)], check=False, env=env, capture_output=True,
         text=True, timeout=10,
     )
     assert result.returncode == 0, result.stderr
     assert events.read_text().splitlines() == [
         "install:gnome-install",
-        "bus:-- scripts/aibar-nested-debug-session.sh "
-        "gnome-shell --devkit --wayland",
+        (
+            "bus:-- scripts/aibar-nested-debug-session.sh "
+            "gnome-shell --devkit --wayland"
+        ),
         "mode:1280x720",
     ]
 
@@ -121,7 +122,7 @@ def test_prerequisite_failure_precedes_install(
     """
     script, env, events = launcher
     result = subprocess.run(
-        ["/bin/bash", str(script), *arguments], env={**env, **overrides},
+        ["/bin/bash", str(script), *arguments], check=False, env={**env, **overrides},
         capture_output=True, text=True, timeout=10,
     )
     assert result.returncode != 0
@@ -141,7 +142,7 @@ def test_subprocess_failure_is_propagated(launcher, boundary: str) -> None:
     """
     script, env, events = launcher
     result = subprocess.run(
-        ["/bin/bash", str(script)], env={**env, boundary: "7"},
+        ["/bin/bash", str(script)], check=False, env={**env, boundary: "7"},
         capture_output=True, text=True, timeout=10,
     )
     assert result.returncode == 7

@@ -28,6 +28,7 @@
 !pyproject.toml
 !hatch_build.py
 !pyrightconfig.json
+!eslint.config.mjs
 !.python-version
 !uv.lock
 !package-lock.json

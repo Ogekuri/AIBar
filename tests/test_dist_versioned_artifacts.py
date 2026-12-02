@@ -14,7 +14,6 @@ user home directory.
 import subprocess
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GITIGNORE_PATH = PROJECT_ROOT / ".gitignore"
 INCLUDE_HEADER = "Include specific files and directories"

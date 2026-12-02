@@ -6,8 +6,10 @@
 
 import json
 import os
-from datetime import datetime, timezone
+from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
+
 import httpx
 
 from aibar.providers.base import (
@@ -62,7 +64,7 @@ class CodexCredentials:
         self.refresh_token = refresh_token
         self.id_token = id_token
         self.account_id = account_id
-        self.last_refresh = last_refresh or datetime.now(timezone.utc)
+        self.last_refresh = last_refresh or datetime.now(UTC)
 
     def needs_refresh(self) -> bool:
         """
@@ -72,7 +74,7 @@ class CodexCredentials:
         """
         if not self.refresh_token:
             return False
-        age = datetime.now(timezone.utc) - self.last_refresh
+        age = datetime.now(UTC) - self.last_refresh
         return age.days >= 8
 
     @classmethod
@@ -85,13 +87,11 @@ class CodexCredentials:
         """
         last_refresh = None
         if lr := data.get("last_refresh"):
-            try:
+            with suppress(ValueError, OverflowError, OSError):
                 if isinstance(lr, str):
-                    last_refresh = datetime.fromisoformat(lr.replace("Z", "+00:00"))
+                    last_refresh = datetime.fromisoformat(lr)
                 elif isinstance(lr, (int, float)):
-                    last_refresh = datetime.fromtimestamp(lr, tz=timezone.utc)
-            except Exception:
-                pass
+                    last_refresh = datetime.fromtimestamp(lr, tz=UTC)
 
         return cls(
             access_token=data.get("access_token", ""),
@@ -150,10 +150,8 @@ class CodexCredentialStore:
             if tokens:
                 last_refresh = None
                 if lr := data.get("last_refresh"):
-                    try:
-                        last_refresh = datetime.fromisoformat(lr.replace("Z", "+00:00"))
-                    except Exception:
-                        pass
+                    with suppress(ValueError):
+                        last_refresh = datetime.fromisoformat(lr)
 
                 return CodexCredentials(
                     access_token=tokens.get("access_token", ""),
@@ -165,7 +163,8 @@ class CodexCredentialStore:
 
             # Fallback to flat structure
             return CodexCredentials.from_auth_json(data)
-        except Exception:
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            # Unreadable or malformed auth documents normalize to no credentials.
             return None
 
     def save(self, credentials: CodexCredentials) -> None:
@@ -255,7 +254,7 @@ class CodexTokenRefresher:
                 refresh_token=data.get("refresh_token", credentials.refresh_token),
                 id_token=data.get("id_token", credentials.id_token),
                 account_id=credentials.account_id,
-                last_refresh=datetime.now(timezone.utc),
+                last_refresh=datetime.now(UTC),
             )
 
 
@@ -330,7 +329,9 @@ Note: Token is refreshed automatically when needed."""
                 self._store.save(self._credentials)
             except AuthenticationError:
                 raise
-            except Exception:
+            except Exception:  # noqa: BLE001, S110
+                # REQ-015: non-authentication refresh failures are non-fatal;
+                # fetch continues with the existing token.
                 pass  # Continue with existing token
 
         try:
@@ -419,10 +420,8 @@ Note: Token is refreshed automatically when needed."""
         # Parse reset time
         reset_at = None
         if reset_ts := window_data.get("reset_at"):
-            try:
-                reset_at = datetime.fromtimestamp(reset_ts, tz=timezone.utc)
-            except Exception:
-                pass
+            with suppress(OverflowError, OSError, ValueError):
+                reset_at = datetime.fromtimestamp(reset_ts, tz=UTC)
 
         # Parse credits
         credits = data.get("credits", {})

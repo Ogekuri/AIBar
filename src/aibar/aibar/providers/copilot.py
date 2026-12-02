@@ -7,7 +7,8 @@
 import json
 import math
 import os
-from datetime import datetime, timezone
+from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -154,12 +155,10 @@ class CopilotCredentialStore:
 
         # 2. Our credentials file
         if self.CREDS_FILE.exists():
-            try:
+            with suppress(OSError, ValueError, AttributeError):
                 data = json.loads(self.CREDS_FILE.read_text())
                 if token := data.get("access_token"):
                     return token
-            except Exception:
-                pass
 
         return None
 
@@ -505,14 +504,12 @@ Note: Token needs 'read:user' scope."""
         )
 
         configured_extra_cost = DEFAULT_COPILOT_EXTRA_PREMIUM_REQUEST_COST
-        try:
+        with suppress(TypeError, ValueError):
             runtime_config = load_runtime_config()
             configured_extra_cost = max(
                 0.0,
                 float(runtime_config.copilot_extra_premium_request_cost),
             )
-        except Exception:
-            pass
 
         premium_requests_extra_cost = None
         if remaining is not None:
@@ -541,9 +538,9 @@ Note: Token needs 'read:user' scope."""
         reset_at = None
         if reset_raw:
             try:
-                reset_at = datetime.fromisoformat(str(reset_raw).replace("Z", "+00:00"))
+                reset_at = datetime.fromisoformat(str(reset_raw))
                 if reset_at.tzinfo is None:
-                    reset_at = reset_at.replace(tzinfo=timezone.utc)
+                    reset_at = reset_at.replace(tzinfo=UTC)
             except ValueError:
                 pass
 

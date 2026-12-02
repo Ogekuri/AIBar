@@ -274,7 +274,7 @@ class OpenRouterUsageProvider(BaseProvider):
             return self._to_float(payload.get("byok_usage_daily"))
         return self._to_float(payload.get("byok_usage_weekly"))
 
-    def _to_float(self, value: float | int | None) -> float:
+    def _to_float(self, value: float | None) -> float:
         """
         @brief Execute to float.
         @details Applies to float logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.

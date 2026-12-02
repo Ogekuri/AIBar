@@ -19,9 +19,13 @@ import re
 from typing import Self
 
 import pytest
-
 from aibar.cli import _build_result_panel
-from aibar.providers.base import ProviderName, ProviderResult, UsageMetrics, WindowPeriod
+from aibar.providers.base import (
+    ProviderName,
+    ProviderResult,
+    UsageMetrics,
+    WindowPeriod,
+)
 from aibar.providers.openrouter import OpenRouterUsageProvider
 
 _ANSI_ESCAPE_PATTERN = re.compile(r"\x1b\[[0-9;]*m")

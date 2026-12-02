@@ -9,13 +9,10 @@ providers keep idle-delay scheduling.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-from click.testing import CliRunner
-
-from aibar import config as config_module
 from aibar.cli import main
 from aibar.providers.base import (
     ProviderName,
@@ -23,6 +20,9 @@ from aibar.providers.base import (
     UsageMetrics,
     WindowPeriod,
 )
+from click.testing import CliRunner
+
+from aibar import config as config_module
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> Path:
@@ -47,7 +47,7 @@ def _patch_config_paths(monkeypatch, tmp_path: Path) -> Path:
 
 def _make_429_provider_result(
     provider_name: ProviderName,
-    retry_after_seconds: int | float | str,
+    retry_after_seconds: float | str,
     retry_after_unavailable: bool = False,
 ) -> ProviderResult:
     """
@@ -92,7 +92,7 @@ def test_429_idle_time_normalizes_epoch_retry_after_timestamp(
         )
     )
 
-    retry_after_epoch = int(datetime.now(timezone.utc).timestamp()) + 900
+    retry_after_epoch = int(datetime.now(UTC).timestamp()) + 900
 
     openrouter = MagicMock()
     openrouter.name = ProviderName.OPENROUTER

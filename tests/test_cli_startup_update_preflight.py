@@ -21,19 +21,19 @@ option behavior for `--version`.
 """
 
 import json
-from pathlib import Path
 import subprocess
 import time
 import urllib.request
+from pathlib import Path
+from typing import Self
 
+import aibar.cli as cli_module
 import click
-from click.testing import CliRunner
 import pytest
+from aibar.cli import main
+from click.testing import CliRunner
 
 from aibar import __version__
-import aibar.cli as cli_module
-from aibar.cli import main
-
 
 _REAL_STARTUP_PREFLIGHT = cli_module._run_startup_update_preflight
 
@@ -786,7 +786,7 @@ def test_startup_fetch_queries_pypi_json_and_parses_info_version(
         @brief Minimal urlopen response stub for PyPI JSON payload.
         """
 
-        def __enter__(self) -> "_FakeResponse":
+        def __enter__(self) -> Self:
             """
             @brief Enter the response context manager.
             @return {_FakeResponse} Self reference.

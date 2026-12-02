@@ -12,16 +12,17 @@ schema, CLI behavior, and schema documentation cannot diverge.
 @satisfies REQ-238
 """
 
+import copy
 import json
 import math
 import shlex
 import sys
 import unicodedata
-import copy
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, BinaryIO, Sequence, TextIO
+from typing import Any, BinaryIO, TextIO
 
 from pydantic import ValidationError
 
@@ -58,7 +59,6 @@ class ConfigCliError(Exception):
     @satisfies REQ-217
     """
 
-    pass
 
 
 class ConfigParamKind(str, Enum):
@@ -1172,8 +1172,10 @@ def build_info_parameter(spec: ConfigParamSpec) -> ConfigTreeNode:
     """
     default_value = field_default(spec.key)
     details: list[str] = [
-        f"Default : {render_json_value(default_value)} "
-        f"(restored via: {format_unset_command(spec.key)})",
+        (
+            f"Default : {render_json_value(default_value)} "
+            f"(restored via: {format_unset_command(spec.key)})"
+        ),
     ]
     if spec.kind is ConfigParamKind.MAP:
         example_path = f"{spec.key}:{spec.map_example_key}"
@@ -1366,8 +1368,7 @@ def _write_lines(stream: TextIO, lines: Sequence[str]) -> None:
     @return {None} Function return value.
     @satisfies REQ-217
     """
-    for line in lines:
-        stream.write(f"{line}\n")
+    stream.writelines(f"{line}\n" for line in lines)
     stream.flush()
 
 

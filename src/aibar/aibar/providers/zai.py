@@ -6,7 +6,7 @@ and projects the returned limit entries into normalized per-quota usage metrics
 covering the `5h` Quota, the `1w` Quota, and the `1m` Quota.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 
@@ -284,7 +284,7 @@ class ZaiProvider(BaseProvider):
         elif isinstance(raw_reset, int):
             reset_epoch_ms = raw_reset
         elif isinstance(raw_reset, float):
-            reset_epoch_ms = int(round(raw_reset))
+            reset_epoch_ms = round(raw_reset)
         if reset_epoch_ms is None and key == "5h":
             reset_epoch_ms = self._derive_five_hour_reset_epoch_ms()
         quota: dict = {
@@ -338,9 +338,9 @@ class ZaiProvider(BaseProvider):
         @return {int} Epoch milliseconds of the next UTC 5-hour boundary.
         @satisfies REQ-147
         """
-        now = reference if reference is not None else datetime.now(timezone.utc)
+        now = reference if reference is not None else datetime.now(UTC)
         if now.tzinfo is None:
-            now = now.replace(tzinfo=timezone.utc)
+            now = now.replace(tzinfo=UTC)
         midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
         elapsed_seconds = (now - midnight).total_seconds()
         slot_seconds = (
@@ -367,12 +367,12 @@ class ZaiProvider(BaseProvider):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             return None
         try:
-            return datetime.fromtimestamp(float(value) / 1000.0, tz=timezone.utc)
+            return datetime.fromtimestamp(float(value) / 1000.0, tz=UTC)
         except (OverflowError, OSError, ValueError):
             return None
 
     @staticmethod
-    def _to_float(value: float | int | None) -> float:
+    def _to_float(value: float | None) -> float:
         """
         @brief Coerce a numeric value to float with `0.0` fallback.
         @param value {float | int | None} Numeric or None value.
@@ -386,7 +386,7 @@ class ZaiProvider(BaseProvider):
             return 0.0
 
     @staticmethod
-    def _to_int(value: int | float | None) -> int | None:
+    def _to_int(value: float | None) -> int | None:
         """
         @brief Coerce a numeric value to int preserving None.
         @param value {int | float | None} Numeric or None value.

@@ -8,15 +8,20 @@ rewrites cache payload, and regenerates idle-time state.
 """
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
+from aibar.cli import main
+from aibar.providers.base import (
+    ProviderName,
+    ProviderResult,
+    UsageMetrics,
+    WindowPeriod,
+)
 from click.testing import CliRunner
 
 from aibar import config as config_module
-from aibar.cli import main
-from aibar.providers.base import ProviderName, ProviderResult, UsageMetrics, WindowPeriod
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> Path:
@@ -56,8 +61,8 @@ def test_show_force_bypasses_idle_time_and_recreates_state(
         config_module.RuntimeConfig(idle_delay_seconds=300, api_call_delay_milliseconds=20)
     )
     stale_state = config_module.build_idle_time_state(
-        last_success_at=datetime.now(timezone.utc) - timedelta(hours=1),
-        idle_until=datetime.now(timezone.utc) + timedelta(hours=2),
+        last_success_at=datetime.now(UTC) - timedelta(hours=1),
+        idle_until=datetime.now(UTC) + timedelta(hours=2),
     )
     config_module.save_idle_time(
         {

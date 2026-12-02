@@ -16,10 +16,11 @@ import subprocess
 import sys
 import textwrap
 import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Callable, NoReturn, Sequence
+from typing import NoReturn
 from urllib import error as urllib_error
 from urllib import request as urllib_request
 
@@ -27,7 +28,6 @@ import click
 from click.core import ParameterSource
 from pydantic import ValidationError
 
-from . import PROGRAM_NAME, __version__
 from aibar.config import (
     IdleTimeState,
     LockAcquisitionTimeoutError,
@@ -55,13 +55,13 @@ from aibar.config_cli import (
 )
 from aibar.providers import (
     AntigravityProvider,
+    CodexProvider,
+    CopilotProvider,
+    DeepSeekProvider,
+    GeminiAIProvider,
     OpenAIUsageProvider,
     OpenRouterUsageProvider,
-    CopilotProvider,
-    CodexProvider,
-    GeminiAIProvider,
     ZaiProvider,
-    DeepSeekProvider,
 )
 from aibar.providers.base import (
     BaseProvider,
@@ -71,6 +71,7 @@ from aibar.providers.base import (
     WindowPeriod,
 )
 
+from . import PROGRAM_NAME, __version__
 
 _WINDOW_PERIOD_TIMEDELTA: dict[WindowPeriod, timedelta] = {
     WindowPeriod.HOUR_5: timedelta(hours=5),
@@ -332,7 +333,7 @@ def _startup_human_timestamp(epoch_seconds: int) -> str:
     @satisfies CTN-013
     """
     normalized_epoch = max(0, int(epoch_seconds))
-    return datetime.fromtimestamp(normalized_epoch, tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(normalized_epoch, tz=UTC).isoformat()
 
 
 def _startup_parse_int(value: object, default: int = 0) -> int:
@@ -489,7 +490,7 @@ def _parse_retry_after_header(retry_after_raw: str | None) -> int:
     except (TypeError, ValueError):
         return 0
     retry_after_utc = _normalize_utc(retry_after_datetime)
-    now_utc = datetime.now(tz=timezone.utc)
+    now_utc = datetime.now(tz=UTC)
     delta_seconds = int((retry_after_utc - now_utc).total_seconds())
     return max(0, delta_seconds)
 
@@ -1586,7 +1587,7 @@ class StartupPreflightGroup(click.Group):
         except SystemExit as exc:
             execution_outcome = f"system_exit_code={exc.code}"
             raise
-        except BaseException as exc:  # noqa: BLE001
+        except BaseException as exc:
             execution_outcome = (
                 f"exception_type={type(exc).__name__} exception_message={exc}"
             )
@@ -1605,8 +1606,8 @@ def _normalize_utc(value: datetime) -> datetime:
     @return {datetime} Timezone-aware UTC datetime.
     """
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 def _format_local_datetime(value: datetime) -> str:
@@ -1628,7 +1629,7 @@ def _epoch_to_utc_datetime(epoch_seconds: int) -> datetime:
     @param epoch_seconds {int} Epoch timestamp in seconds.
     @return {datetime} UTC datetime from epoch.
     """
-    return datetime.fromtimestamp(int(epoch_seconds), tz=timezone.utc)
+    return datetime.fromtimestamp(int(epoch_seconds), tz=UTC)
 
 
 def _build_freshness_line(
@@ -1673,7 +1674,7 @@ def _next_utc_month_boundary(reference_time: datetime | None = None) -> datetime
     @satisfies REQ-034
     """
     if reference_time is None:
-        reference_utc = datetime.now(timezone.utc)
+        reference_utc = datetime.now(UTC)
     else:
         reference_utc = _normalize_utc(reference_time)
     month_start = reference_utc.replace(
@@ -2464,7 +2465,7 @@ def _update_idle_time_after_refresh(
             if previous_state is not None:
                 last_success_at = datetime.fromtimestamp(
                     previous_state.last_success_timestamp,
-                    tz=timezone.utc,
+                    tz=UTC,
                 )
         if failed_results:
             last_attempt_at = max(
@@ -2516,12 +2517,12 @@ def _project_next_reset(resets_at_str: str, window: WindowPeriod) -> datetime | 
     if period is None:
         return None
     try:
-        last = datetime.fromisoformat(resets_at_str.replace("Z", "+00:00"))
+        last = datetime.fromisoformat(resets_at_str)
         if last.tzinfo is None:
-            last = last.replace(tzinfo=timezone.utc)
+            last = last.replace(tzinfo=UTC)
     except (ValueError, AttributeError):
         return None
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     elapsed_seconds = (now - last).total_seconds()
     if elapsed_seconds <= 0:
         # resets_at is already in the future; no projection needed
@@ -2559,7 +2560,7 @@ def _apply_reset_projection(result: ProviderResult) -> ProviderResult:
         return result
 
     projected = _project_next_reset(resets_at_str, result.window)
-    if projected is None or projected <= datetime.now(timezone.utc):
+    if projected is None or projected <= datetime.now(UTC):
         return result
 
     updated_metrics = result.metrics.model_copy(update={"reset_at": projected})
@@ -2729,7 +2730,7 @@ def _fetch_result(
             f"provider={provider.name.value} window={window.value} error={exc}"
         )
         result = provider._make_error_result(window=window, error=str(exc))
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001
         append_runtime_log_line(
             "provider.fetch.error "
             f"provider={provider.name.value} window={window.value} "
@@ -2883,7 +2884,7 @@ def retrieve_results_via_cache_pipeline(
         )
 
     idle_state_by_provider = load_idle_time()
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     if provider_filter is None:
         selected_providers = providers
     else:
@@ -3318,12 +3319,11 @@ def show(provider: str, window: str, output_json: bool, force_refresh: bool) -> 
     )
 
     # Filter to specific provider if requested
-    if provider_filter:
-        if provider_filter not in providers:
-            click.echo(
-                f"Provider {provider_filter.value} not implemented yet.", err=True
-            )
-            sys.exit(1)
+    if provider_filter and provider_filter not in providers:
+        click.echo(
+            f"Provider {provider_filter.value} not implemented yet.", err=True
+        )
+        sys.exit(1)
 
     try:
         retrieval = retrieve_results_via_cache_pipeline(
@@ -3383,22 +3383,23 @@ def show(provider: str, window: str, output_json: bool, force_refresh: bool) -> 
     for name, prov in providers.items():
         if name.value not in enabled_provider_keys:
             continue
-        if not prov.is_configured():
-            if provider_filter is None or provider_filter == name:
-                rendered_panels.append(
-                    (
-                        name,
-                        _provider_display_name(name),
-                        [
-                            "Status: NOT CONFIGURED",
-                            (
-                                f"Missing env: {config.ENV_VARS.get(name)}"
-                                if config.ENV_VARS.get(name)
-                                else "Missing CLI: agy (Antigravity) not found in PATH"
-                            ),
-                        ],
-                    )
+        if not prov.is_configured() and (
+            provider_filter is None or provider_filter == name
+        ):
+            rendered_panels.append(
+                (
+                    name,
+                    _provider_display_name(name),
+                    [
+                        "Status: NOT CONFIGURED",
+                        (
+                            f"Missing env: {config.ENV_VARS.get(name)}"
+                            if config.ENV_VARS.get(name)
+                            else "Missing CLI: agy (Antigravity) not found in PATH"
+                        ),
+                    ],
                 )
+            )
 
     if provider_filter is not None and provider_filter.value not in retrieval.results:
         click.echo(f"\n{provider_filter.value}: Not available in cache")
@@ -3876,7 +3877,7 @@ def _extract_copilot_extra_premium_cost(result: ProviderResult) -> float | None:
                 0.0,
                 float(load_runtime_config().copilot_extra_premium_request_cost),
             )
-        except Exception:
+        except (TypeError, ValueError):
             unit_cost = None
 
     remaining = result.metrics.remaining
@@ -3946,7 +3947,7 @@ def _coerce_zai_quota_reset_at(quota: dict[str, object]) -> datetime | None:
     epoch_ms = quota.get("reset_at_epoch_ms")
     if isinstance(epoch_ms, (int, float)) and not isinstance(epoch_ms, bool):
         try:
-            return datetime.fromtimestamp(float(epoch_ms) / 1000.0, tz=timezone.utc)
+            return datetime.fromtimestamp(float(epoch_ms) / 1000.0, tz=UTC)
         except (OverflowError, OSError, ValueError):
             pass
     reset_at = quota.get("reset_at")
@@ -3954,11 +3955,11 @@ def _coerce_zai_quota_reset_at(quota: dict[str, object]) -> datetime | None:
         return reset_at
     if isinstance(reset_at, str) and reset_at:
         try:
-            parsed = datetime.fromisoformat(reset_at.replace("Z", "+00:00"))
+            parsed = datetime.fromisoformat(reset_at)
         except ValueError:
             return None
         if parsed.tzinfo is None:
-            parsed = parsed.replace(tzinfo=timezone.utc)
+            parsed = parsed.replace(tzinfo=UTC)
         return parsed
     return None
 
@@ -4003,7 +4004,7 @@ def _build_zai_quota_lines(result: ProviderResult) -> list[str]:
         lines.append(_build_cli_usage_line(ProviderName.ZAI, label, percentage_value))
         reset_at = _coerce_zai_quota_reset_at(quota)
         if reset_at is not None:
-            delta = reset_at - datetime.now(timezone.utc)
+            delta = reset_at - datetime.now(UTC)
             if delta.total_seconds() > 0:
                 lines.append(
                     f"Resets in: {_format_reset_duration(delta.total_seconds())}"
@@ -4239,7 +4240,7 @@ def _build_result_panel(
     )
 
     if reset_at:
-        delta = reset_at - datetime.now(timezone.utc)
+        delta = reset_at - datetime.now(UTC)
         if delta.total_seconds() > 0:
             reset_value = _format_reset_duration(delta.total_seconds())
             detail_lines.append(f"Resets in: {reset_value}")
@@ -4650,7 +4651,7 @@ def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]:
     marker_width = 1
     available_width = max(0, safe_width - marker_width)
     over_limit_percent = min(normalized_percent - 100.0, 100.0)
-    over_limit_width = int(round((over_limit_percent / 100.0) * available_width))
+    over_limit_width = round((over_limit_percent / 100.0) * available_width)
     if over_limit_percent > 0 and available_width > 0:
         over_limit_width = max(1, over_limit_width)
     over_limit_width = min(available_width, over_limit_width)
@@ -4806,8 +4807,8 @@ def setup() -> None:
     from aibar.config import (
         ENV_FILE_PATH,
         RUNTIME_CONFIG_PATH,
-        RuntimeConfig,
         VALID_CURRENCY_SYMBOLS,
+        RuntimeConfig,
         load_runtime_config,
         resolve_enabled_providers,
         save_runtime_config,
@@ -5224,7 +5225,7 @@ def _login_copilot() -> None:
         click.echo("  Token saved to: ~/.config/aibar/copilot.json")
         click.echo()
         click.echo("You can now run: aibar show --provider copilot")
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         click.echo(click.style(f"\n Login failed: {e}", fg="red"))
         sys.exit(1)
 
@@ -5324,7 +5325,7 @@ def _login_error_state_providers() -> None:
         )
         try:
             login_flow()
-        except (Exception, SystemExit) as exc:
+        except (Exception, SystemExit) as exc:  # noqa: BLE001
             failed.append(provider_name.value)
             click.secho(
                 f"Login failed for provider '{provider_name.value}': {exc}",
@@ -5492,6 +5493,7 @@ def gnome_install() -> None:
         if shutil.which("gnome-extensions") is not None:
             disable_result = subprocess.run(
                 ["gnome-extensions", "disable", _EXT_UUID],
+                check=False,
                 capture_output=True,
             )
             if disable_result.returncode == 0:
@@ -5522,6 +5524,7 @@ def gnome_install() -> None:
     if shutil.which("gnome-extensions") is not None:
         result = subprocess.run(
             ["gnome-extensions", "enable", _EXT_UUID],
+            check=False,
             capture_output=True,
         )
         if result.returncode == 0:
@@ -5602,6 +5605,7 @@ def gnome_uninstall() -> None:
     if shutil.which("gnome-extensions") is not None:
         result = subprocess.run(
             ["gnome-extensions", "disable", _EXT_UUID],
+            check=False,
             capture_output=True,
         )
         if result.returncode == 0:

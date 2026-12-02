@@ -5,7 +5,7 @@
 """
 
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 
@@ -72,7 +72,7 @@ Note: Must be an organization/admin key with usage permissions."""
         @param window {WindowPeriod} Input parameter `window`.
         @return {tuple[int, int]} Function return value.
         """
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         days = {"5h": 1, "7d": 7, "30d": 30}[window.value]  # 5h maps to 1 day for OpenAI
         start = now - timedelta(days=days)
         return int(start.timestamp()), int(now.timestamp())

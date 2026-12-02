@@ -16,17 +16,11 @@ and Monitoring time-series aggregation behavior.
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
 import pytest
-from google.api_core.exceptions import Forbidden
-from google.auth.credentials import Credentials as AuthCredentials
-from google.cloud import bigquery  # pyright: ignore[reportAttributeAccessIssue]
-from googleapiclient.errors import HttpError
-from httplib2 import Response
-
 from aibar.providers.base import (
     AuthenticationError,
     ProviderError,
@@ -38,6 +32,11 @@ from aibar.providers.geminiai import (
     GeminiAICredentialStore,
     GeminiAIProvider,
 )
+from google.api_core.exceptions import Forbidden
+from google.auth.credentials import Credentials as AuthCredentials
+from google.cloud import bigquery  # pyright: ignore[reportAttributeAccessIssue]
+from googleapiclient.errors import HttpError
+from httplib2 import Response
 
 
 class _FakeCredentialStore(GeminiAICredentialStore):
@@ -249,12 +248,12 @@ def test_geminiai_monitoring_window_range_uses_current_utc_month_bounds() -> Non
     )
     range_7d = provider._build_window_range(WindowPeriod.DAY_7)
     range_30d = provider._build_window_range(WindowPeriod.DAY_30)
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     expected_month_start = datetime(
         year=now_utc.year,
         month=now_utc.month,
         day=1,
-        tzinfo=timezone.utc,
+        tzinfo=UTC,
     )
     assert range_7d.start_time == expected_month_start
     assert range_30d.start_time == expected_month_start

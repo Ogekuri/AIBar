@@ -21,7 +21,6 @@ from pathlib import Path
 
 import pytest
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "release-pypi.yml"
 LEGACY_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "release-uvx+extension.yml"

@@ -8,7 +8,6 @@ is absent.
 
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GNOME_PLAN_PATH = PROJECT_ROOT / "src" / "aibar" / "plans" / "Gnome.plan.md"
 REQUIREMENTS_PATH = PROJECT_ROOT / "usereq" / "docs" / "REQUIREMENTS.md"

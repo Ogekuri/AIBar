@@ -17,10 +17,10 @@ logging mode fields; persists selected values to
 import json
 from pathlib import Path
 
+from aibar.cli import main
 from click.testing import CliRunner
 
 from aibar import config as config_module
-from aibar.cli import main
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> Path:
@@ -644,16 +644,20 @@ def test_setup_resolves_home_references_in_service_account_key_path(
             default=None,
             show_default: bool = True,
             type=None,
+            responses=responses,
             **kwargs,
         ):
             """
             @brief Return deterministic prompt responses for the home-path flow.
             @details The Ellipsis response marker resolves to the prompt default so the
             derived project-id default supplied by setup is accepted verbatim.
+            The loop variable is bound through the default-argument value so the
+            closure cannot observe later loop iterations (B023).
             @param text {str} Prompt label.
             @param default {object | None} Prompt default value.
             @param show_default {bool} Flag indicating default rendering behavior.
             @param type {object | None} Optional click type.
+            @param responses {iterator} Bound response iterator for this loop iteration.
             @return {object} Predetermined prompt response value.
             """
             del text, show_default, type, kwargs

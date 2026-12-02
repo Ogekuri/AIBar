@@ -17,10 +17,10 @@ import stat
 from pathlib import Path
 
 import pytest
+from aibar.cli import main
 from click.testing import CliRunner, Result
 
 from aibar import config as config_module
-from aibar.cli import main
 
 
 def _patch_config_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:

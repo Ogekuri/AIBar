@@ -12,10 +12,6 @@ block formatting, runtime pipeline logging coverage, and debug API log gating.
 import re
 from pathlib import Path
 
-from click.testing import CliRunner
-
-from aibar import cli as cli_module
-from aibar import config as config_module
 from aibar.config import RuntimeConfig
 from aibar.providers.base import (
     BaseProvider,
@@ -25,6 +21,10 @@ from aibar.providers.base import (
     UsageMetrics,
     WindowPeriod,
 )
+from click.testing import CliRunner
+
+from aibar import cli as cli_module
+from aibar import config as config_module
 
 
 def _patch_paths(monkeypatch, tmp_path: Path) -> tuple[Path, Path]:

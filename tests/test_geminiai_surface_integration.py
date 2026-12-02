@@ -12,7 +12,6 @@ and uv-based dependency manifests.
 
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CLI_PATH = PROJECT_ROOT / "src" / "aibar" / "aibar" / "cli.py"
 CONFIG_PATH = PROJECT_ROOT / "src" / "aibar" / "aibar" / "config.py"

@@ -9,7 +9,6 @@ documentation of uv requirement plus optional requirements export command.
 
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GITIGNORE_PATH = PROJECT_ROOT / ".gitignore"
 README_PATH = PROJECT_ROOT / "README.md"

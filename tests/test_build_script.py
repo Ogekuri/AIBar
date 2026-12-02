@@ -23,7 +23,6 @@ never execute the build.
 import stat
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = PROJECT_ROOT / "scripts" / "build.sh"
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"

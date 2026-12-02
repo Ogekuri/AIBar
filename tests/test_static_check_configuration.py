@@ -8,7 +8,6 @@ first-party source path resolution required by `pi-usereq tool static-check`.
 import json
 from pathlib import Path
 
-
 PYRIGHT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "pyrightconfig.json"
 
 

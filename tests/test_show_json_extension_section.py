@@ -13,14 +13,14 @@ fixed-window provider mapping.
 """
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from aibar.cli import main
+from aibar.config import RuntimeConfig
 from click.testing import CliRunner
 
 from aibar import config as config_module
-from aibar.cli import main
-from aibar.config import RuntimeConfig
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> Path:
@@ -61,7 +61,7 @@ def test_show_json_emits_extension_section_with_default_gnome_refresh_interval(
     config_module.save_cli_cache(empty_cache)
     config_module.save_runtime_config(RuntimeConfig())
 
-    monkeypatch.setattr("aibar.cli.get_providers", lambda: {})
+    monkeypatch.setattr("aibar.cli.get_providers", dict)
     monkeypatch.setattr(
         "aibar.cli.retrieve_results_via_cache_pipeline",
         lambda **kwargs: type(
@@ -146,7 +146,7 @@ def test_show_json_emits_extension_section_with_configured_gnome_refresh_interva
         )
     )
 
-    monkeypatch.setattr("aibar.cli.get_providers", lambda: {})
+    monkeypatch.setattr("aibar.cli.get_providers", dict)
     monkeypatch.setattr(
         "aibar.cli.retrieve_results_via_cache_pipeline",
         lambda **kwargs: type(
@@ -214,7 +214,7 @@ def test_show_json_extension_section_does_not_appear_in_cache_payload(
     config_module.save_cli_cache(empty_cache)
     config_module.save_runtime_config(RuntimeConfig())
 
-    monkeypatch.setattr("aibar.cli.get_providers", lambda: {})
+    monkeypatch.setattr("aibar.cli.get_providers", dict)
     monkeypatch.setattr(
         "aibar.cli.retrieve_results_via_cache_pipeline",
         lambda **kwargs: type(
@@ -274,14 +274,14 @@ def test_show_json_emits_provider_freshness_from_idle_time_timestamps(
     empty_cache = {"payload": {}, "status": {}}
     config_module.save_cli_cache(empty_cache)
     config_module.save_runtime_config(RuntimeConfig())
-    last_success = datetime(2026, 3, 18, 8, 58, tzinfo=timezone.utc)
-    idle_until = datetime(2026, 3, 18, 8, 59, tzinfo=timezone.utc)
+    last_success = datetime(2026, 3, 18, 8, 58, tzinfo=UTC)
+    idle_until = datetime(2026, 3, 18, 8, 59, tzinfo=UTC)
     idle_state = config_module.build_idle_time_state(
         last_success_at=last_success,
         idle_until=idle_until,
     )
 
-    monkeypatch.setattr("aibar.cli.get_providers", lambda: {})
+    monkeypatch.setattr("aibar.cli.get_providers", dict)
     monkeypatch.setattr(
         "aibar.cli.retrieve_results_via_cache_pipeline",
         lambda **kwargs: type(

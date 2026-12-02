@@ -12,10 +12,8 @@ import asyncio
 import os
 
 import pytest
-
 from aibar.providers.base import WindowPeriod
 from aibar.providers.geminiai import GeminiAIProvider
-
 
 SYSTEM_AUTH_TEST_ENV = "AIBAR_RUN_GEMINIAI_SYSTEM_AUTH_TEST"
 

@@ -62,7 +62,7 @@ from aibar.cli import main
 
 ---
 
-# cli.py | Python | 5644L | 143 symbols | 29 imports | 237 comments
+# cli.py | Python | 5648L | 143 symbols | 30 imports | 237 comments
 > Path: `src/aibar/aibar/cli.py`
 - @brief Command-line interface for aibar.
 - @details Defines command parsing, provider dispatch, formatted output, setup helpers, login flows, and UI launch hooks.
@@ -81,20 +81,21 @@ import subprocess
 import sys
 import textwrap
 import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Callable, NoReturn, Sequence
+from typing import NoReturn
 from urllib import error as urllib_error
 from urllib import request as urllib_request
 import click
 from click.core import ParameterSource
 from pydantic import ValidationError
-from . import PROGRAM_NAME, __version__
 from aibar.config import (
 from aibar.config_cli import (
 from aibar.providers import (
 from aibar.providers.base import (
+from . import PROGRAM_NAME, __version__
 from aibar.config import (
 from aibar.providers.geminiai import GeminiAICredentialStore
 from aibar.providers.copilot import CopilotProvider
@@ -102,7 +103,7 @@ from aibar.providers.copilot import CopilotProvider
 
 ## Definitions
 
-### class `class RetrievalPipelineOutput` `@dataclass(frozen=True)` (L251-280)
+### class `class RetrievalPipelineOutput` `@dataclass(frozen=True)` (L252-281)
 - @brief Define shared provider-retrieval pipeline output.
 - @details Encodes deterministic retrieval state produced by the shared cache-based pipeline used by `show` and Text UI refresh execution. The pipeline enforces force-flag handling, idle-time gating, conditional refresh into `cache.json`, and deterministic payload projection for rendering.
 - @note `payload` contains cache JSON sections: `payload` and `status`.
@@ -119,7 +120,7 @@ from aibar.providers.copilot import CopilotProvider
 - @satisfies REQ-046
 - @satisfies REQ-047
 
-### class `class StartupReleaseCheckResponse` `@dataclass(frozen=True)` (L282-306)
+### class `class StartupReleaseCheckResponse` `@dataclass(frozen=True)` (L283-307)
 - @brief Represent one startup PyPI release-check execution result.
 - @details Encodes normalized response state for startup preflight control-flow. `latest_version` is populated only on successful metadata retrieval. `status_code`, `error_message`, and `retry_after_seconds` carry normalized failure metadata used by 429 idle-time expansion and bright-red diagnostics.
 - @note Immutable dataclass to keep preflight decisions deterministic.
@@ -130,7 +131,7 @@ from aibar.providers.copilot import CopilotProvider
 - @satisfies REQ-075
 - @satisfies REQ-189
 
-### fn `def _startup_idle_state_path() -> Path` `priv` (L315-324)
+### fn `def _startup_idle_state_path() -> Path` `priv` (L316-325)
 - @brief Cache of the most recent startup PyPI release-check response.
 - @brief Resolve startup update idle-state JSON path.
 - @details Module-level mutable state written by `_run_startup_update_preflight`
@@ -141,34 +142,34 @@ preflight result without issuing a duplicate PyPI HTTP request.
 - @satisfies REQ-078
 - @satisfies CTN-013
 
-### fn `def _startup_human_timestamp(epoch_seconds: int) -> str` `priv` (L325-337)
+### fn `def _startup_human_timestamp(epoch_seconds: int) -> str` `priv` (L326-338)
 - @brief Convert epoch seconds to UTC ISO-8601 timestamp text.
 - @details Normalizes negative input to zero and emits timezone-aware UTC values so startup idle-state JSON remains machine-parseable and stable.
 - @param epoch_seconds {int} Epoch timestamp in seconds.
 - @return {str} UTC ISO-8601 timestamp string.
 - @satisfies CTN-013
 
-### fn `def _startup_parse_int(value: object, default: int = 0) -> int` `priv` (L338-355)
+### fn `def _startup_parse_int(value: object, default: int = 0) -> int` `priv` (L339-356)
 - @brief Parse integer-like values for startup idle-state normalization.
 - @details Supports int, float, and numeric strings; invalid values return provided default. Parsed values are clamped to non-negative integers.
 - @param value {object} Raw decoded value from JSON or headers.
 - @param default {int} Fallback integer when parsing fails.
 - @return {int} Non-negative parsed integer or fallback default.
 
-### fn `def _load_startup_idle_state() -> dict[str, object] | None` `priv` (L356-375)
+### fn `def _load_startup_idle_state() -> dict[str, object] | None` `priv` (L357-376)
 - @brief Load startup update idle-state JSON from disk.
 - @details Reads `~/.cache/aibar/check_version_idle-time.json` and returns decoded JSON object when valid. Corrupt, missing, or unreadable files normalize to None.
 - @return {dict[str, object] | None} Parsed idle-state mapping or None.
 - @satisfies CTN-013
 
-### fn `def _startup_idle_epochs(state: dict[str, object] | None) -> tuple[int, int]` `priv` (L376-397)
+### fn `def _startup_idle_epochs(state: dict[str, object] | None) -> tuple[int, int]` `priv` (L377-398)
 - @brief Extract normalized startup idle-state epoch timestamps.
 - @details Reads `last_success_at_epoch` and `idle_until_epoch` from decoded state object and normalizes missing/invalid values to zero.
 - @param state {dict[str, object] | None} Decoded startup idle-state mapping.
 - @return {tuple[int, int]} Tuple `(last_success_epoch, idle_until_epoch)`.
 - @satisfies CTN-013
 
-### fn `def _save_startup_idle_state(last_success_epoch: int, idle_until_epoch: int) -> None` `priv` (L398-428)
+### fn `def _save_startup_idle_state(last_success_epoch: int, idle_until_epoch: int) -> None` `priv` (L399-429)
 - @brief Persist startup update idle-state JSON.
 - @details Writes epoch and UTC human-readable values for last successful startup release check and idle-disable-until timestamp to `~/.cache/aibar/check_version_idle-time.json`.
 - @param last_success_epoch {int} Last successful startup check epoch.
@@ -178,15 +179,15 @@ preflight result without issuing a duplicate PyPI HTTP request.
 - @satisfies CTN-013
 - @satisfies REQ-072
 
-### fn `def _cleanup_startup_idle_state_artifacts() -> int` `priv` (L429-454)
+### fn `def _cleanup_startup_idle_state_artifacts() -> int` `priv` (L430-455)
 - @brief Remove startup update idle-state artifacts for Linux uninstall.
 - @details Deletes `~/.cache/aibar/check_version_idle-time.json` when present, then removes `~/.cache/aibar/` recursively when present. Emits bright-red diagnostics and returns non-zero on filesystem failures.
 - @return {int} Zero on success; one when cleanup fails.
 - @satisfies REQ-077
 
-### fn `def _emit_startup_preflight_message(` `priv` (L455-456)
+### fn `def _emit_startup_preflight_message(` `priv` (L456-457)
 
-### fn `def _parse_retry_after_header(retry_after_raw: str | None) -> int` `priv` (L472-496)
+### fn `def _parse_retry_after_header(retry_after_raw: str | None) -> int` `priv` (L473-497)
 - @brief Emit colorized startup preflight diagnostics.
 - @brief Parse HTTP Retry-After header to delay seconds.
 - @details Wraps message text with ANSI bright color escape sequences so update
@@ -202,21 +203,21 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-074
 - @satisfies REQ-075
 
-### fn `def _normalize_release_version(raw_version: object) -> str | None` `priv` (L497-513)
+### fn `def _normalize_release_version(raw_version: object) -> str | None` `priv` (L498-514)
 - @brief Normalize release version text extracted from PyPI JSON API payload.
 - @details Accepts string-like values, trims whitespace, and returns None for empty/invalid payload values.
 - @param raw_version {object} Decoded `info.version` value from PyPI project JSON.
 - @return {str | None} Normalized release version string.
 - @satisfies REQ-073
 
-### fn `def _normalize_github_release_tag(raw_tag: object) -> str | None` `priv` (L514-531)
+### fn `def _normalize_github_release_tag(raw_tag: object) -> str | None` `priv` (L515-532)
 - @brief Normalize GitHub release tag text for version reporting.
 - @details Trims whitespace, strips one optional leading `v` prefix so tags such as `v0.54.0` normalize to `0.54.0`, and returns None for empty or non-string payload values. Complexity O(1); space O(1).
 - @param raw_tag {object} Decoded `tag_name` value from GitHub release JSON.
 - @return {str | None} Normalized release version string.
 - @satisfies CTN-020
 
-### fn `def _fetch_startup_latest_release() -> StartupReleaseCheckResponse` `priv` (L532-595)
+### fn `def _fetch_startup_latest_release() -> StartupReleaseCheckResponse` `priv` (L533-596)
 - @brief Fetch latest PyPI release metadata for startup preflight.
 - @details Executes one HTTP request to the canonical PyPI JSON API endpoint `https://pypi.org/pypi/aibar/json` with hardcoded timeout. Success returns the normalized latest version parsed from the `info.version` field. Failures return status/error metadata and parsed retry-after delay.
 - @return {StartupReleaseCheckResponse} Normalized startup release-check result.
@@ -226,7 +227,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-074
 - @satisfies REQ-075
 
-### fn `def _fetch_github_latest_release() -> StartupReleaseCheckResponse` `priv` (L596-666)
+### fn `def _fetch_github_latest_release() -> StartupReleaseCheckResponse` `priv` (L597-667)
 - @brief Fetch latest GitHub release metadata for version reporting.
 - @details Executes one HTTP request to the GitHub releases API endpoint `https://api.github.com/repos/Ogekuri/{PROGRAM_NAME}/releases/latest` (program-name composed, REQ-191) with the hardcoded startup timeout. Success returns the normalized latest release tag parsed from the `tag_name` field plus the unmodified `tag_name` in `raw_tag` so `--upgrade --develop` can pin the uv install ref (REQ-189). Failures return status/error metadata with `raw_tag=None` so callers render an explicit unavailable label and skip tag-pinned upgrades (REQ-190).
 - @return {StartupReleaseCheckResponse} Normalized GitHub release-check result.
@@ -235,14 +236,14 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-189
 - @satisfies REQ-192
 
-### fn `def _parse_version_triplet(version_text: str) -> tuple[int, int, int] | None` `priv` (L667-685)
+### fn `def _parse_version_triplet(version_text: str) -> tuple[int, int, int] | None` `priv` (L668-686)
 - @brief Parse semantic version tuple from version text.
 - @details Accepts optional `v` prefix and optional suffix metadata. Returns first `major.minor.patch` triplet or None when parsing fails.
 - @param version_text {str} Raw version string.
 - @return {tuple[int, int, int] | None} Parsed semantic version tuple.
 - @satisfies REQ-073
 
-### fn `def _is_newer_release(installed_version: str, latest_version: str) -> bool` `priv` (L686-702)
+### fn `def _is_newer_release(installed_version: str, latest_version: str) -> bool` `priv` (L687-703)
 - @brief Compare installed and latest release semantic versions.
 - @details Uses normalized `major.minor.patch` tuples. Invalid version formats disable upgrade notice emission to avoid false positives.
 - @param installed_version {str} Installed program version text.
@@ -250,7 +251,7 @@ availability notices and failures are visually distinct in terminal output.
 - @return {bool} True when latest release is newer than installed version.
 - @satisfies REQ-073
 
-### fn `def _run_startup_update_preflight() -> None` `priv` (L703-789)
+### fn `def _run_startup_update_preflight() -> None` `priv` (L704-790)
 - @brief Execute startup update-check preflight with optional idle-time bypass.
 - @details Evaluates startup idle-state file; skips HTTP calls while idle is active; performs latest-release fetch when idle expires or file is missing; prints bright-green update notice for newer releases; prints bright-red error diagnostics on failures; updates idle-state after success and HTTP 429.
 - @return {None} Function return value.
@@ -265,7 +266,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-112
 - @satisfies REQ-078
 
-### fn `def _startup_force_ignore_idle_from_args(args: Sequence[str] | None) -> bool` `priv` (L790-810)
+### fn `def _startup_force_ignore_idle_from_args(args: Sequence[str] | None) -> bool` `priv` (L791-811)
 - @brief Detect whether startup preflight must bypass idle gating from argv.
 - @details Returns true when invocation arguments contain `--version` or `--ver`, forcing one online startup release check regardless of persisted startup idle-time file state.
 - @param args {Sequence[str] | None} CLI argv sequence excluding executable name when provided by Click group main.
@@ -274,21 +275,21 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-078
 - @satisfies REQ-188
 
-### fn `def _github_upgrade_requested_from_args(args: Sequence[str] | None) -> bool` `priv` (L811-829)
+### fn `def _github_upgrade_requested_from_args(args: Sequence[str] | None) -> bool` `priv` (L812-830)
 - @brief Detect whether `--upgrade` must use the GitHub package source.
 - @details Returns true when invocation arguments contain the literal token `--develop` or its equivalent alias `--dev`, independent of ordering relative to the eager `--upgrade` callback execution. Complexity O(A) over argv tokens A; space O(A).
 - @param args {Sequence[str] | None} CLI argv sequence; `None` uses `sys.argv[1:]`.
 - @return {bool} True when the GitHub package source is requested.
 - @satisfies REQ-176
 
-### fn `def _upgrade_force_requested_from_args(args: Sequence[str] | None) -> bool` `priv` (L830-848)
+### fn `def _upgrade_force_requested_from_args(args: Sequence[str] | None) -> bool` `priv` (L831-849)
 - @brief Detect whether `--upgrade` must force full download and reinstallation.
 - @details Returns true when invocation arguments contain the literal token `--force`, independent of ordering relative to the eager `--upgrade` callback execution. Consumed only by `_resolve_upgrade_lifecycle_command` during `--upgrade` handling, so the token has no effect on invocations without `--upgrade` (REQ-196). Complexity O(A) over argv tokens A; space O(A).
 - @param args {Sequence[str] | None} CLI argv sequence; `None` uses `sys.argv[1:]`.
 - @return {bool} True when the forced upgrade mode is requested.
 - @satisfies REQ-196
 
-### fn `def _insert_upgrade_force_options(command: list[str]) -> list[str]` `priv` (L849-872)
+### fn `def _insert_upgrade_force_options(command: list[str]) -> list[str]` `priv` (L850-873)
 - @brief Insert forcing options into one upgrade lifecycle argv.
 - @details Locates the uv `--force` token and inserts `_UPGRADE_FORCE_OPTIONS` (`--reinstall`, `--refresh`) immediately after it, yielding `uv tool install aibar --force --reinstall --refresh` for the PyPI source (REQ-197) and `uv tool install --force --reinstall --refresh git+<repo>@<tag_name>` for the GitHub source (REQ-198). Returns a new list; commands without a `--force` token are copied unchanged. Complexity O(C) over argv tokens C; space O(C).
 - @param command {list[str]} Resolved upgrade lifecycle argv.
@@ -297,7 +298,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-197
 - @satisfies REQ-198
 
-### fn `def _resolve_github_upgrade_lifecycle_command() -> list[str] | None` `priv` (L873-910)
+### fn `def _resolve_github_upgrade_lifecycle_command() -> list[str] | None` `priv` (L874-911)
 - @brief Build the GitHub upgrade argv pinned to the latest GitHub release tag.
 - @details Fetches the latest GitHub release metadata from `https://api.github.com/repos/Ogekuri/{PROGRAM_NAME}/releases/latest` (program-name composed, REQ-191), reads the raw `tag_name`, and returns the base `uv tool install --force` argv completed with `git+https://github.com/Ogekuri/{PROGRAM_NAME}@<tag_name>` so `--upgrade --develop`/`--dev` always installs the most recently tagged release regardless of the branch carrying the tag (REQ-189). When `tag_name` is unavailable or unparsable, emits one bright-red diagnostic on stderr and returns None so the caller exits without executing any install command (REQ-190). Complexity O(1) beyond one HTTP request; space O(1).
 - @return {list[str] | None} Tag-pinned GitHub upgrade argv, or None when the latest release tag is unresolved.
@@ -306,7 +307,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-189
 - @satisfies REQ-190
 
-### fn `def _resolve_upgrade_lifecycle_command() -> list[str] | None` `priv` (L911-946)
+### fn `def _resolve_upgrade_lifecycle_command() -> list[str] | None` `priv` (L912-947)
 - @brief Resolve the `--upgrade` lifecycle command source from argv.
 - @details Returns a copy of the tag-pinned GitHub uv install command when argv contains `--develop` or `--dev`; otherwise returns a copy of the default PyPI install command. When argv contains `--force`, inserts the `_UPGRADE_FORCE_OPTIONS` forcing options (`--reinstall`, `--refresh`) after the command's `--force` token so the upgrade forces the full package download and reinstallation (REQ-196, REQ-197, REQ-198); standard-process invocations keep the exact CTN-015 command strings. Returns None when the GitHub source is requested but the latest GitHub release tag cannot be resolved (REQ-190). Complexity O(A) over argv tokens A; space O(1) beyond constants.
 - @return {list[str] | None} Lifecycle command argv for `--upgrade`, or None when the GitHub release tag is unresolved.
@@ -320,7 +321,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-197
 - @satisfies REQ-198
 
-### fn `def _execute_lifecycle_subprocess(command: list[str]) -> int` `priv` (L947-969)
+### fn `def _execute_lifecycle_subprocess(command: list[str]) -> int` `priv` (L948-970)
 - @brief Execute lifecycle subprocess command for upgrade/uninstall options.
 - @details Runs provided command via `subprocess.run` and returns subprocess exit code. Command execution failures return non-zero status with red error.
 - @param command {list[str]} Lifecycle command argv.
@@ -329,7 +330,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-076
 - @satisfies REQ-077
 
-### fn `def _resolve_installed_aibar_executable() -> str | None` `priv` (L970-991)
+### fn `def _resolve_installed_aibar_executable() -> str | None` `priv` (L971-992)
 - @brief Resolve the freshly installed `aibar` console script from `PATH`.
 - @details Executes `shutil.which(PROGRAM_NAME)` after the upgrade subprocess completes so the lookup observes the console script written by `uv tool install` (the same `PATH` entry that started the current process). An absent or blank resolution yields None so the caller can abort with a deterministic diagnostic instead of spawning an unknown executable.
 - @return {str | None} Absolute console-script path, or None when unresolved.
@@ -337,7 +338,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-255
 - @satisfies REQ-256
 
-### fn `def _run_post_upgrade_gnome_install() -> int` `priv` (L992-1020)
+### fn `def _run_post_upgrade_gnome_install() -> int` `priv` (L993-1021)
 - @brief Execute `gnome-install` of the newly installed version.
 - @details Resolves the freshly installed `aibar` console script through `_resolve_installed_aibar_executable` and spawns `[<aibar>, gnome-install]` through `_execute_lifecycle_subprocess` so the extension synchronize step runs the upgraded package. When the console script cannot be resolved, emits one bright-red stderr diagnostic and returns a non-zero status without spawning any subprocess.
 - @return {int} Post-upgrade subprocess exit status, or `1` when the console script is unresolved.
@@ -345,7 +346,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-255
 - @satisfies REQ-256
 
-### fn `def _is_linux_runtime() -> bool` `priv` (L1021-1033)
+### fn `def _is_linux_runtime() -> bool` `priv` (L1022-1034)
 - @brief Determine whether lifecycle subprocess execution is allowed.
 - @details Returns true only for Linux runtimes. Lifecycle subprocesses for `--upgrade` and `--uninstall` are Linux-only and must be skipped elsewhere.
 - @return {bool} True when current runtime platform is Linux.
@@ -353,7 +354,7 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-077
 - @satisfies REQ-088
 
-### fn `def _emit_non_linux_lifecycle_guidance(option_name: str, command: Sequence[str]) -> int` `priv` (L1034-1060)
+### fn `def _emit_non_linux_lifecycle_guidance(option_name: str, command: Sequence[str]) -> int` `priv` (L1035-1061)
 - @brief Emit manual lifecycle command guidance for non-Linux platforms.
 - @details Builds one deterministic warning message containing detected operating-system label and exact manual command text, then emits it through startup preflight styled diagnostics with stderr routing.
 - @param option_name {str} Lifecycle option token (`--upgrade` or `--uninstall`).
@@ -363,9 +364,9 @@ availability notices and failures are visually distinct in terminal output.
 - @satisfies REQ-088
 - @satisfies REQ-089
 
-### fn `def _handle_upgrade_option(` `priv` (L1061-1062)
+### fn `def _handle_upgrade_option(` `priv` (L1062-1063)
 
-### fn `def _handle_uninstall_option(` `priv` (L1112-1113)
+### fn `def _handle_uninstall_option(` `priv` (L1113-1114)
 - @brief Handle eager `--upgrade` lifecycle option callback.
 - @details Resolves the upgrade command source (PyPI by default; tag-pinned
 GitHub when argv contains `--develop`/`--dev`; the resolved argv carries
@@ -395,7 +396,7 @@ skips that step (REQ-254, REQ-255, REQ-256).
 - @satisfies REQ-255
 - @satisfies REQ-256
 
-### fn `def _format_release_report_value(` `priv` (L1146-1148)
+### fn `def _format_release_report_value(` `priv` (L1147-1149)
 - @brief Handle eager `--uninstall` lifecycle option callback.
 - @details Executes required lifecycle subprocess on Linux, cleans startup
 idle-state artifacts under `~/.cache/aibar/`, and exits with propagated
@@ -410,7 +411,7 @@ On non-Linux emits manual command guidance and exits without subprocess executio
 - @satisfies REQ-088
 - @satisfies REQ-089
 
-### fn `def _format_version_report_line(label: str, value: str) -> str` `priv` (L1178-1193)
+### fn `def _format_version_report_line(label: str, value: str) -> str` `priv` (L1179-1194)
 - @brief Render one release-check response as version-report value text.
 - @brief Render one aligned label line of the `--version`/`--ver` report.
 - @details Returns the normalized latest version on success; returns
@@ -438,7 +439,7 @@ Complexity O(1); space O(1).
 - @satisfies REQ-195
 - @satisfies REQ-199
 
-### fn `def _emit_version_option_release_report() -> None` `priv` (L1194-1242)
+### fn `def _emit_version_option_release_report() -> None` `priv` (L1195-1243)
 - @brief Emit the aligned three-line `--version`/`--ver` release report.
 - @details Reuses the cached startup PyPI release-check response when the forced preflight already fetched it (falling back to one direct fetch), executes exactly one fresh GitHub release fetch per invocation (never idle-gated, REQ-192) against the program-name releases/latest endpoint, and prints exactly three stdout lines with left-justified labels `Current Installed`, `Latest @ PyPI`, and `Latest @ GitHub` padded to one shared field width so all colons align (REQ-199): the installed package version, the latest PyPI release value, and the latest GitHub release value. The GitHub line reports the same release that `--upgrade --develop`/`--dev` installs (REQ-193). A failed GitHub releases/latest check (any HTTP error, including 404, normalized by `_fetch_github_latest_release` per REQ-194) renders the GitHub line with failure value `unknown (<reason>)` (REQ-195), where `<reason>` is the fetch failure message; the PyPI line renders failure value `unavailable (<reason>)`. Complexity O(1) beyond one HTTP request per repository.
 - @return {None} Function return value.
@@ -450,9 +451,9 @@ Complexity O(1); space O(1).
 - @satisfies REQ-195
 - @satisfies REQ-199
 
-### fn `def _handle_version_option(` `priv` (L1243-1244)
+### fn `def _handle_version_option(` `priv` (L1244-1245)
 
-### fn `def _update_runtime_logging_flags(` `priv` (L1265-1268)
+### fn `def _update_runtime_logging_flags(` `priv` (L1266-1269)
 - @brief Handle eager `--version` and `--ver` option callback.
 - @details Prints the aligned three-line release report (installed version,
 latest PyPI release, latest GitHub release) to stdout and exits before
@@ -464,7 +465,7 @@ command dispatch when either version flag is present.
 - @satisfies REQ-078
 - @satisfies REQ-188
 
-### fn `def _handle_enable_log_option(` `priv` (L1298-1299)
+### fn `def _handle_enable_log_option(` `priv` (L1299-1300)
 - @brief Persist runtime logging-flag updates into runtime config.
 - @details Loads current `RuntimeConfig`, applies provided logging-flag
 overrides, writes updated config to disk, and emits one configuration log
@@ -476,7 +477,7 @@ entry when execution logging is enabled after update.
 - @satisfies REQ-109
 - @satisfies REQ-110
 
-### fn `def _handle_disable_log_option(` `priv` (L1319-1320)
+### fn `def _handle_disable_log_option(` `priv` (L1320-1321)
 - @brief Enable runtime execution logging via eager CLI option.
 - @details Sets `RuntimeConfig.log_enabled` to true without mutating
 `RuntimeConfig.debug_enabled`, then exits before command dispatch.
@@ -487,7 +488,7 @@ entry when execution logging is enabled after update.
 - @satisfies REQ-107
 - @satisfies REQ-109
 
-### fn `def _handle_enable_debug_option(` `priv` (L1340-1341)
+### fn `def _handle_enable_debug_option(` `priv` (L1341-1342)
 - @brief Disable runtime execution logging via eager CLI option.
 - @details Sets `RuntimeConfig.log_enabled` to false without mutating
 `RuntimeConfig.debug_enabled`, then exits before command dispatch.
@@ -498,7 +499,7 @@ entry when execution logging is enabled after update.
 - @satisfies REQ-107
 - @satisfies REQ-109
 
-### fn `def _handle_disable_debug_option(` `priv` (L1361-1362)
+### fn `def _handle_disable_debug_option(` `priv` (L1362-1363)
 - @brief Enable runtime API debug logging via eager CLI option.
 - @details Sets `RuntimeConfig.debug_enabled` to true without mutating
 `RuntimeConfig.log_enabled`, then exits before command dispatch.
@@ -509,7 +510,7 @@ entry when execution logging is enabled after update.
 - @satisfies REQ-107
 - @satisfies REQ-110
 
-### fn `def _handle_configuration_print_option(` `priv` (L1382-1383)
+### fn `def _handle_configuration_print_option(` `priv` (L1383-1384)
 - @brief Disable runtime API debug logging via eager CLI option.
 - @details Sets `RuntimeConfig.debug_enabled` to false without mutating
 `RuntimeConfig.log_enabled`, then exits before command dispatch.
@@ -520,7 +521,7 @@ entry when execution logging is enabled after update.
 - @satisfies REQ-107
 - @satisfies REQ-110
 
-### fn `def _handle_configuration_info_option(` `priv` (L1403-1404)
+### fn `def _handle_configuration_info_option(` `priv` (L1404-1405)
 - @brief Render the configuration tree through `--print` and exit.
 - @details Delegates to the shared configuration CLI subsystem for the whole
 tree when no path follows the option, or for one canonical path subtree.
@@ -532,7 +533,7 @@ tree when no path follows the option, or for one canonical path subtree.
 - @satisfies REQ-217
 - @satisfies REQ-223
 
-### fn `def _handle_configuration_print_raw_option(` `priv` (L1424-1425)
+### fn `def _handle_configuration_print_raw_option(` `priv` (L1425-1426)
 - @brief Render configuration schema documentation through `--info` and exit.
 - @details Uses the same renderer as `--print` with the documentation detail
 formatter, for the whole schema or one canonical path.
@@ -544,7 +545,7 @@ formatter, for the whole schema or one canonical path.
 - @satisfies REQ-222
 - @satisfies REQ-223
 
-### fn `def _handle_configuration_get_option(` `priv` (L1444-1445)
+### fn `def _handle_configuration_get_option(` `priv` (L1445-1446)
 - @brief Emit the raw configuration file bytes through `--print-raw` and exit.
 - @param ctx {click.Context} Active Click context.
 - @param param {click.Parameter} Option metadata (unused).
@@ -553,7 +554,7 @@ formatter, for the whole schema or one canonical path.
 - @satisfies REQ-200
 - @satisfies REQ-216
 
-### fn `def _handle_configuration_set_option(` `priv` (L1462-1465)
+### fn `def _handle_configuration_set_option(` `priv` (L1463-1466)
 - @brief Emit one configuration value as JSON through `--get` and exit.
 - @param ctx {click.Context} Active Click context.
 - @param param {click.Parameter} Option metadata (unused).
@@ -562,7 +563,7 @@ formatter, for the whole schema or one canonical path.
 - @satisfies REQ-200
 - @satisfies REQ-215
 
-### fn `def _handle_configuration_unset_option(` `priv` (L1484-1485)
+### fn `def _handle_configuration_unset_option(` `priv` (L1485-1486)
 - @brief Apply one configuration mutation through `--set` and exit.
 - @param ctx {click.Context} Active Click context.
 - @param param {click.Parameter} Option metadata (unused).
@@ -572,7 +573,7 @@ formatter, for the whole schema or one canonical path.
 - @satisfies REQ-218
 - @satisfies REQ-221
 
-### class `class StartupPreflightGroup(click.Group)` : click.Group (L1503-1598)
+### class `class StartupPreflightGroup(click.Group)` : click.Group (L1504-1599)
 - @brief Reset one configuration target through `--unset` and exit.
 - @brief Click group subclass that enforces startup preflight ordering and preserves epilog formatting.
 - @details Executes startup update-check preflight before Click argument parsing and command dispatch. This guarantees preflight execution even when invocation later fails due to invalid arguments. Overrides epilog rendering to preserve multi-line example formatting without text wrapping.
@@ -584,14 +585,14 @@ formatter, for the whole schema or one canonical path.
 - @satisfies REQ-219
 - @satisfies REQ-220
 - @satisfies REQ-070, REQ-068
-- fn `def format_epilog(` (L1513-1516)
+- fn `def format_epilog(` (L1514-1517)
   - @brief Click group subclass that enforces startup preflight ordering and preserves epilog formatting.
   - @details Executes startup update-check preflight before Click argument
 parsing and command dispatch. This guarantees preflight execution even when
 invocation later fails due to invalid arguments. Overrides epilog rendering
 to preserve multi-line example formatting without text wrapping.
   - @satisfies REQ-070, REQ-068
-- fn `def main(` (L1533-1540)
+- fn `def main(` (L1534-1541)
   - @brief Render epilog text preserving explicit line breaks.
   - @details Writes each epilog line verbatim to the help formatter,
 bypassing Click's default text-wrapping behavior that collapses
@@ -601,27 +602,27 @@ multi-line examples into a single paragraph.
   - @return {None} Function return value.
   - @satisfies REQ-068
 
-### fn `def _normalize_utc(value: datetime) -> datetime` `priv` (L1599-1611)
+### fn `def _normalize_utc(value: datetime) -> datetime` `priv` (L1600-1612)
 - @brief Normalize datetime values to timezone-aware UTC instances.
 - @details Ensures consistent timestamp arithmetic for idle-time persistence and refresh-delay computations when source datetimes are naive or non-UTC.
 - @param value {datetime} Source datetime to normalize.
 - @return {datetime} Timezone-aware UTC datetime.
 
-### fn `def _format_local_datetime(value: datetime) -> str` `priv` (L1612-1624)
+### fn `def _format_local_datetime(value: datetime) -> str` `priv` (L1613-1625)
 - @brief Format one datetime in local timezone with `%Y-%m-%d %H:%M`.
 - @details Normalizes source datetime to UTC, projects it to runtime local timezone, and emits minute-precision text for CLI freshness labels.
 - @param value {datetime} Source datetime to format.
 - @return {str} Local timezone datetime string.
 - @satisfies REQ-084
 
-### fn `def _epoch_to_utc_datetime(epoch_seconds: int) -> datetime` `priv` (L1625-1633)
+### fn `def _epoch_to_utc_datetime(epoch_seconds: int) -> datetime` `priv` (L1626-1634)
 - @brief Convert epoch-seconds to timezone-aware UTC datetime.
 - @param epoch_seconds {int} Epoch timestamp in seconds.
 - @return {datetime} UTC datetime from epoch.
 
-### fn `def _build_freshness_line(` `priv` (L1634-1636)
+### fn `def _build_freshness_line(` `priv` (L1635-1637)
 
-### fn `def _next_utc_month_boundary(reference_time: datetime | None = None) -> datetime` `priv` (L1661-1690)
+### fn `def _next_utc_month_boundary(reference_time: datetime | None = None) -> datetime` `priv` (L1662-1691)
 - @brief Build `Updated/Next` freshness line for CLI panel rendering.
 - @brief Resolve the first UTC instant of the next calendar month.
 - @details Uses provider idle-time state when available (`last_success_timestamp`,
@@ -637,14 +638,14 @@ interval fallback (`60s`) when idle-time state is unavailable.
 - @satisfies REQ-011
 - @satisfies REQ-034
 
-### fn `def _apply_api_call_delay(throttle_state: dict[str, float | int] | None) -> None` `priv` (L1691-1720)
+### fn `def _apply_api_call_delay(throttle_state: dict[str, float | int] | None) -> None` `priv` (L1692-1721)
 - @brief Enforce minimum spacing between consecutive provider API calls.
 - @details Uses monotonic clock values in `throttle_state` to sleep before a live API request when elapsed time is below configured delay.
 - @param throttle_state {dict[str, float | int] | None} Mutable state containing `delay_milliseconds` and `last_call_started`.
 - @return {None} Function return value.
 - @satisfies REQ-040
 
-### fn `def _coerce_retry_after_seconds(value: object) -> int | None` `priv` (L1721-1752)
+### fn `def _coerce_retry_after_seconds(value: object) -> int | None` `priv` (L1722-1753)
 - @brief Normalize retry-after metadata to positive integer seconds.
 - @details Accepts integer/float/string payload values and converts them to normalized relative-delay seconds. When numeric values represent absolute epoch timestamps (seconds or milliseconds), converts them to `max(0, epoch-now)`. Non-numeric, invalid, and non-positive values return None.
 - @param value {object} Retry-after candidate value.
@@ -652,51 +653,51 @@ interval fallback (`60s`) when idle-time state is unavailable.
 - @satisfies REQ-037
 - @satisfies REQ-041
 
-### fn `def _extract_retry_after_seconds(result: ProviderResult) -> int` `priv` (L1753-1773)
+### fn `def _extract_retry_after_seconds(result: ProviderResult) -> int` `priv` (L1754-1774)
 - @brief Extract normalized retry-after seconds from provider error payload.
 - @details Reads `raw.retry_after_seconds` and clamps to non-negative integer seconds. When unavailable and payload marks `raw.retry_after_unavailable=true`, returns `RuntimeConfig.default_retry_after_seconds`. Invalid or missing values without fallback marker normalize to zero.
 - @param result {ProviderResult} Provider result to inspect.
 - @return {int} Non-negative retry-after delay in seconds.
 - @satisfies REQ-041
 
-### fn `def _classify_provider_failure_log_category(result: ProviderResult) -> str | None` `priv` (L1774-1795)
+### fn `def _classify_provider_failure_log_category(result: ProviderResult) -> str | None` `priv` (L1775-1796)
 - @brief Classify provider failure category for runtime logging.
 - @details Maps failed provider results to runtime-log categories used by logging requirement checks. Returns `rate_limit` when `raw.status_code` is `429`; returns `oauth` when error text contains OAuth-authentication markers.
 - @param result {ProviderResult} Provider result candidate.
 - @return {str | None} Failure category token or None when not log-targeted.
 - @satisfies REQ-115
 
-### fn `def _append_provider_failure_runtime_log(result: ProviderResult) -> None` `priv` (L1796-1833)
+### fn `def _append_provider_failure_runtime_log(result: ProviderResult) -> None` `priv` (L1797-1834)
 - @brief Append runtime-log row for OAuth and rate-limit provider failures.
 - @details Emits non-debug runtime-log entries for provider failure categories `oauth` and `rate_limit` when logging is enabled. Includes `retry_after_seconds` plus extraction source when available; when unavailable, appends explicit `retry_after_unavailable=true` evidence payload.
 - @param result {ProviderResult} Provider result to log.
 - @return {None} Function return value.
 - @satisfies REQ-115
 
-### fn `def _extract_retry_after_for_failure_log(result: ProviderResult) -> tuple[int | None, str]` `priv` (L1834-1865)
+### fn `def _extract_retry_after_for_failure_log(result: ProviderResult) -> tuple[int | None, str]` `priv` (L1835-1866)
 - @brief Extract retry-after seconds and source path for failure runtime logs.
 - @details Probes normalized and fallback raw payload fields in deterministic order: `raw.retry_after_seconds`, `raw.retry_after`, `raw.error.retry_after_seconds`, and `raw.error.retry_after`. Returns first positive parsed value.
 - @param result {ProviderResult} Provider result to inspect.
 - @return {tuple[int | None, str]} Tuple `(retry_after_seconds_or_none, source_key)`.
 - @satisfies REQ-115
 
-### fn `def _retry_after_probe_payload(raw_payload: dict[str, object]) -> dict[str, object]` `priv` (L1866-1889)
+### fn `def _retry_after_probe_payload(raw_payload: dict[str, object]) -> dict[str, object]` `priv` (L1867-1890)
 - @brief Build compact retry-after probe evidence for failure runtime logs.
 - @details Serializes inspected retry-after fields and top-level key inventory so logs provide explicit evidence when retry-after extraction fails.
 - @param raw_payload {dict[str, object]} Provider raw payload dictionary.
 - @return {dict[str, object]} JSON-safe probe payload.
 - @satisfies REQ-115
 
-### fn `def _is_http_429_result(result: ProviderResult) -> bool` `priv` (L1890-1900)
+### fn `def _is_http_429_result(result: ProviderResult) -> bool` `priv` (L1891-1901)
 - @brief Check whether result payload represents HTTP 429 rate limiting.
 - @details Uses normalized raw payload marker `status_code == 429`.
 - @param result {ProviderResult} Provider result to classify.
 - @return {bool} True when result indicates HTTP 429.
 - @satisfies REQ-041
 
-### fn `def _serialize_results_payload(` `priv` (L1901-1902)
+### fn `def _serialize_results_payload(` `priv` (L1902-1903)
 
-### fn `def _empty_cache_document() -> dict[str, object]` `priv` (L1919-1933)
+### fn `def _empty_cache_document() -> dict[str, object]` `priv` (L1920-1934)
 - @brief Serialize ProviderResult mapping to `show --json` payload schema.
 - @brief Build empty cache document in canonical sectioned schema.
 - @details Converts each provider result to JSON-safe dict using Pydantic
@@ -710,9 +711,9 @@ serialization with stable key structure.
 - @satisfies CTN-004
 - @satisfies REQ-003
 
-### fn `def _normalize_cache_document(` `priv` (L1934-1935)
+### fn `def _normalize_cache_document(` `priv` (L1935-1936)
 
-### fn `def _cache_payload_section(cache_document: dict[str, object]) -> dict[str, object]` `priv` (L1958-1970)
+### fn `def _cache_payload_section(cache_document: dict[str, object]) -> dict[str, object]` `priv` (L1959-1971)
 - @brief Normalize decoded cache payload to canonical sectioned schema.
 - @brief Extract payload section from canonical cache document.
 - @details Accepts decoded cache document and enforces object-typed `payload` and
@@ -725,22 +726,22 @@ serialization with stable key structure.
 - @satisfies CTN-004
 - @satisfies REQ-003
 
-### fn `def _cache_status_section(cache_document: dict[str, object]) -> dict[str, object]` `priv` (L1971-1983)
+### fn `def _cache_status_section(cache_document: dict[str, object]) -> dict[str, object]` `priv` (L1972-1984)
 - @brief Extract status section from canonical cache document.
 - @details Returns mutable provider/window status mapping from normalized document.
 - @param cache_document {dict[str, object]} Canonical cache document.
 - @return {dict[str, object]} Provider/window status section.
 
-### fn `def _serialize_attempt_status(result: ProviderResult) -> dict[str, object]` `priv` (L1984-2004)
+### fn `def _serialize_attempt_status(result: ProviderResult) -> dict[str, object]` `priv` (L1985-2005)
 - @brief Serialize one provider/window fetch attempt status for cache persistence.
 - @details Converts ProviderResult error state to status object using `OK`/`FAIL`, preserving error text, update timestamp, and optional HTTP status code.
 - @param result {ProviderResult} Provider result from current refresh attempt.
 - @return {dict[str, object]} Attempt-status payload.
 - @satisfies REQ-044
 
-### fn `def _record_attempt_status(` `priv` (L2005-2007)
+### fn `def _record_attempt_status(` `priv` (L2006-2008)
 
-### fn `def _get_window_attempt_status(` `priv` (L2027-2030)
+### fn `def _get_window_attempt_status(` `priv` (L2028-2031)
 - @brief Persist one provider/window attempt status into cache status section.
 - @details Upserts `status[provider][window]` with serialized attempt metadata and
 preserves statuses for untouched providers/windows.
@@ -750,7 +751,7 @@ preserves statuses for untouched providers/windows.
 - @satisfies REQ-044
 - @satisfies REQ-046
 
-### fn `def _overlay_cached_failure_status(` `priv` (L2050-2054)
+### fn `def _overlay_cached_failure_status(` `priv` (L2051-2055)
 - @brief Read provider/window attempt status from cache status section.
 - @details Resolves nested `status[provider][window]` object and validates mapping
 shape before returning it to projection helpers.
@@ -759,7 +760,7 @@ shape before returning it to projection helpers.
 - @param window {WindowPeriod} Window identifier.
 - @return {dict[str, object] | None} Attempt status object or None.
 
-### fn `def _filter_cached_payload(` `priv` (L2105-2108)
+### fn `def _filter_cached_payload(` `priv` (L2106-2109)
 - @brief Overlay cached failure status onto projected result.
 - @details Reads `status[provider][window]`; when status marks `FAIL` with a
 non-empty error string, returns a copy of projected result carrying the cached
@@ -773,7 +774,7 @@ error and optional status code while preserving payload metrics.
 - @satisfies REQ-060
 - @satisfies REQ-061
 
-### fn `def _filter_idle_time_by_provider(` `priv` (L2164-2167)
+### fn `def _filter_idle_time_by_provider(` `priv` (L2165-2168)
 - @brief Filter canonical cache document by provider selector and enable-state.
 - @details Filters both cache sections (`payload`, `status`) so output
 contains only provider nodes allowed by `allowed_provider_keys` and the
@@ -785,7 +786,7 @@ providers are filtered out.
 - @return {dict[str, object]} Filtered cache document with canonical sections.
 - @satisfies REQ-126
 
-### fn `def _enabled_provider_keys(runtime_config: RuntimeConfig) -> set[str]` `priv` (L2200-2219)
+### fn `def _enabled_provider_keys(runtime_config: RuntimeConfig) -> set[str]` `priv` (L2201-2220)
 - @brief Filter provider-keyed idle-time map by selector and enable-state.
 - @brief Resolve enabled-provider key set from runtime configuration.
 - @details Converts `resolve_enabled_providers(...)` mapping output into a set of enabled provider keys used by cache, idle-time, and render filtering. Time complexity O(P). Space complexity O(P), where P is provider count.
@@ -804,9 +805,9 @@ providers are filtered out.
 - @satisfies REQ-124
 - @satisfies REQ-126
 
-### fn `def _serialize_enabled_providers(` `priv` (L2220-2221)
+### fn `def _serialize_enabled_providers(` `priv` (L2221-2222)
 
-### fn `def _serialize_idle_time_state(` `priv` (L2237-2238)
+### fn `def _serialize_idle_time_state(` `priv` (L2238-2239)
 - @brief Serialize provider-enable flags for `show --json`.
 - @details Returns normalized provider-keyed booleans for all known
 providers. Missing config keys normalize to `true` for backward
@@ -817,14 +818,14 @@ compatibility.
 - @satisfies REQ-126
 - @satisfies REQ-127
 
-### fn `def _serialize_freshness_state(` `priv` (L2253-2254)
+### fn `def _serialize_freshness_state(` `priv` (L2254-2255)
 - @brief Serialize provider-keyed idle-time state for `show --json`.
 - @param idle_time_by_provider {dict[str, IdleTimeState]} Provider idle-time map.
 - @return {dict[str, dict[str, object]]} JSON-safe provider idle-time section.
 - @satisfies REQ-003
 - @satisfies CTN-009
 
-### fn `def _fixed_effective_window(provider_name: ProviderName) -> WindowPeriod | None` `priv` (L2278-2292)
+### fn `def _fixed_effective_window(provider_name: ProviderName) -> WindowPeriod | None` `priv` (L2279-2293)
 - @brief Serialize provider-keyed freshness data for `show --json`.
 - @brief Resolve provider fixed effective window override for `show` surfaces.
 - @details Projects idle-time timestamps into GNOME-aligned `freshness` entries and
@@ -841,9 +842,9 @@ emits local-time `%Y-%m-%d %H:%M` strings for direct parity checks.
 - @satisfies REQ-012
 - @satisfies REQ-097
 
-### fn `def _serialize_extension_window_labels(` `priv` (L2293-2294)
+### fn `def _serialize_extension_window_labels(` `priv` (L2294-2295)
 
-### fn `def _project_cached_window(` `priv` (L2317-2320)
+### fn `def _project_cached_window(` `priv` (L2318-2321)
 - @brief Serialize provider window labels for GNOME extension bar rendering.
 - @details Exports provider-keyed fixed window labels from canonical
 fixed-window provider mapping for `show --json` `extension.window_labels`.
@@ -854,7 +855,7 @@ When `enabled_provider_keys` is provided, disabled providers are omitted.
 - @satisfies REQ-017
 - @satisfies REQ-126
 
-### fn `def _load_cached_results(` `priv` (L2373-2377)
+### fn `def _load_cached_results(` `priv` (L2374-2378)
 - @brief Project cached raw payload to requested window without network I/O.
 - @details Attempts provider-specific `_parse_response` projection when cached
 window differs from requested window; providers with fixed effective windows
@@ -872,7 +873,7 @@ Returns original result on projection failure or when parser is unavailable.
 - @satisfies REQ-042
 - @satisfies REQ-097
 
-### fn `def _update_idle_time_after_refresh(` `priv` (L2421-2423)
+### fn `def _update_idle_time_after_refresh(` `priv` (L2422-2424)
 - @brief Decode cached JSON payload into ProviderResult mapping.
 - @details Validates cached payload entries using `ProviderResult` schema, applies
 provider filtering, and projects cached windows to requested window when possible.
@@ -889,7 +890,7 @@ section onto projected payload result for surface-level error rendering.
 - @satisfies REQ-046
 - @satisfies REQ-060
 
-### fn `def _project_next_reset(resets_at_str: str, window: WindowPeriod) -> datetime | None` `priv` (L2502-2533)
+### fn `def _project_next_reset(resets_at_str: str, window: WindowPeriod) -> datetime | None` `priv` (L2503-2534)
 - @brief Persist provider-scoped idle-time metadata after refresh completion.
 - @brief Compute the next reset boundary after a stale resets_at timestamp.
 - @details Computes per-provider idle-time state after refresh execution.
@@ -910,7 +911,7 @@ provider payload marks `retry_after_unavailable=true`.
 - @satisfies REQ-041
 - @satisfies REQ-002
 
-### fn `def _apply_reset_projection(result: ProviderResult) -> ProviderResult` `priv` (L2534-2568)
+### fn `def _apply_reset_projection(result: ProviderResult) -> ProviderResult` `priv` (L2535-2569)
 - @brief Return a copy of `result` with `metrics.reset_at` set to the projected next reset boundary when it is currently None but the raw payload contains a parseable past `resets_at` string for the result's window.
 - @details When a ProviderResult is obtained from stale disk cache (last-good path) or from a cross-window raw re-parse, `_parse_response` correctly sets `reset_at=None` for past timestamps. This function recovers the display information by projecting the next future reset boundary from the raw payload's `resets_at` field, ensuring the 'Resets in:' countdown is shown even when the cached timestamp has already elapsed. If `reset_at` is already non-None, or the raw payload has no parseable `resets_at` for the window, or projection fails, the original result is returned unchanged.
 - @param result {ProviderResult} Candidate result whose reset_at may require projection.
@@ -918,49 +919,49 @@ provider payload marks `retry_after_unavailable=true`.
 - @see _project_next_reset
 - @satisfies REQ-002
 
-### fn `def get_providers() -> dict[ProviderName, BaseProvider]` (L2569-2586)
+### fn `def get_providers() -> dict[ProviderName, BaseProvider]` (L2570-2587)
 - @brief Execute get providers.
 - @details Applies get providers logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {dict[ProviderName, BaseProvider]} Function return value.
 
-### fn `def parse_window(window: str) -> WindowPeriod` (L2587-2606)
+### fn `def parse_window(window: str) -> WindowPeriod` (L2588-2607)
 - @brief Execute parse window.
 - @details Applies parse window logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param window {str} Input parameter `window`.
 - @return {WindowPeriod} Function return value.
 - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
 
-### fn `def parse_provider(provider: str) -> ProviderName | None` (L2607-2623)
+### fn `def parse_provider(provider: str) -> ProviderName | None` (L2608-2624)
 - @brief Execute parse provider.
 - @details Applies parse provider logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param provider {str} Input parameter `provider`.
 - @return {ProviderName | None} Function return value.
 - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
 
-### fn `def _provider_result_debug_summary(result: ProviderResult) -> str` `priv` (L2624-2649)
+### fn `def _provider_result_debug_summary(result: ProviderResult) -> str` `priv` (L2625-2650)
 - @brief Serialize provider result payload for debug log rows.
 - @details Builds JSON summary including provider id, window id, error state, error text, and raw payload object using deterministic key ordering. Serialization failures fallback to minimal scalar diagnostics.
 - @param result {ProviderResult} Provider result instance to summarize.
 - @return {str} JSON debug summary string.
 - @satisfies REQ-114
 
-### fn `def _extract_error_json_payload_for_debug_log(result: ProviderResult) -> str | None` `priv` (L2650-2671)
+### fn `def _extract_error_json_payload_for_debug_log(result: ProviderResult) -> str | None` `priv` (L2651-2672)
 - @brief Extract unmodified JSON error payload text for debug logging.
 - @details Returns the original `raw["body"]` string only when provider result is an error and `raw["body"]` is a syntactically valid JSON text payload. Content is returned byte-for-byte without normalization or re-serialization.
 - @param result {ProviderResult} Provider result instance to inspect.
 - @return {str | None} Raw JSON payload text, or None when unavailable/non-JSON.
 - @satisfies REQ-114
 
-### fn `def _append_provider_debug_runtime_log(result: ProviderResult) -> None` `priv` (L2672-2697)
+### fn `def _append_provider_debug_runtime_log(result: ProviderResult) -> None` `priv` (L2673-2698)
 - @brief Append debug runtime-log rows for one provider fetch result.
 - @details Emits canonical provider debug summary row and, for failed API calls with JSON error bodies, appends an additional row including the full unmodified JSON response payload exactly as received from the API.
 - @param result {ProviderResult} Provider result to log.
 - @return {None} Function return value.
 - @satisfies REQ-114
 
-### fn `def _fetch_result(` `priv` (L2698-2701)
+### fn `def _fetch_result(` `priv` (L2699-2702)
 
-### fn `def _refresh_and_persist_cache_payload(` `priv` (L2751-2755)
+### fn `def _refresh_and_persist_cache_payload(` `priv` (L2752-2756)
 - @brief Execute one provider refresh call without legacy TTL cache reuse.
 - @details Executes throttled provider fetch and returns normalized success/error
 results for the requested window.
@@ -976,7 +977,7 @@ used to enforce inter-call spacing for live API requests.
 - @satisfies REQ-114
 - @satisfies REQ-115
 
-### fn `def retrieve_results_via_cache_pipeline(` (L2833-2838)
+### fn `def retrieve_results_via_cache_pipeline(` (L2834-2839)
 - @brief Execute modular API calls, merge results into cache in memory, then persist.
 - @details Executes provider fetches for configured providers only, records
 per-provider/window attempt status in memory, updates payload only for successful
@@ -1004,7 +1005,7 @@ The `cache_document` parameter is the previously loaded cache content passed fro
 - @satisfies REQ-092
 - @satisfies REQ-094
 
-### fn `def _build_cached_dual_window_results(` `priv` (L3027-3030)
+### fn `def _build_cached_dual_window_results(` `priv` (L3028-3031)
 - @brief Execute shared cache-based retrieval pipeline for CLI `show`.
 - @details Implements the canonical `show` process flow:
 (1) Evaluate idle-time per provider to determine refresh need.
@@ -1038,13 +1039,13 @@ After refresh, the in-memory cache document is used directly without a second re
 - @satisfies REQ-124
 - @satisfies REQ-126
 
-### fn `def main(ctx: click.Context) -> None` `@click.pass_context` (L3228-3238)
+### fn `def main(ctx: click.Context) -> None` `@click.pass_context` (L3229-3239)
 - @brief Execute main.
 - @details Applies main logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 - @satisfies REQ-068
 
-### fn `def show(provider: str, window: str, output_json: bool, force_refresh: bool) -> None` (L3271-3470)
+### fn `def show(provider: str, window: str, output_json: bool, force_refresh: bool) -> None` (L3272-3471)
 - @brief Execute `show` with idle-time cache gating and throttled provider refresh.
 - @details Delegates provider retrieval to a shared cache-based pipeline that applies force handling, idle-time gating, conditional cache refresh, and deterministic readback from `cache.json` before rendering. When `--provider` targets `agy`, `copilot`, `openrouter`, `openai`, `geminiai`, `zai`, or `deepseek`, effective window is forced to `30d` regardless of `--window`.
 - @param provider {str} CLI provider selector string.
@@ -1070,14 +1071,14 @@ After refresh, the in-memory cache document is used directly without a second re
 - @satisfies REQ-125
 - @satisfies REQ-126
 
-### fn `def _provider_display_name(provider_name: ProviderName) -> str` `priv` (L3485-3501)
+### fn `def _provider_display_name(provider_name: ProviderName) -> str` `priv` (L3486-3502)
 - @brief Resolve human-facing provider title for terminal panel rendering.
 - @details Maps machine-readable provider keys to display names aligned with CLI and GNOME extension output surfaces; applies uppercase `GEMINIAI` override for provider key `geminiai`.
 - @param provider_name {ProviderName} Provider enum key.
 - @return {str} Human-facing provider display name.
 - @satisfies REQ-062
 
-### fn `def _provider_panel_sort_key(provider_name: ProviderName) -> tuple[int, str]` `priv` (L3502-3517)
+### fn `def _provider_panel_sort_key(provider_name: ProviderName) -> tuple[int, str]` `priv` (L3503-3518)
 - @brief Build deterministic provider sort key for CLI `show` panel ordering.
 - @details Applies canonical provider order `agy/openrouter/copilot/codex/openai/geminiai/zai/deepseek`; unknown providers are appended after known providers using lexical fallback.
 - @param provider_name {ProviderName} Provider enum key.
@@ -1085,9 +1086,9 @@ After refresh, the in-memory cache document is used directly without a second re
 - @satisfies REQ-067
 - @satisfies TST-030
 
-### fn `def _ordered_rendered_panels(` `priv` (L3518-3519)
+### fn `def _ordered_rendered_panels(` `priv` (L3519-3520)
 
-### fn `def _provider_panel_color_code(provider_name: ProviderName) -> str` `priv` (L3535-3544)
+### fn `def _provider_panel_color_code(provider_name: ProviderName) -> str` `priv` (L3536-3545)
 - @brief Order rendered CLI provider panels by canonical provider sequence.
 - @brief Resolve ANSI color code for one provider output surface.
 - @details Sorts the already-filtered CLI render queue with `_provider_panel_sort_key(...)`
@@ -1102,7 +1103,7 @@ complexity O(P log P). Space complexity O(P).
 - @satisfies REQ-133
 - @satisfies REQ-067
 
-### fn `def _provider_supports_api_counters(provider_name: ProviderName) -> bool` `priv` (L3545-3560)
+### fn `def _provider_supports_api_counters(provider_name: ProviderName) -> bool` `priv` (L3546-3561)
 - @brief Determine whether provider panels always render API counter lines.
 - @details Returns true for providers that expose requests/token counters in CLI and GNOME output surfaces, enforcing null-to-zero normalization. OpenRouter is excluded: its key API exposes no per-key request/token counters, so its `OK` blocks render the `Total cost:` row instead of `Requests`/`Tokens` rows (REQ-155).
 - @param provider_name {ProviderName} Provider enum key.
@@ -1110,7 +1111,7 @@ complexity O(P log P). Space complexity O(P).
 - @satisfies REQ-036
 - @satisfies REQ-155
 
-### fn `def _should_render_cli_progress_bar(provider_name: ProviderName) -> bool` `priv` (L3561-3585)
+### fn `def _should_render_cli_progress_bar(provider_name: ProviderName) -> bool` `priv` (L3562-3586)
 - @brief Determine whether one CLI usage row must include a progress bar.
 - @details Returns true only for providers whose CLI `show` rows use the fixed-width bracketed progress-bar surface: `agy`, `openrouter`, `copilot`, `codex`, and `zai`. Returns false for `openai`, `geminiai`, and `deepseek`, which render text-only usage or balance rows. Time complexity O(1). Space complexity O(1).
 - @param provider_name {ProviderName} Provider enum key.
@@ -1122,9 +1123,9 @@ complexity O(P log P). Space complexity O(P).
 - @satisfies REQ-140
 - @satisfies REQ-168
 
-### fn `def _build_cli_usage_line(` `priv` (L3586-3587)
+### fn `def _build_cli_usage_line(` `priv` (L3587-3588)
 
-### fn `def _strip_ansi_sequences(value: str) -> str` `priv` (L3611-3622)
+### fn `def _strip_ansi_sequences(value: str) -> str` `priv` (L3612-3623)
 - @brief Build one CLI usage row with provider-specific progress-bar policy.
 - @brief Remove ANSI SGR color escape sequences from terminal text.
 - @details Uses `_should_render_cli_progress_bar(...)` to emit
@@ -1146,14 +1147,14 @@ progress bar is rendered and O(1) otherwise.
 - @satisfies REQ-132
 - @satisfies REQ-067
 
-### fn `def _visible_text_length(value: str) -> int` `priv` (L3623-3634)
+### fn `def _visible_text_length(value: str) -> int` `priv` (L3624-3635)
 - @brief Compute visible text length for terminal panel alignment.
 - @details Calculates string length after ANSI SGR stripping to keep bordered-panel width deterministic for colored progress bar rows.
 - @param value {str} Input string potentially containing ANSI escapes.
 - @return {int} Visible glyph count used by panel width and padding logic.
 - @satisfies REQ-067
 
-### fn `def _ansi_ljust(value: str, width: int) -> str` `priv` (L3635-3647)
+### fn `def _ansi_ljust(value: str, width: int) -> str` `priv` (L3636-3648)
 - @brief Left-pad ANSI-colored text to one visible width.
 - @details Appends trailing spaces using visible-length semantics so rows that include ANSI escapes align with border columns exactly.
 - @param value {str} Source text rendered inside one panel cell.
@@ -1161,7 +1162,7 @@ progress bar is rendered and O(1) otherwise.
 - @return {str} Padded terminal text preserving existing ANSI sequences.
 - @satisfies REQ-067
 
-### fn `def _ansi_rjust(value: str, width: int) -> str` `priv` (L3648-3660)
+### fn `def _ansi_rjust(value: str, width: int) -> str` `priv` (L3649-3661)
 - @brief Right-pad ANSI-colored text to one visible width.
 - @details Prefixes leading spaces using visible-length semantics so rows that include ANSI escapes align right to panel content width deterministically.
 - @param value {str} Source text rendered inside one panel cell.
@@ -1169,7 +1170,7 @@ progress bar is rendered and O(1) otherwise.
 - @return {str} Right-aligned terminal text preserving ANSI sequences.
 - @satisfies REQ-067
 
-### fn `def _is_right_aligned_panel_line(value: str) -> bool` `priv` (L3661-3673)
+### fn `def _is_right_aligned_panel_line(value: str) -> bool` `priv` (L3662-3674)
 - @brief Determine whether one panel body line must render right-aligned.
 - @details Marks freshness rows (`Updated: ..., Next: ...`) for right-aligned rendering while all other body rows remain left-aligned.
 - @param value {str} Panel body line candidate.
@@ -1177,7 +1178,7 @@ progress bar is rendered and O(1) otherwise.
 - @satisfies REQ-067
 - @satisfies REQ-084
 
-### fn `def _format_bright_white_bold(value: str) -> str` `priv` (L3674-3686)
+### fn `def _format_bright_white_bold(value: str) -> str` `priv` (L3675-3687)
 - @brief Wrap one metric value with bright-white bold ANSI style.
 - @details Applies ANSI SGR sequences for bold (`1`) and bright-white foreground (`97`) and appends reset (`0`) for deterministic inline metric emphasis.
 - @param value {str} Visible metric value string.
@@ -1185,7 +1186,7 @@ progress bar is rendered and O(1) otherwise.
 - @satisfies REQ-035
 - @satisfies REQ-051
 
-### fn `def _wrap_panel_lines(body_lines: list[str], wrap_width: int) -> list[str]` `priv` (L3687-3711)
+### fn `def _wrap_panel_lines(body_lines: list[str], wrap_width: int) -> list[str]` `priv` (L3688-3712)
 - @brief Wrap panel body lines to one deterministic visible width.
 - @details Applies ANSI-aware wrapping: lines containing ANSI SGR sequences are measured by visible glyph length and wrapped on stripped text only when needed.
 - @param body_lines {list[str]} Raw panel body lines.
@@ -1193,7 +1194,7 @@ progress bar is rendered and O(1) otherwise.
 - @return {list[str]} Wrapped panel lines ready for width calculation/rendering.
 - @satisfies REQ-067
 
-### fn `def _panel_content_width(title: str, body_lines: list[str]) -> int` `priv` (L3712-3731)
+### fn `def _panel_content_width(title: str, body_lines: list[str]) -> int` `priv` (L3713-3732)
 - @brief Resolve one panel visible content width from title and body lines.
 - @details Computes width from wrapped visible-line lengths and clamps to configured min/max panel boundaries.
 - @param title {str} Panel title string.
@@ -1201,9 +1202,9 @@ progress bar is rendered and O(1) otherwise.
 - @return {int} Content width used for bordered panel rendering.
 - @satisfies REQ-067
 
-### fn `def _resolve_shared_panel_content_width(` `priv` (L3732-3733)
+### fn `def _resolve_shared_panel_content_width(` `priv` (L3733-3734)
 
-### fn `def _emit_provider_panel(` `priv` (L3751-3755)
+### fn `def _emit_provider_panel(` `priv` (L3752-3756)
 - @brief Resolve shared panel width for one CLI show rendering cycle.
 - @details Selects the largest computed content width across all rendered
 provider panels, then applies that width to every panel in the cycle.
@@ -1211,7 +1212,7 @@ provider panels, then applies that width to every panel in the cycle.
 - @return {int} Shared content width used by all emitted panels.
 - @satisfies REQ-067
 
-### fn `def _format_http_status_retry_line(` `priv` (L3805-3807)
+### fn `def _format_http_status_retry_line(` `priv` (L3806-3808)
 - @brief Render provider-colored ANSI bordered output panel with wrapped content lines.
 - @details Creates fixed-width terminal panels aligned with GNOME extension
 card layout, preserving deterministic borders and line wrapping behavior.
@@ -1228,7 +1229,7 @@ title color use provider-specific ANSI palette.
 - @satisfies REQ-267
 - @satisfies REQ-268
 
-### fn `def _build_fail_panel_lines(` `priv` (L3829-3832)
+### fn `def _build_fail_panel_lines(` `priv` (L3830-3833)
 - @brief Build normalized HTTP status/retry diagnostic line for text output.
 - @details Returns one deterministic line matching requirement wording:
 `HTTP status: <code>, Retry after: <seconds> sec.` when both values exist.
@@ -1237,7 +1238,7 @@ title color use provider-specific ANSI palette.
 - @return {str | None} Diagnostic line or None when both values are missing.
 - @satisfies REQ-037
 
-### fn `def _extract_copilot_extra_premium_cost(result: ProviderResult) -> float | None` `priv` (L3853-3913)
+### fn `def _extract_copilot_extra_premium_cost(result: ProviderResult) -> float | None` `priv` (L3854-3914)
 - @brief Build deterministic CLI body lines for one failed provider panel.
 - @brief Resolve Copilot premium-request overage cost from normalized raw payload.
 - @details Emits the required failed-state block layout: `Status: FAIL`, blank
@@ -1255,21 +1256,21 @@ freshness line (`Updated: ..., Next: ...`) using provider freshness state.
 - @satisfies REQ-012
 - @satisfies REQ-129
 
-### fn `def _build_copilot_extra_premium_cost_line(result: ProviderResult) -> str | None` `priv` (L3914-3929)
+### fn `def _build_copilot_extra_premium_cost_line(result: ProviderResult) -> str | None` `priv` (L3915-3930)
 - @brief Build CLI Copilot cost row from premium-request overage payload fields.
 - @details Formats fallback Copilot cost text as `Cost: <currency><value>` when `metrics.cost` is unavailable and overage fields can still be resolved from raw payload.
 - @param result {ProviderResult} Copilot provider result candidate.
 - @return {str | None} Formatted row `Cost: ...` or None.
 - @satisfies REQ-129
 
-### fn `def _coerce_zai_quota_reset_at(quota: dict[str, object]) -> datetime | None` `priv` (L3930-3965)
+### fn `def _coerce_zai_quota_reset_at(quota: dict[str, object]) -> datetime | None` `priv` (L3931-3966)
 - @brief Resolve a Z.ai quota reset datetime from round-trip-safe fields.
 - @details The shared cache pipeline serializes provider results with `model_dump(mode="json")`, which converts the untyped `raw.zai_quotas[i].reset_at` datetime into an ISO-8601 string, and reloads it via `ProviderResult.model_validate` without reconverting nested raw values. This helper restores a timezone-aware UTC datetime by preferring the round-trip-safe `reset_at_epoch_ms` integer (consumed identically by the GNOME extension card) and falling back to a `datetime` or ISO-8601 string `reset_at`, so `Resets in:` rows render on both the fresh-fetch and cached `show` paths.
 - @param quota {dict[str, object]} Normalized Z.ai quota record.
 - @return {datetime | None} UTC reset datetime or None when unavailable/invalid.
 - @satisfies REQ-137
 
-### fn `def _build_zai_quota_lines(result: ProviderResult) -> list[str]` `priv` (L3966-4012)
+### fn `def _build_zai_quota_lines(result: ProviderResult) -> list[str]` `priv` (L3967-4013)
 - @brief Build Z.ai per-quota usage and reset rows for CLI text panels.
 - @details Projects the normalized `raw.zai_quotas` array into one `Usage: <label> <progress_bar> <percent>%` row followed by one `Resets in: <duration>` row per quota when a reset timestamp is available. Quotas without a parseable percentage normalize to `0.0%`; quotas without a future reset time omit the reset row. Usage rows delegate to `_build_cli_usage_line(ProviderName.ZAI, ...)` so Z.ai renders the standard fixed-width bracketed progress bar like `agy/openrouter/copilot/codex`. Quota labels resolve from the `label` field with the round-trip-safe `quota_key` fallback. Reset datetimes are resolved via `_coerce_zai_quota_reset_at` from the round-trip-safe `reset_at_epoch_ms` field (with `datetime`/ISO-string `reset_at` fallback) so cached `show` executions render `Resets in:` rows after the `model_dump(mode="json")` -> `model_validate` cache round-trip.
 - @param result {ProviderResult} Z.ai provider result.
@@ -1277,14 +1278,14 @@ freshness line (`Updated: ..., Next: ...`) using provider freshness state.
 - @satisfies REQ-137
 - @satisfies REQ-140
 
-### fn `def _build_agy_quota_lines(result: ProviderResult) -> list[str]` `priv` (L4013-4046)
+### fn `def _build_agy_quota_lines(result: ProviderResult) -> list[str]` `priv` (L4014-4047)
 - @brief Build Antigravity per-quota usage rows for CLI text panels.
 - @details Projects the normalized `raw.agy_quotas` array into one `Usage: <label> <progress_bar> <percent>%` row per quota. Quotas without a parseable percentage normalize to `0.0%`. Usage rows delegate to `_build_cli_usage_line(ProviderName.AGY, ...)` so Antigravity renders the standard fixed-width bracketed progress bar like the other bar providers. Quota labels resolve from the `label` field with the round-trip-safe `quota_key` fallback and a `Quota` terminal fallback.
 - @param result {ProviderResult} Antigravity provider result.
 - @return {list[str]} Ordered quota usage detail lines.
 - @satisfies REQ-168
 
-### fn `def _build_deepseek_balance_lines(result: ProviderResult) -> list[str]` `priv` (L4047-4123)
+### fn `def _build_deepseek_balance_lines(result: ProviderResult) -> list[str]` `priv` (L4048-4124)
 - @brief Build DeepSeek monetary balance rows for CLI text panels.
 - @details Projects `metrics.remaining` into one `Balance: <currency_symbol><value>` row rendered in bold bright white, then appends `Topped up: <currency_symbol><topped_up_balance>` and `Granted: <currency_symbol><granted_balance>` from the preferred `raw.deepseek_balance_infos[0]` record when those values are finite (REQ-251). The DeepSeek balance API exposes no quota, percentage, request, token, or spend basis, so no `Usage:`, progress-bar, `Requests`, `Tokens`, `Spent`, or `Cost` row is produced (REQ-246, REQ-252). Additional normalized `raw.deepseek_balance_infos` records are appended as `Balance (<currency>): <currency_symbol><value>` rows so multi-currency accounts stay visible without re-parsing API strings.
 - @param result {ProviderResult} DeepSeek provider result.
@@ -1294,9 +1295,9 @@ freshness line (`Updated: ..., Next: ...`) using provider freshness state.
 - @satisfies REQ-251
 - @satisfies REQ-252
 
-### fn `def _build_result_panel(` `priv` (L4124-4128)
+### fn `def _build_result_panel(` `priv` (L4125-4129)
 
-### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4431-4458)
+### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4432-4459)
 - @brief Build one provider panel title/body payload for CLI text rendering.
 - @brief Build human-readable GeminiAI billing service summary.
 - @details Formats deterministic panel lines for one provider/window result and
@@ -1351,9 +1352,9 @@ carrying `last_success_timestamp` and `idle_until_timestamp` freshness values.
 - @satisfies REQ-246
 - @satisfies REQ-106
 
-### fn `def _build_dual_window_section(` `priv` (L4459-4461)
+### fn `def _build_dual_window_section(` `priv` (L4460-4462)
 
-### fn `def _build_dual_window_panel(` `priv` (L4477-4481)
+### fn `def _build_dual_window_panel(` `priv` (L4478-4482)
 - @brief Build one labeled dual-window CLI section.
 - @details Prepends the raw window label (`5h` or `7d`) to the ordered detail
 lines for one dual-window provider section. The helper intentionally preserves
@@ -1364,7 +1365,7 @@ rows remain visible in both windows.
 - @return {list[str]} Section heading followed by the provided detail lines.
 - @satisfies REQ-002
 
-### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4587-4611)
+### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4588-4612)
 - @brief Build one grouped CLI panel for dual-window providers.
 - @brief Render CLI text output for one provider result.
 - @details Produces one provider panel from `5h` and `7d` results while
@@ -1400,13 +1401,13 @@ line.
 - @satisfies REQ-131
 - @satisfies REQ-132
 
-### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4612-4627)
+### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4613-4628)
 - @brief Execute format reset duration.
 - @details Applies format reset duration logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param seconds {float} Input parameter `seconds`.
 - @return {str} Function return value.
 
-### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4628-4660)
+### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4629-4661)
 - @brief Compute fixed-width CLI progress-bar segment widths.
 - @details Normalizes `percent` to a non-negative finite value. Percentages up to `100` allocate provider-color fill plus empty cells. Percentages above `100` allocate one 100%-boundary marker cell and one over-limit segment scaled across the extra `0..100` range, clamped for larger values, and forced visible for any positive over-limit usage. Time complexity O(1). Space complexity O(1).
 - @param percent {float} Raw usage percentage.
@@ -1414,7 +1415,7 @@ line.
 - @return {tuple[int, int, int]} Tuple `(base_width, over_limit_width, marker_width)`.
 - @satisfies REQ-122
 
-### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4661-4685)
+### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4662-4686)
 - @brief Render one fixed-width CLI usage bar.
 - @details Uses provider-color fill for in-limit usage. Percentages above `100` preserve fixed bar width by rendering a bright-white `|` marker at the 100% boundary and a neutral shaded over-limit segment (`▓`) inside the same bar. Time complexity O(width). Space complexity O(width).
 - @param percent {float} Raw usage percentage.
@@ -1424,24 +1425,24 @@ line.
 - @satisfies REQ-122
 - @satisfies REQ-128
 
-### fn `def doctor() -> None` (L4690-4745)
+### fn `def doctor() -> None` (L4691-4746)
 - @brief Execute doctor.
 - @details Applies doctor logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def env() -> None` (L4750-4758)
+### fn `def env() -> None` (L4751-4759)
 - @brief Execute env.
 - @details Applies env logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4759-4771)
+### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4760-4772)
 - @brief Expand home-directory references in one user-provided file path.
 - @details Resolves a leading `~` or `~user` segment through `os.path.expanduser` and `$HOME`-style variable references through `os.path.expandvars`, returning the resolved path text unchanged when no reference applies.
 - @param raw_path {str} Raw path text entered at the setup prompt.
 - @return {str} Path text with home-directory references resolved.
 - @satisfies REQ-265
 
-### fn `def setup() -> None` (L4776-4975)
+### fn `def setup() -> None` (L4777-4976)
 - @brief Execute setup.
 - @details Prompts dedicated provider-activation section first, then prompts `idle_delay_seconds`, `api_call_delay_milliseconds`, `api_call_timeout_milliseconds`, `default_retry_after_seconds`, `gnome_refresh_interval_seconds`, and `billing_data` in order, then prompts dedicated Copilot overage pricing field `copilot_extra_premium_request_cost` (USD/request), then prompts provider currency symbols including `geminiai` (choices: `$`, `£`, `€`, default `$`), then persists all values to `~/.config/aibar/config.json`. Final setup section configures logging flags (`log_enabled`, `debug_enabled`). GeminiAI credential source supports `skip`, `file`, and `paste`; the source accepts a Google service-account key JSON (field `type=service_account`, validated on `project_id`, `private_key`, and `client_email`) and persists the document verbatim to `~/.config/aibar/geminiai_service_account.json`. Also prompts for provider API keys and writes them to `~/.config/aibar/env`.
 - @return {None} Function return value.
@@ -1455,7 +1456,7 @@ line.
 - @satisfies REQ-059
 - @satisfies REQ-257
 
-### fn `def login(provider: str | None) -> None` (L5175-5203)
+### fn `def login(provider: str | None) -> None` (L5176-5204)
 - @brief Execute provider login dispatch.
 - @details With `--provider`, executes the single provider login flow and prints diagnostics with non-zero exit for unsupported provider values. Without `--provider`, delegates to `_login_error_state_providers(...)` so only login-capable providers whose cached last-attempt status is `FAIL` are re-authenticated (the former default `copilot` fallback is removed).
 - @param provider {str | None} Optional provider selector (`copilot`, `geminiai`); `None` selects cached error-state providers.
@@ -1466,18 +1467,18 @@ line.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _login_copilot() -> None` `priv` (L5204-5231)
+### fn `def _login_copilot() -> None` `priv` (L5205-5232)
 - @brief Execute login copilot.
 - @details Applies login copilot logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _login_geminiai() -> None` `priv` (L5232-5256)
+### fn `def _login_geminiai() -> None` `priv` (L5233-5257)
 - @brief Print the GeminiAI service-account authentication guidance.
 - @details GeminiAI authenticates exclusively through the service-account key JSON persisted by `aibar setup`; no interactive OAuth authorization flow exists, so the command prints an informational message and returns with exit status 0.
 - @return {None} Function return value.
 - @satisfies REQ-261
 
-### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5263-5292)
+### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5264-5293)
 - @brief Select login-capable providers whose cached last-attempt status is FAIL.
 - @details Reads `~/.cache/aibar/cache.json` through the locked `load_cli_cache` reader, extracts the canonical `status` section via `_cache_status_section(...)`, and returns one registry-ordered entry per login-capable provider carrying at least one cached window status with `result == "FAIL"`. Providers whose cached window statuses are all `OK` or absent are skipped (REQ-173). Missing, corrupt, or empty cache documents yield an empty selection.
 - @return {list[ProviderName]} Registry-ordered login-capable providers in error state.
@@ -1485,7 +1486,7 @@ line.
 - @satisfies REQ-172
 - @satisfies REQ-173
 
-### fn `def _login_error_state_providers() -> None` `priv` (L5293-5338)
+### fn `def _login_error_state_providers() -> None` `priv` (L5294-5339)
 - @brief Re-authenticate login-capable providers currently in cached error state.
 - @details Selects cached `result=FAIL` login-capable providers via `_select_login_error_providers(...)`. An empty selection prints one informational message and returns with exit status 0 (REQ-174). Each selected provider executes its login flow sequentially in registry order (REQ-172); `SystemExit` raised by a failed flow and any flow exception are captured per provider so remaining providers still execute. When at least one flow fails, one `ClickException` forces a non-zero exit after all flows complete (REQ-175).
 - @return {None} Function return value.
@@ -1494,7 +1495,7 @@ line.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5339-5360)
+### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5340-5361)
 - @brief Resolve the GNOME Shell extension installation target directory.
 - @details Returns `Path(AIBAR_EXT_TARGET_DIR)` when that environment override is set to a non-blank value, otherwise returns the module-level canonical target `~/.local/share/gnome-shell/extensions/aibar@aibar.panel` read at call time so per-test monkeypatching of `_EXT_TARGET_DIR` stays effective. The override lets isolated executions (unit-test suites, CI jobs) guarantee that no install/update/remove operation can mutate the developer's real extension directory (REQ-026, REQ-081).
 - @return {Path} Absolute extension target directory candidate.
@@ -1503,7 +1504,7 @@ line.
 - @satisfies REQ-026
 - @satisfies REQ-081
 
-### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5361-5401)
+### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5362-5402)
 - @brief Validate one GNOME Shell extension `metadata.json` document.
 - @details Decodes `metadata_path` as UTF-8 JSON and enforces the GNOME Shell load contract: the root node MUST be a JSON object, `uuid` MUST be a non-empty string, and `shell-version` MUST be a non-empty array of non-empty strings. Every failure mode (missing file, unreadable file, invalid JSON, contract violation) returns one deterministic diagnostic instead of raising, so `gnome_install` can abort before `os.makedirs`, `shutil.copy2`, `gnome-extensions disable`, or `gnome-extensions enable` execute. This prevents a source tree with placeholder metadata (`{}`) from overwriting a valid installed extension and making it unloadable (REQ-027, REQ-029).
 - @param metadata_path {Path} Candidate extension metadata file path.
@@ -1513,13 +1514,13 @@ line.
 - @satisfies REQ-027
 - @satisfies REQ-030
 
-### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5402-5414)
+### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5403-5415)
 - @brief Resolve GNOME extension source directory from within the `aibar` package.
 - @details Uses `Path(__file__).resolve().parent` to locate the `aibar` package directory, then appends `gnome-extension/<UUID>/`. Works in development (editable install), wheel-installed, and `uv tool install` layouts because the extension directory resides inside the `aibar` Python package subtree.
 - @return {Path} Absolute path to the extension source directory.
 - @satisfies REQ-025, REQ-083
 
-### fn `def gnome_install() -> None` (L5425-5561)
+### fn `def gnome_install() -> None` (L5426-5564)
 - @brief Install or update the AIBar GNOME Shell extension to the user's local extensions directory.
 - @details Resolves extension source from the installed package path, validates source directory contains `metadata.json` and is non-empty, validates the metadata document against the GNOME Shell load contract (`uuid`, `shell-version`) before any target mutation, then executes one of two flows: install flow (`target` absent) creates target and copies files before enabling extension; update flow (`target` present) disables extension, copies files, then enables extension. The target directory resolves through `_resolve_extension_target_dir`, so an `AIBAR_EXT_TARGET_DIR` override keeps isolated executions away from the real user extension directory. Update flow masks non-zero disable outcomes caused by missing extension and continues. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1527,7 +1528,7 @@ line.
 - @see _validate_extension_metadata
 - @satisfies PRJ-008, REQ-025, REQ-026, REQ-027, REQ-028, REQ-029, REQ-030, REQ-032, REQ-099
 
-### fn `def gnome_uninstall() -> None` (L5571-5642)
+### fn `def gnome_uninstall() -> None` (L5574-5646)
 - @brief Remove the AIBar GNOME Shell extension from the user's local extensions directory.
 - @details Disables the extension via `gnome-extensions disable`, then removes the entire extension directory resolved by `_resolve_extension_target_dir` (canonical `~/.local/share/gnome-shell/extensions/aibar@aibar.panel/`, overridable through `AIBAR_EXT_TARGET_DIR`). Exits with code 1 if the extension directory does not exist. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1537,168 +1538,168 @@ line.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`RetrievalPipelineOutput`|class|pub|251-280|class RetrievalPipelineOutput|
-|`StartupReleaseCheckResponse`|class|pub|282-306|class StartupReleaseCheckResponse|
-|`_startup_idle_state_path`|fn|priv|315-324|def _startup_idle_state_path() -> Path|
-|`_startup_human_timestamp`|fn|priv|325-337|def _startup_human_timestamp(epoch_seconds: int) -> str|
-|`_startup_parse_int`|fn|priv|338-355|def _startup_parse_int(value: object, default: int = 0) -...|
-|`_load_startup_idle_state`|fn|priv|356-375|def _load_startup_idle_state() -> dict[str, object] | None|
-|`_startup_idle_epochs`|fn|priv|376-397|def _startup_idle_epochs(state: dict[str, object] | None)...|
-|`_save_startup_idle_state`|fn|priv|398-428|def _save_startup_idle_state(last_success_epoch: int, idl...|
-|`_cleanup_startup_idle_state_artifacts`|fn|priv|429-454|def _cleanup_startup_idle_state_artifacts() -> int|
-|`_emit_startup_preflight_message`|fn|priv|455-456|def _emit_startup_preflight_message(|
-|`_parse_retry_after_header`|fn|priv|472-496|def _parse_retry_after_header(retry_after_raw: str | None...|
-|`_normalize_release_version`|fn|priv|497-513|def _normalize_release_version(raw_version: object) -> st...|
-|`_normalize_github_release_tag`|fn|priv|514-531|def _normalize_github_release_tag(raw_tag: object) -> str...|
-|`_fetch_startup_latest_release`|fn|priv|532-595|def _fetch_startup_latest_release() -> StartupReleaseChec...|
-|`_fetch_github_latest_release`|fn|priv|596-666|def _fetch_github_latest_release() -> StartupReleaseCheck...|
-|`_parse_version_triplet`|fn|priv|667-685|def _parse_version_triplet(version_text: str) -> tuple[in...|
-|`_is_newer_release`|fn|priv|686-702|def _is_newer_release(installed_version: str, latest_vers...|
-|`_run_startup_update_preflight`|fn|priv|703-789|def _run_startup_update_preflight() -> None|
-|`_startup_force_ignore_idle_from_args`|fn|priv|790-810|def _startup_force_ignore_idle_from_args(args: Sequence[s...|
-|`_github_upgrade_requested_from_args`|fn|priv|811-829|def _github_upgrade_requested_from_args(args: Sequence[st...|
-|`_upgrade_force_requested_from_args`|fn|priv|830-848|def _upgrade_force_requested_from_args(args: Sequence[str...|
-|`_insert_upgrade_force_options`|fn|priv|849-872|def _insert_upgrade_force_options(command: list[str]) -> ...|
-|`_resolve_github_upgrade_lifecycle_command`|fn|priv|873-910|def _resolve_github_upgrade_lifecycle_command() -> list[s...|
-|`_resolve_upgrade_lifecycle_command`|fn|priv|911-946|def _resolve_upgrade_lifecycle_command() -> list[str] | None|
-|`_execute_lifecycle_subprocess`|fn|priv|947-969|def _execute_lifecycle_subprocess(command: list[str]) -> int|
-|`_resolve_installed_aibar_executable`|fn|priv|970-991|def _resolve_installed_aibar_executable() -> str | None|
-|`_run_post_upgrade_gnome_install`|fn|priv|992-1020|def _run_post_upgrade_gnome_install() -> int|
-|`_is_linux_runtime`|fn|priv|1021-1033|def _is_linux_runtime() -> bool|
-|`_emit_non_linux_lifecycle_guidance`|fn|priv|1034-1060|def _emit_non_linux_lifecycle_guidance(option_name: str, ...|
-|`_handle_upgrade_option`|fn|priv|1061-1062|def _handle_upgrade_option(|
-|`_handle_uninstall_option`|fn|priv|1112-1113|def _handle_uninstall_option(|
-|`_format_release_report_value`|fn|priv|1146-1148|def _format_release_report_value(|
-|`_format_version_report_line`|fn|priv|1178-1193|def _format_version_report_line(label: str, value: str) -...|
-|`_emit_version_option_release_report`|fn|priv|1194-1242|def _emit_version_option_release_report() -> None|
-|`_handle_version_option`|fn|priv|1243-1244|def _handle_version_option(|
-|`_update_runtime_logging_flags`|fn|priv|1265-1268|def _update_runtime_logging_flags(|
-|`_handle_enable_log_option`|fn|priv|1298-1299|def _handle_enable_log_option(|
-|`_handle_disable_log_option`|fn|priv|1319-1320|def _handle_disable_log_option(|
-|`_handle_enable_debug_option`|fn|priv|1340-1341|def _handle_enable_debug_option(|
-|`_handle_disable_debug_option`|fn|priv|1361-1362|def _handle_disable_debug_option(|
-|`_handle_configuration_print_option`|fn|priv|1382-1383|def _handle_configuration_print_option(|
-|`_handle_configuration_info_option`|fn|priv|1403-1404|def _handle_configuration_info_option(|
-|`_handle_configuration_print_raw_option`|fn|priv|1424-1425|def _handle_configuration_print_raw_option(|
-|`_handle_configuration_get_option`|fn|priv|1444-1445|def _handle_configuration_get_option(|
-|`_handle_configuration_set_option`|fn|priv|1462-1465|def _handle_configuration_set_option(|
-|`_handle_configuration_unset_option`|fn|priv|1484-1485|def _handle_configuration_unset_option(|
-|`StartupPreflightGroup`|class|pub|1503-1598|class StartupPreflightGroup(click.Group)|
-|`StartupPreflightGroup.format_epilog`|fn|pub|1513-1516|def format_epilog(|
-|`StartupPreflightGroup.main`|fn|pub|1533-1540|def main(|
-|`_normalize_utc`|fn|priv|1599-1611|def _normalize_utc(value: datetime) -> datetime|
-|`_format_local_datetime`|fn|priv|1612-1624|def _format_local_datetime(value: datetime) -> str|
-|`_epoch_to_utc_datetime`|fn|priv|1625-1633|def _epoch_to_utc_datetime(epoch_seconds: int) -> datetime|
-|`_build_freshness_line`|fn|priv|1634-1636|def _build_freshness_line(|
-|`_next_utc_month_boundary`|fn|priv|1661-1690|def _next_utc_month_boundary(reference_time: datetime | N...|
-|`_apply_api_call_delay`|fn|priv|1691-1720|def _apply_api_call_delay(throttle_state: dict[str, float...|
-|`_coerce_retry_after_seconds`|fn|priv|1721-1752|def _coerce_retry_after_seconds(value: object) -> int | None|
-|`_extract_retry_after_seconds`|fn|priv|1753-1773|def _extract_retry_after_seconds(result: ProviderResult) ...|
-|`_classify_provider_failure_log_category`|fn|priv|1774-1795|def _classify_provider_failure_log_category(result: Provi...|
-|`_append_provider_failure_runtime_log`|fn|priv|1796-1833|def _append_provider_failure_runtime_log(result: Provider...|
-|`_extract_retry_after_for_failure_log`|fn|priv|1834-1865|def _extract_retry_after_for_failure_log(result: Provider...|
-|`_retry_after_probe_payload`|fn|priv|1866-1889|def _retry_after_probe_payload(raw_payload: dict[str, obj...|
-|`_is_http_429_result`|fn|priv|1890-1900|def _is_http_429_result(result: ProviderResult) -> bool|
-|`_serialize_results_payload`|fn|priv|1901-1902|def _serialize_results_payload(|
-|`_empty_cache_document`|fn|priv|1919-1933|def _empty_cache_document() -> dict[str, object]|
-|`_normalize_cache_document`|fn|priv|1934-1935|def _normalize_cache_document(|
-|`_cache_payload_section`|fn|priv|1958-1970|def _cache_payload_section(cache_document: dict[str, obje...|
-|`_cache_status_section`|fn|priv|1971-1983|def _cache_status_section(cache_document: dict[str, objec...|
-|`_serialize_attempt_status`|fn|priv|1984-2004|def _serialize_attempt_status(result: ProviderResult) -> ...|
-|`_record_attempt_status`|fn|priv|2005-2007|def _record_attempt_status(|
-|`_get_window_attempt_status`|fn|priv|2027-2030|def _get_window_attempt_status(|
-|`_overlay_cached_failure_status`|fn|priv|2050-2054|def _overlay_cached_failure_status(|
-|`_filter_cached_payload`|fn|priv|2105-2108|def _filter_cached_payload(|
-|`_filter_idle_time_by_provider`|fn|priv|2164-2167|def _filter_idle_time_by_provider(|
-|`_enabled_provider_keys`|fn|priv|2200-2219|def _enabled_provider_keys(runtime_config: RuntimeConfig)...|
-|`_serialize_enabled_providers`|fn|priv|2220-2221|def _serialize_enabled_providers(|
-|`_serialize_idle_time_state`|fn|priv|2237-2238|def _serialize_idle_time_state(|
-|`_serialize_freshness_state`|fn|priv|2253-2254|def _serialize_freshness_state(|
-|`_fixed_effective_window`|fn|priv|2278-2292|def _fixed_effective_window(provider_name: ProviderName) ...|
-|`_serialize_extension_window_labels`|fn|priv|2293-2294|def _serialize_extension_window_labels(|
-|`_project_cached_window`|fn|priv|2317-2320|def _project_cached_window(|
-|`_load_cached_results`|fn|priv|2373-2377|def _load_cached_results(|
-|`_update_idle_time_after_refresh`|fn|priv|2421-2423|def _update_idle_time_after_refresh(|
-|`_project_next_reset`|fn|priv|2502-2533|def _project_next_reset(resets_at_str: str, window: Windo...|
-|`_apply_reset_projection`|fn|priv|2534-2568|def _apply_reset_projection(result: ProviderResult) -> Pr...|
-|`get_providers`|fn|pub|2569-2586|def get_providers() -> dict[ProviderName, BaseProvider]|
-|`parse_window`|fn|pub|2587-2606|def parse_window(window: str) -> WindowPeriod|
-|`parse_provider`|fn|pub|2607-2623|def parse_provider(provider: str) -> ProviderName | None|
-|`_provider_result_debug_summary`|fn|priv|2624-2649|def _provider_result_debug_summary(result: ProviderResult...|
-|`_extract_error_json_payload_for_debug_log`|fn|priv|2650-2671|def _extract_error_json_payload_for_debug_log(result: Pro...|
-|`_append_provider_debug_runtime_log`|fn|priv|2672-2697|def _append_provider_debug_runtime_log(result: ProviderRe...|
-|`_fetch_result`|fn|priv|2698-2701|def _fetch_result(|
-|`_refresh_and_persist_cache_payload`|fn|priv|2751-2755|def _refresh_and_persist_cache_payload(|
-|`retrieve_results_via_cache_pipeline`|fn|pub|2833-2838|def retrieve_results_via_cache_pipeline(|
-|`_build_cached_dual_window_results`|fn|priv|3027-3030|def _build_cached_dual_window_results(|
-|`main`|fn|pub|3228-3238|def main(ctx: click.Context) -> None|
-|`show`|fn|pub|3271-3470|def show(provider: str, window: str, output_json: bool, f...|
-|`_provider_display_name`|fn|priv|3485-3501|def _provider_display_name(provider_name: ProviderName) -...|
-|`_provider_panel_sort_key`|fn|priv|3502-3517|def _provider_panel_sort_key(provider_name: ProviderName)...|
-|`_ordered_rendered_panels`|fn|priv|3518-3519|def _ordered_rendered_panels(|
-|`_provider_panel_color_code`|fn|priv|3535-3544|def _provider_panel_color_code(provider_name: ProviderNam...|
-|`_provider_supports_api_counters`|fn|priv|3545-3560|def _provider_supports_api_counters(provider_name: Provid...|
-|`_should_render_cli_progress_bar`|fn|priv|3561-3585|def _should_render_cli_progress_bar(provider_name: Provid...|
-|`_build_cli_usage_line`|fn|priv|3586-3587|def _build_cli_usage_line(|
-|`_strip_ansi_sequences`|fn|priv|3611-3622|def _strip_ansi_sequences(value: str) -> str|
-|`_visible_text_length`|fn|priv|3623-3634|def _visible_text_length(value: str) -> int|
-|`_ansi_ljust`|fn|priv|3635-3647|def _ansi_ljust(value: str, width: int) -> str|
-|`_ansi_rjust`|fn|priv|3648-3660|def _ansi_rjust(value: str, width: int) -> str|
-|`_is_right_aligned_panel_line`|fn|priv|3661-3673|def _is_right_aligned_panel_line(value: str) -> bool|
-|`_format_bright_white_bold`|fn|priv|3674-3686|def _format_bright_white_bold(value: str) -> str|
-|`_wrap_panel_lines`|fn|priv|3687-3711|def _wrap_panel_lines(body_lines: list[str], wrap_width: ...|
-|`_panel_content_width`|fn|priv|3712-3731|def _panel_content_width(title: str, body_lines: list[str...|
-|`_resolve_shared_panel_content_width`|fn|priv|3732-3733|def _resolve_shared_panel_content_width(|
-|`_emit_provider_panel`|fn|priv|3751-3755|def _emit_provider_panel(|
-|`_format_http_status_retry_line`|fn|priv|3805-3807|def _format_http_status_retry_line(|
-|`_build_fail_panel_lines`|fn|priv|3829-3832|def _build_fail_panel_lines(|
-|`_extract_copilot_extra_premium_cost`|fn|priv|3853-3913|def _extract_copilot_extra_premium_cost(result: ProviderR...|
-|`_build_copilot_extra_premium_cost_line`|fn|priv|3914-3929|def _build_copilot_extra_premium_cost_line(result: Provid...|
-|`_coerce_zai_quota_reset_at`|fn|priv|3930-3965|def _coerce_zai_quota_reset_at(quota: dict[str, object]) ...|
-|`_build_zai_quota_lines`|fn|priv|3966-4012|def _build_zai_quota_lines(result: ProviderResult) -> lis...|
-|`_build_agy_quota_lines`|fn|priv|4013-4046|def _build_agy_quota_lines(result: ProviderResult) -> lis...|
-|`_build_deepseek_balance_lines`|fn|priv|4047-4123|def _build_deepseek_balance_lines(result: ProviderResult)...|
-|`_build_result_panel`|fn|priv|4124-4128|def _build_result_panel(|
-|`_format_billing_service_descriptions`|fn|priv|4431-4458|def _format_billing_service_descriptions(services: list[o...|
-|`_build_dual_window_section`|fn|priv|4459-4461|def _build_dual_window_section(|
-|`_build_dual_window_panel`|fn|priv|4477-4481|def _build_dual_window_panel(|
-|`_print_result`|fn|priv|4587-4611|def _print_result(name: ProviderName, result, label: str ...|
-|`_format_reset_duration`|fn|priv|4612-4627|def _format_reset_duration(seconds: float) -> str|
-|`_progress_bar_layout`|fn|priv|4628-4660|def _progress_bar_layout(percent: float, width: int) -> t...|
-|`_progress_bar`|fn|priv|4661-4685|def _progress_bar(percent: float, provider_name: Provider...|
-|`doctor`|fn|pub|4690-4745|def doctor() -> None|
-|`env`|fn|pub|4750-4758|def env() -> None|
-|`_expand_user_home_path`|fn|priv|4759-4771|def _expand_user_home_path(raw_path: str) -> str|
-|`setup`|fn|pub|4776-4975|def setup() -> None|
-|`login`|fn|pub|5175-5203|def login(provider: str | None) -> None|
-|`_login_copilot`|fn|priv|5204-5231|def _login_copilot() -> None|
-|`_login_geminiai`|fn|priv|5232-5256|def _login_geminiai() -> None|
-|`_select_login_error_providers`|fn|priv|5263-5292|def _select_login_error_providers() -> list[ProviderName]|
-|`_login_error_state_providers`|fn|priv|5293-5338|def _login_error_state_providers() -> None|
-|`_resolve_extension_target_dir`|fn|priv|5339-5360|def _resolve_extension_target_dir() -> Path|
-|`_validate_extension_metadata`|fn|priv|5361-5401|def _validate_extension_metadata(metadata_path: Path) -> ...|
-|`_resolve_extension_source_dir`|fn|priv|5402-5414|def _resolve_extension_source_dir() -> Path|
-|`gnome_install`|fn|pub|5425-5561|def gnome_install() -> None|
-|`gnome_uninstall`|fn|pub|5571-5642|def gnome_uninstall() -> None|
+|`RetrievalPipelineOutput`|class|pub|252-281|class RetrievalPipelineOutput|
+|`StartupReleaseCheckResponse`|class|pub|283-307|class StartupReleaseCheckResponse|
+|`_startup_idle_state_path`|fn|priv|316-325|def _startup_idle_state_path() -> Path|
+|`_startup_human_timestamp`|fn|priv|326-338|def _startup_human_timestamp(epoch_seconds: int) -> str|
+|`_startup_parse_int`|fn|priv|339-356|def _startup_parse_int(value: object, default: int = 0) -...|
+|`_load_startup_idle_state`|fn|priv|357-376|def _load_startup_idle_state() -> dict[str, object] | None|
+|`_startup_idle_epochs`|fn|priv|377-398|def _startup_idle_epochs(state: dict[str, object] | None)...|
+|`_save_startup_idle_state`|fn|priv|399-429|def _save_startup_idle_state(last_success_epoch: int, idl...|
+|`_cleanup_startup_idle_state_artifacts`|fn|priv|430-455|def _cleanup_startup_idle_state_artifacts() -> int|
+|`_emit_startup_preflight_message`|fn|priv|456-457|def _emit_startup_preflight_message(|
+|`_parse_retry_after_header`|fn|priv|473-497|def _parse_retry_after_header(retry_after_raw: str | None...|
+|`_normalize_release_version`|fn|priv|498-514|def _normalize_release_version(raw_version: object) -> st...|
+|`_normalize_github_release_tag`|fn|priv|515-532|def _normalize_github_release_tag(raw_tag: object) -> str...|
+|`_fetch_startup_latest_release`|fn|priv|533-596|def _fetch_startup_latest_release() -> StartupReleaseChec...|
+|`_fetch_github_latest_release`|fn|priv|597-667|def _fetch_github_latest_release() -> StartupReleaseCheck...|
+|`_parse_version_triplet`|fn|priv|668-686|def _parse_version_triplet(version_text: str) -> tuple[in...|
+|`_is_newer_release`|fn|priv|687-703|def _is_newer_release(installed_version: str, latest_vers...|
+|`_run_startup_update_preflight`|fn|priv|704-790|def _run_startup_update_preflight() -> None|
+|`_startup_force_ignore_idle_from_args`|fn|priv|791-811|def _startup_force_ignore_idle_from_args(args: Sequence[s...|
+|`_github_upgrade_requested_from_args`|fn|priv|812-830|def _github_upgrade_requested_from_args(args: Sequence[st...|
+|`_upgrade_force_requested_from_args`|fn|priv|831-849|def _upgrade_force_requested_from_args(args: Sequence[str...|
+|`_insert_upgrade_force_options`|fn|priv|850-873|def _insert_upgrade_force_options(command: list[str]) -> ...|
+|`_resolve_github_upgrade_lifecycle_command`|fn|priv|874-911|def _resolve_github_upgrade_lifecycle_command() -> list[s...|
+|`_resolve_upgrade_lifecycle_command`|fn|priv|912-947|def _resolve_upgrade_lifecycle_command() -> list[str] | None|
+|`_execute_lifecycle_subprocess`|fn|priv|948-970|def _execute_lifecycle_subprocess(command: list[str]) -> int|
+|`_resolve_installed_aibar_executable`|fn|priv|971-992|def _resolve_installed_aibar_executable() -> str | None|
+|`_run_post_upgrade_gnome_install`|fn|priv|993-1021|def _run_post_upgrade_gnome_install() -> int|
+|`_is_linux_runtime`|fn|priv|1022-1034|def _is_linux_runtime() -> bool|
+|`_emit_non_linux_lifecycle_guidance`|fn|priv|1035-1061|def _emit_non_linux_lifecycle_guidance(option_name: str, ...|
+|`_handle_upgrade_option`|fn|priv|1062-1063|def _handle_upgrade_option(|
+|`_handle_uninstall_option`|fn|priv|1113-1114|def _handle_uninstall_option(|
+|`_format_release_report_value`|fn|priv|1147-1149|def _format_release_report_value(|
+|`_format_version_report_line`|fn|priv|1179-1194|def _format_version_report_line(label: str, value: str) -...|
+|`_emit_version_option_release_report`|fn|priv|1195-1243|def _emit_version_option_release_report() -> None|
+|`_handle_version_option`|fn|priv|1244-1245|def _handle_version_option(|
+|`_update_runtime_logging_flags`|fn|priv|1266-1269|def _update_runtime_logging_flags(|
+|`_handle_enable_log_option`|fn|priv|1299-1300|def _handle_enable_log_option(|
+|`_handle_disable_log_option`|fn|priv|1320-1321|def _handle_disable_log_option(|
+|`_handle_enable_debug_option`|fn|priv|1341-1342|def _handle_enable_debug_option(|
+|`_handle_disable_debug_option`|fn|priv|1362-1363|def _handle_disable_debug_option(|
+|`_handle_configuration_print_option`|fn|priv|1383-1384|def _handle_configuration_print_option(|
+|`_handle_configuration_info_option`|fn|priv|1404-1405|def _handle_configuration_info_option(|
+|`_handle_configuration_print_raw_option`|fn|priv|1425-1426|def _handle_configuration_print_raw_option(|
+|`_handle_configuration_get_option`|fn|priv|1445-1446|def _handle_configuration_get_option(|
+|`_handle_configuration_set_option`|fn|priv|1463-1466|def _handle_configuration_set_option(|
+|`_handle_configuration_unset_option`|fn|priv|1485-1486|def _handle_configuration_unset_option(|
+|`StartupPreflightGroup`|class|pub|1504-1599|class StartupPreflightGroup(click.Group)|
+|`StartupPreflightGroup.format_epilog`|fn|pub|1514-1517|def format_epilog(|
+|`StartupPreflightGroup.main`|fn|pub|1534-1541|def main(|
+|`_normalize_utc`|fn|priv|1600-1612|def _normalize_utc(value: datetime) -> datetime|
+|`_format_local_datetime`|fn|priv|1613-1625|def _format_local_datetime(value: datetime) -> str|
+|`_epoch_to_utc_datetime`|fn|priv|1626-1634|def _epoch_to_utc_datetime(epoch_seconds: int) -> datetime|
+|`_build_freshness_line`|fn|priv|1635-1637|def _build_freshness_line(|
+|`_next_utc_month_boundary`|fn|priv|1662-1691|def _next_utc_month_boundary(reference_time: datetime | N...|
+|`_apply_api_call_delay`|fn|priv|1692-1721|def _apply_api_call_delay(throttle_state: dict[str, float...|
+|`_coerce_retry_after_seconds`|fn|priv|1722-1753|def _coerce_retry_after_seconds(value: object) -> int | None|
+|`_extract_retry_after_seconds`|fn|priv|1754-1774|def _extract_retry_after_seconds(result: ProviderResult) ...|
+|`_classify_provider_failure_log_category`|fn|priv|1775-1796|def _classify_provider_failure_log_category(result: Provi...|
+|`_append_provider_failure_runtime_log`|fn|priv|1797-1834|def _append_provider_failure_runtime_log(result: Provider...|
+|`_extract_retry_after_for_failure_log`|fn|priv|1835-1866|def _extract_retry_after_for_failure_log(result: Provider...|
+|`_retry_after_probe_payload`|fn|priv|1867-1890|def _retry_after_probe_payload(raw_payload: dict[str, obj...|
+|`_is_http_429_result`|fn|priv|1891-1901|def _is_http_429_result(result: ProviderResult) -> bool|
+|`_serialize_results_payload`|fn|priv|1902-1903|def _serialize_results_payload(|
+|`_empty_cache_document`|fn|priv|1920-1934|def _empty_cache_document() -> dict[str, object]|
+|`_normalize_cache_document`|fn|priv|1935-1936|def _normalize_cache_document(|
+|`_cache_payload_section`|fn|priv|1959-1971|def _cache_payload_section(cache_document: dict[str, obje...|
+|`_cache_status_section`|fn|priv|1972-1984|def _cache_status_section(cache_document: dict[str, objec...|
+|`_serialize_attempt_status`|fn|priv|1985-2005|def _serialize_attempt_status(result: ProviderResult) -> ...|
+|`_record_attempt_status`|fn|priv|2006-2008|def _record_attempt_status(|
+|`_get_window_attempt_status`|fn|priv|2028-2031|def _get_window_attempt_status(|
+|`_overlay_cached_failure_status`|fn|priv|2051-2055|def _overlay_cached_failure_status(|
+|`_filter_cached_payload`|fn|priv|2106-2109|def _filter_cached_payload(|
+|`_filter_idle_time_by_provider`|fn|priv|2165-2168|def _filter_idle_time_by_provider(|
+|`_enabled_provider_keys`|fn|priv|2201-2220|def _enabled_provider_keys(runtime_config: RuntimeConfig)...|
+|`_serialize_enabled_providers`|fn|priv|2221-2222|def _serialize_enabled_providers(|
+|`_serialize_idle_time_state`|fn|priv|2238-2239|def _serialize_idle_time_state(|
+|`_serialize_freshness_state`|fn|priv|2254-2255|def _serialize_freshness_state(|
+|`_fixed_effective_window`|fn|priv|2279-2293|def _fixed_effective_window(provider_name: ProviderName) ...|
+|`_serialize_extension_window_labels`|fn|priv|2294-2295|def _serialize_extension_window_labels(|
+|`_project_cached_window`|fn|priv|2318-2321|def _project_cached_window(|
+|`_load_cached_results`|fn|priv|2374-2378|def _load_cached_results(|
+|`_update_idle_time_after_refresh`|fn|priv|2422-2424|def _update_idle_time_after_refresh(|
+|`_project_next_reset`|fn|priv|2503-2534|def _project_next_reset(resets_at_str: str, window: Windo...|
+|`_apply_reset_projection`|fn|priv|2535-2569|def _apply_reset_projection(result: ProviderResult) -> Pr...|
+|`get_providers`|fn|pub|2570-2587|def get_providers() -> dict[ProviderName, BaseProvider]|
+|`parse_window`|fn|pub|2588-2607|def parse_window(window: str) -> WindowPeriod|
+|`parse_provider`|fn|pub|2608-2624|def parse_provider(provider: str) -> ProviderName | None|
+|`_provider_result_debug_summary`|fn|priv|2625-2650|def _provider_result_debug_summary(result: ProviderResult...|
+|`_extract_error_json_payload_for_debug_log`|fn|priv|2651-2672|def _extract_error_json_payload_for_debug_log(result: Pro...|
+|`_append_provider_debug_runtime_log`|fn|priv|2673-2698|def _append_provider_debug_runtime_log(result: ProviderRe...|
+|`_fetch_result`|fn|priv|2699-2702|def _fetch_result(|
+|`_refresh_and_persist_cache_payload`|fn|priv|2752-2756|def _refresh_and_persist_cache_payload(|
+|`retrieve_results_via_cache_pipeline`|fn|pub|2834-2839|def retrieve_results_via_cache_pipeline(|
+|`_build_cached_dual_window_results`|fn|priv|3028-3031|def _build_cached_dual_window_results(|
+|`main`|fn|pub|3229-3239|def main(ctx: click.Context) -> None|
+|`show`|fn|pub|3272-3471|def show(provider: str, window: str, output_json: bool, f...|
+|`_provider_display_name`|fn|priv|3486-3502|def _provider_display_name(provider_name: ProviderName) -...|
+|`_provider_panel_sort_key`|fn|priv|3503-3518|def _provider_panel_sort_key(provider_name: ProviderName)...|
+|`_ordered_rendered_panels`|fn|priv|3519-3520|def _ordered_rendered_panels(|
+|`_provider_panel_color_code`|fn|priv|3536-3545|def _provider_panel_color_code(provider_name: ProviderNam...|
+|`_provider_supports_api_counters`|fn|priv|3546-3561|def _provider_supports_api_counters(provider_name: Provid...|
+|`_should_render_cli_progress_bar`|fn|priv|3562-3586|def _should_render_cli_progress_bar(provider_name: Provid...|
+|`_build_cli_usage_line`|fn|priv|3587-3588|def _build_cli_usage_line(|
+|`_strip_ansi_sequences`|fn|priv|3612-3623|def _strip_ansi_sequences(value: str) -> str|
+|`_visible_text_length`|fn|priv|3624-3635|def _visible_text_length(value: str) -> int|
+|`_ansi_ljust`|fn|priv|3636-3648|def _ansi_ljust(value: str, width: int) -> str|
+|`_ansi_rjust`|fn|priv|3649-3661|def _ansi_rjust(value: str, width: int) -> str|
+|`_is_right_aligned_panel_line`|fn|priv|3662-3674|def _is_right_aligned_panel_line(value: str) -> bool|
+|`_format_bright_white_bold`|fn|priv|3675-3687|def _format_bright_white_bold(value: str) -> str|
+|`_wrap_panel_lines`|fn|priv|3688-3712|def _wrap_panel_lines(body_lines: list[str], wrap_width: ...|
+|`_panel_content_width`|fn|priv|3713-3732|def _panel_content_width(title: str, body_lines: list[str...|
+|`_resolve_shared_panel_content_width`|fn|priv|3733-3734|def _resolve_shared_panel_content_width(|
+|`_emit_provider_panel`|fn|priv|3752-3756|def _emit_provider_panel(|
+|`_format_http_status_retry_line`|fn|priv|3806-3808|def _format_http_status_retry_line(|
+|`_build_fail_panel_lines`|fn|priv|3830-3833|def _build_fail_panel_lines(|
+|`_extract_copilot_extra_premium_cost`|fn|priv|3854-3914|def _extract_copilot_extra_premium_cost(result: ProviderR...|
+|`_build_copilot_extra_premium_cost_line`|fn|priv|3915-3930|def _build_copilot_extra_premium_cost_line(result: Provid...|
+|`_coerce_zai_quota_reset_at`|fn|priv|3931-3966|def _coerce_zai_quota_reset_at(quota: dict[str, object]) ...|
+|`_build_zai_quota_lines`|fn|priv|3967-4013|def _build_zai_quota_lines(result: ProviderResult) -> lis...|
+|`_build_agy_quota_lines`|fn|priv|4014-4047|def _build_agy_quota_lines(result: ProviderResult) -> lis...|
+|`_build_deepseek_balance_lines`|fn|priv|4048-4124|def _build_deepseek_balance_lines(result: ProviderResult)...|
+|`_build_result_panel`|fn|priv|4125-4129|def _build_result_panel(|
+|`_format_billing_service_descriptions`|fn|priv|4432-4459|def _format_billing_service_descriptions(services: list[o...|
+|`_build_dual_window_section`|fn|priv|4460-4462|def _build_dual_window_section(|
+|`_build_dual_window_panel`|fn|priv|4478-4482|def _build_dual_window_panel(|
+|`_print_result`|fn|priv|4588-4612|def _print_result(name: ProviderName, result, label: str ...|
+|`_format_reset_duration`|fn|priv|4613-4628|def _format_reset_duration(seconds: float) -> str|
+|`_progress_bar_layout`|fn|priv|4629-4661|def _progress_bar_layout(percent: float, width: int) -> t...|
+|`_progress_bar`|fn|priv|4662-4686|def _progress_bar(percent: float, provider_name: Provider...|
+|`doctor`|fn|pub|4691-4746|def doctor() -> None|
+|`env`|fn|pub|4751-4759|def env() -> None|
+|`_expand_user_home_path`|fn|priv|4760-4772|def _expand_user_home_path(raw_path: str) -> str|
+|`setup`|fn|pub|4777-4976|def setup() -> None|
+|`login`|fn|pub|5176-5204|def login(provider: str | None) -> None|
+|`_login_copilot`|fn|priv|5205-5232|def _login_copilot() -> None|
+|`_login_geminiai`|fn|priv|5233-5257|def _login_geminiai() -> None|
+|`_select_login_error_providers`|fn|priv|5264-5293|def _select_login_error_providers() -> list[ProviderName]|
+|`_login_error_state_providers`|fn|priv|5294-5339|def _login_error_state_providers() -> None|
+|`_resolve_extension_target_dir`|fn|priv|5340-5361|def _resolve_extension_target_dir() -> Path|
+|`_validate_extension_metadata`|fn|priv|5362-5402|def _validate_extension_metadata(metadata_path: Path) -> ...|
+|`_resolve_extension_source_dir`|fn|priv|5403-5415|def _resolve_extension_source_dir() -> Path|
+|`gnome_install`|fn|pub|5426-5564|def gnome_install() -> None|
+|`gnome_uninstall`|fn|pub|5574-5646|def gnome_uninstall() -> None|
 
 
 ---
 
-# config.py | Python | 948L | 56 symbols | 13 imports | 45 comments
+# config.py | Python | 947L | 54 symbols | 13 imports | 47 comments
 > Path: `src/aibar/aibar/config.py`
 - @brief Configuration and credential resolution for aibar.
 - @details Provides environment-file parsing, token precedence resolution, and provider configuration status reporting.
 
 ## Imports
 ```
-import os
 import json
+import os
 import tempfile
 import time
-from contextlib import contextmanager
-from datetime import datetime, timezone
+from contextlib import contextmanager, suppress
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 from pydantic import BaseModel, Field, ValidationError
 from aibar.providers.base import ProviderName
 from aibar.providers.codex import CodexCredentialStore
@@ -1751,28 +1752,28 @@ from aibar.providers import (
 - @details Stores provider-local last-success and idle-until timestamps in epoch-seconds and local-timezone ISO-8601 formats. Serialized as one value under provider key in `~/.cache/aibar/idle-time.json`.
 - @satisfies CTN-009
 
-### class `class LockAcquisitionTimeoutError(RuntimeError)` : RuntimeError (L129-139)
+### class `class LockAcquisitionTimeoutError(RuntimeError)` : RuntimeError (L129-138)
 - @brief Define lock-acquisition timeout error for cache-file synchronization.
 - @details Raised when lock-file acquisition for `cache.json` or `idle-time.json` remains blocked beyond the configured timeout window.
 - @satisfies REQ-066
 
-### fn `def _ensure_app_config_dir() -> None` `priv` (L140-149)
+### fn `def _ensure_app_config_dir() -> None` `priv` (L139-148)
 - @brief Ensure AIBar configuration directory exists before file persistence.
 - @details Creates `~/.config/aibar` recursively when missing. This function is called by env-file and runtime-config persistence helpers.
 - @return {None} Function return value.
 
-### fn `def _ensure_app_cache_dir() -> None` `priv` (L150-159)
+### fn `def _ensure_app_cache_dir() -> None` `priv` (L149-158)
 - @brief Ensure AIBar cache directory exists before cache and idle-time persistence.
 - @details Creates `~/.cache/aibar` recursively when missing. This function is called by CLI cache and idle-time persistence helpers.
 - @return {None} Function return value.
 
-### fn `def _runtime_log_path() -> Path` `priv` (L160-170)
+### fn `def _runtime_log_path() -> Path` `priv` (L159-169)
 - @brief Resolve runtime execution log file path.
 - @details Produces deterministic path `~/.cache/aibar/aibar.log` under user cache directory for append-only execution logging.
 - @return {Path} Absolute runtime log file path.
 - @satisfies REQ-111
 
-### fn `def _runtime_log_flags() -> tuple[bool, bool]` `priv` (L171-187)
+### fn `def _runtime_log_flags() -> tuple[bool, bool]` `priv` (L170-186)
 - @brief Resolve persisted runtime log and debug flags.
 - @details Loads runtime configuration and extracts `log_enabled` and `debug_enabled`; invalid or unreadable config yields `(False, False)`.
 - @return {tuple[bool, bool]} Tuple `(log_enabled, debug_enabled)`.
@@ -1780,7 +1781,7 @@ from aibar.providers import (
 - @satisfies REQ-109
 - @satisfies REQ-110
 
-### fn `def append_runtime_log_line(message: str, debug_only: bool = False) -> None` (L188-213)
+### fn `def append_runtime_log_line(message: str, debug_only: bool = False) -> None` (L187-212)
 - @brief Append one timestamped runtime log line.
 - @details Writes `<timestamp> <message>` rows in append mode to `~/.cache/aibar/aibar.log` when `log_enabled` is true. Debug-only rows are emitted only when both `log_enabled` and `debug_enabled` are true.
 - @param message {str} Runtime log message payload without trailing newline.
@@ -1789,20 +1790,20 @@ from aibar.providers import (
 - @satisfies REQ-111
 - @satisfies REQ-114
 
-### fn `def append_runtime_log_separator() -> None` (L214-232)
+### fn `def append_runtime_log_separator() -> None` (L213-231)
 - @brief Append one trailing empty line to runtime log.
 - @details Emits one blank separator row in append mode when `log_enabled` is true to delimit consecutive execution blocks.
 - @return {None} Function return value.
 - @satisfies REQ-113
 
-### fn `def _lock_file_path(target_path: Path) -> Path` `priv` (L233-244)
+### fn `def _lock_file_path(target_path: Path) -> Path` `priv` (L232-243)
 - @brief Resolve lock-file path for one cache artifact.
 - @details Produces deterministic lock-file names under `~/.cache/aibar/` using `<filename>.lock` to coordinate cross-process read/write exclusion.
 - @param target_path {Path} Cache file path guarded by lock.
 - @return {Path} Absolute lock-file path.
 - @satisfies REQ-066
 
-### fn `def _blocking_file_lock(target_path: Path)` `priv` `@contextmanager` (L246-294)
+### fn `def _blocking_file_lock(target_path: Path)` `priv` `@contextmanager` (L245-293)
 - @brief Acquire and release blocking lock-file for cache artifact I/O.
 - @details Uses atomic `O_CREAT|O_EXCL` lock-file creation. When lock-file already exists, polls every `250ms` until lock release, then acquires lock. Raises timeout error after `5s` blocked wait and appends timeout diagnostics to runtime log when logging is enabled. Always removes owned lock-file during exit.
 - @param target_path {Path} Cache artifact path protected by this lock.
@@ -1811,14 +1812,14 @@ from aibar.providers import (
 - @satisfies REQ-066
 - @satisfies REQ-112
 
-### fn `def _sanitize_cache_payload(payload: dict[str, Any]) -> dict[str, Any]` `priv` (L295-329)
+### fn `def _sanitize_cache_payload(payload: dict[str, Any]) -> dict[str, Any]` `priv` (L294-328)
 - @brief Redact sensitive keys from cache payload before disk persistence.
 - @details Recursively traverses dictionaries/lists and replaces values for case-insensitive key matches in `{token,key,secret,password,authorization}` with deterministic placeholder string `[REDACTED]`.
 - @param payload {dict[str, Any]} Cache document containing `payload` and `status` sections.
 - @return {dict[str, Any]} Sanitized deep-copy structure safe for persistence.
 - @satisfies DES-004
 
-### fn `def clean(value: Any) -> Any` (L307-326)
+### fn `def clean(value: Any) -> Any` (L306-325)
 - @brief Redact sensitive keys from cache payload before disk persistence.
 - @brief Apply recursive redaction to one JSON-compatible node.
 - @details Recursively traverses dictionaries/lists and replaces values for
@@ -1831,20 +1832,20 @@ with deterministic placeholder string `[REDACTED]`.
 - @return {Any} Sanitized node.
 - @satisfies DES-004
 
-### fn `def load_runtime_config() -> RuntimeConfig` (L330-346)
+### fn `def load_runtime_config() -> RuntimeConfig` (L329-345)
 - @brief Load runtime refresh configuration from disk with schema validation.
 - @details Reads `~/.config/aibar/config.json`, validates fields against `RuntimeConfig`, and returns defaults when file is missing or invalid.
 - @return {RuntimeConfig} Validated runtime configuration payload.
 - @satisfies CTN-008
 
-### fn `def _fsync_directory(directory: Path) -> None` `priv` (L347-370)
+### fn `def _fsync_directory(directory: Path) -> None` `priv` (L346-369)
 - @brief Flush directory metadata entries to persistent storage.
 - @details Opens the directory read-only (adding `O_DIRECTORY` when the platform exposes it) and calls `os.fsync` so a preceding `os.replace` survives a crash. Platforms rejecting directory fsync are tolerated because the file-level flush already completed.
 - @param directory {Path} Directory whose entries must be durable.
 - @return {None} Function return value.
 - @satisfies REQ-212
 
-### fn `def write_json_document_atomic(target_path: Path, document: dict[str, Any]) -> None` (L371-415)
+### fn `def write_json_document_atomic(target_path: Path, document: dict[str, Any]) -> None` (L370-414)
 - @brief Persist a JSON document atomically with durability safeguards.
 - @details Serializes `document` as pretty-printed UTF-8 JSON into a temporary file created in the target directory, flushes and fsyncs it, copies the mode of an existing target (or applies `0o600` for a new file), atomically replaces the target, and fsyncs the directory. A failure removes the temporary file so the previous target content survives unchanged.
 - @param target_path {Path} JSON document destination path.
@@ -1855,7 +1856,7 @@ with deterministic placeholder string `[REDACTED]`.
 - @satisfies REQ-213
 - @satisfies REQ-214
 
-### fn `def save_runtime_config(runtime_config: RuntimeConfig) -> None` (L416-433)
+### fn `def save_runtime_config(runtime_config: RuntimeConfig) -> None` (L415-432)
 - @brief Persist runtime refresh configuration to disk.
 - @details Serializes `RuntimeConfig` to `~/.config/aibar/config.json` as stable pretty-printed JSON (`indent=2`) through the shared atomic JSON writer so partial writes can never corrupt the persisted configuration.
 - @param runtime_config {RuntimeConfig} Validated runtime configuration model.
@@ -1864,9 +1865,9 @@ with deterministic placeholder string `[REDACTED]`.
 - @satisfies CTN-017
 - @satisfies REQ-212
 
-### fn `def resolve_enabled_providers(` (L434-435)
+### fn `def resolve_enabled_providers(` (L433-434)
 
-### fn `def load_cli_cache() -> dict[str, Any] | None` (L458-484)
+### fn `def load_cli_cache() -> dict[str, Any] | None` (L457-483)
 - @brief Resolve normalized provider-enable flags from runtime configuration.
 - @brief Load CLI cache payload from disk.
 - @details Produces a provider-keyed boolean map for all `ProviderName`
@@ -1886,7 +1887,7 @@ O(P). Space complexity O(P), where P is provider count.
 - @satisfies REQ-066
 - @satisfies REQ-112
 
-### fn `def resolve_currency_symbol(raw: dict[str, Any] | None, provider_name: str) -> str` (L485-516)
+### fn `def resolve_currency_symbol(raw: dict[str, Any] | None, provider_name: str) -> str` (L484-515)
 - @brief Resolve currency symbol for a provider result from API response or config.
 - @details Extraction priority: 1. `raw["currency"]` field: if a recognized symbol (`$`, `£`, `€`) → use directly; if an ISO-4217 code (`USD`, `GBP`, `EUR`) → map to symbol. 2. `RuntimeConfig.currency_symbols[provider_name]` configured default. 3. `DEFAULT_CURRENCY_SYMBOL` (`"$"`) as final fallback.
 - @param raw {dict[str, Any] | None} Raw API response dict from the provider fetch call, or None.
@@ -1894,7 +1895,7 @@ O(P). Space complexity O(P), where P is provider count.
 - @return {str} Resolved currency symbol; always a member of `VALID_CURRENCY_SYMBOLS`.
 - @satisfies REQ-050
 
-### fn `def save_cli_cache(payload: dict[str, Any]) -> None` (L517-543)
+### fn `def save_cli_cache(payload: dict[str, Any]) -> None` (L516-542)
 - @brief Persist canonical cache document to disk.
 - @details Redacts sensitive keys from nested raw payload objects, then writes sanitized cache document to `~/.cache/aibar/cache.json` using pretty-printed JSON (`indent=2`) preserving `payload` and `status` sections.
 - @param payload {dict[str, Any]} Canonical cache document.
@@ -1908,9 +1909,9 @@ O(P). Space complexity O(P), where P is provider count.
 - @satisfies REQ-066
 - @satisfies REQ-112
 
-### fn `def build_idle_time_state(` (L544-545)
+### fn `def build_idle_time_state(` (L543-544)
 
-### fn `def load_idle_time() -> dict[str, IdleTimeState]` (L579-609)
+### fn `def load_idle_time() -> dict[str, IdleTimeState]` (L578-608)
 - @brief Build provider-local idle-time entry from UTC-compatible datetimes.
 - @brief Load provider-keyed idle-time state from disk.
 - @details Normalizes timestamps to UTC for epoch conversion, then emits
@@ -1925,9 +1926,9 @@ parity with CLI/GNOME freshness rendering.
 - @satisfies CTN-009
 - @satisfies REQ-066
 
-### fn `def save_idle_time(` (L610-611)
+### fn `def save_idle_time(` (L609-610)
 
-### fn `def remove_idle_time_file() -> None` (L646-661)
+### fn `def remove_idle_time_file() -> None` (L645-660)
 - @brief Persist provider-keyed idle-time state map.
 - @brief Remove persisted idle-time state file if present.
 - @details Validates each provider entry, serializes canonical epoch and
@@ -1942,55 +1943,55 @@ Invalid map entries are skipped.
 - @satisfies REQ-039
 - @satisfies REQ-066
 
-### fn `def get_api_call_timeout_seconds() -> float` (L662-678)
+### fn `def get_api_call_timeout_seconds() -> float` (L661-677)
 - @brief Resolve HTTP response timeout in seconds from runtime configuration.
 - @details Reads `api_call_timeout_milliseconds` from `RuntimeConfig` and converts to seconds. Returns `DEFAULT_API_CALL_TIMEOUT_MILLISECONDS / 1000.0` when configuration is missing or invalid.
 - @return {float} HTTP response timeout in seconds (>= 0.001).
 - @satisfies REQ-095
 - @satisfies CTN-003
 
-### fn `def load_env_file() -> dict[str, str]` (L679-697)
+### fn `def load_env_file() -> dict[str, str]` (L678-696)
 - @brief Execute load env file.
 - @details Applies load env file logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {dict[str, str]} Function return value.
 
-### fn `def write_env_file(updates: dict[str, str]) -> None` (L698-737)
+### fn `def write_env_file(updates: dict[str, str]) -> None` (L697-736)
 - @brief Execute write env file.
 - @details Applies write env file logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param updates {dict[str, str]} Input parameter `updates`.
 - @return {None} Function return value.
 
-### class `class Config` (L738-937)
+### class `class Config` (L737-936)
 - @brief Define config component.
 - @details Encapsulates config state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `ENV_VARS =` (L745)
-- var `PROVIDER_INFO =` (L755)
-- fn `def get_token(self, provider: ProviderName) -> str | None` (L806-840)
+- fn `def get_token(self, provider: ProviderName) -> str | None` (L805-839)
+  - @brief Define config component.
   - @brief Execute get token.
+  - @details Encapsulates config state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
   - @details Applies get token logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param provider {ProviderName} Input parameter `provider`.
   - @return {str | None} Function return value.
-- fn `def is_provider_configured(self, provider: ProviderName) -> bool` (L841-876)
+- fn `def is_provider_configured(self, provider: ProviderName) -> bool` (L840-875)
   - @brief Execute is provider configured.
   - @details Applies is provider configured logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param provider {ProviderName} Input parameter `provider`.
   - @return {bool} Function return value.
-- fn `def get_provider_status(self, provider: ProviderName) -> dict[str, Any]` (L877-901)
+- fn `def get_provider_status(self, provider: ProviderName) -> dict[str, Any]` (L876-900)
   - @brief Execute get provider status.
   - @details Applies get provider status logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param provider {ProviderName} Input parameter `provider`.
   - @return {dict[str, Any]} Function return value.
-- fn `def get_all_provider_status(self) -> list[dict[str, Any]]` (L902-909)
+- fn `def get_all_provider_status(self) -> list[dict[str, Any]]` (L901-908)
   - @brief Execute get all provider status.
   - @details Applies get all provider status logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {list[dict[str, Any]]} Function return value.
-- fn `def _get_token_preview(self, provider: ProviderName) -> str | None` `priv` (L910-921)
+- fn `def _get_token_preview(self, provider: ProviderName) -> str | None` `priv` (L909-920)
   - @brief Execute get token preview.
   - @details Applies get token preview logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param provider {ProviderName} Input parameter `provider`.
   - @return {str | None} Function return value.
 
-### fn `def get_env_var_help(self) -> str` (L922-946)
+### fn `def get_env_var_help(self) -> str` (L921-945)
 - @brief Execute get env var help.
 - @details Applies get env var help logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {str} Function return value.
@@ -2019,46 +2020,44 @@ Invalid map entries are skipped.
 |`LOCK_ACQUIRE_TIMEOUT_SECONDS`|var|pub|41||
 |`RuntimeConfig`|class|pub|50-113|class RuntimeConfig(BaseModel)|
 |`IdleTimeState`|class|pub|114-128|class IdleTimeState(BaseModel)|
-|`LockAcquisitionTimeoutError`|class|pub|129-139|class LockAcquisitionTimeoutError(RuntimeError)|
-|`_ensure_app_config_dir`|fn|priv|140-149|def _ensure_app_config_dir() -> None|
-|`_ensure_app_cache_dir`|fn|priv|150-159|def _ensure_app_cache_dir() -> None|
-|`_runtime_log_path`|fn|priv|160-170|def _runtime_log_path() -> Path|
-|`_runtime_log_flags`|fn|priv|171-187|def _runtime_log_flags() -> tuple[bool, bool]|
-|`append_runtime_log_line`|fn|pub|188-213|def append_runtime_log_line(message: str, debug_only: boo...|
-|`append_runtime_log_separator`|fn|pub|214-232|def append_runtime_log_separator() -> None|
-|`_lock_file_path`|fn|priv|233-244|def _lock_file_path(target_path: Path) -> Path|
-|`_blocking_file_lock`|fn|priv|246-294|def _blocking_file_lock(target_path: Path)|
-|`_sanitize_cache_payload`|fn|priv|295-329|def _sanitize_cache_payload(payload: dict[str, Any]) -> d...|
-|`clean`|fn|pub|307-326|def clean(value: Any) -> Any|
-|`load_runtime_config`|fn|pub|330-346|def load_runtime_config() -> RuntimeConfig|
-|`_fsync_directory`|fn|priv|347-370|def _fsync_directory(directory: Path) -> None|
-|`write_json_document_atomic`|fn|pub|371-415|def write_json_document_atomic(target_path: Path, documen...|
-|`save_runtime_config`|fn|pub|416-433|def save_runtime_config(runtime_config: RuntimeConfig) ->...|
-|`resolve_enabled_providers`|fn|pub|434-435|def resolve_enabled_providers(|
-|`load_cli_cache`|fn|pub|458-484|def load_cli_cache() -> dict[str, Any] | None|
-|`resolve_currency_symbol`|fn|pub|485-516|def resolve_currency_symbol(raw: dict[str, Any] | None, p...|
-|`save_cli_cache`|fn|pub|517-543|def save_cli_cache(payload: dict[str, Any]) -> None|
-|`build_idle_time_state`|fn|pub|544-545|def build_idle_time_state(|
-|`load_idle_time`|fn|pub|579-609|def load_idle_time() -> dict[str, IdleTimeState]|
-|`save_idle_time`|fn|pub|610-611|def save_idle_time(|
-|`remove_idle_time_file`|fn|pub|646-661|def remove_idle_time_file() -> None|
-|`get_api_call_timeout_seconds`|fn|pub|662-678|def get_api_call_timeout_seconds() -> float|
-|`load_env_file`|fn|pub|679-697|def load_env_file() -> dict[str, str]|
-|`write_env_file`|fn|pub|698-737|def write_env_file(updates: dict[str, str]) -> None|
-|`Config`|class|pub|738-937|class Config|
-|`Config.ENV_VARS`|var|pub|745||
-|`Config.PROVIDER_INFO`|var|pub|755||
-|`Config.get_token`|fn|pub|806-840|def get_token(self, provider: ProviderName) -> str | None|
-|`Config.is_provider_configured`|fn|pub|841-876|def is_provider_configured(self, provider: ProviderName) ...|
-|`Config.get_provider_status`|fn|pub|877-901|def get_provider_status(self, provider: ProviderName) -> ...|
-|`Config.get_all_provider_status`|fn|pub|902-909|def get_all_provider_status(self) -> list[dict[str, Any]]|
-|`Config._get_token_preview`|fn|priv|910-921|def _get_token_preview(self, provider: ProviderName) -> s...|
-|`get_env_var_help`|fn|pub|922-946|def get_env_var_help(self) -> str|
+|`LockAcquisitionTimeoutError`|class|pub|129-138|class LockAcquisitionTimeoutError(RuntimeError)|
+|`_ensure_app_config_dir`|fn|priv|139-148|def _ensure_app_config_dir() -> None|
+|`_ensure_app_cache_dir`|fn|priv|149-158|def _ensure_app_cache_dir() -> None|
+|`_runtime_log_path`|fn|priv|159-169|def _runtime_log_path() -> Path|
+|`_runtime_log_flags`|fn|priv|170-186|def _runtime_log_flags() -> tuple[bool, bool]|
+|`append_runtime_log_line`|fn|pub|187-212|def append_runtime_log_line(message: str, debug_only: boo...|
+|`append_runtime_log_separator`|fn|pub|213-231|def append_runtime_log_separator() -> None|
+|`_lock_file_path`|fn|priv|232-243|def _lock_file_path(target_path: Path) -> Path|
+|`_blocking_file_lock`|fn|priv|245-293|def _blocking_file_lock(target_path: Path)|
+|`_sanitize_cache_payload`|fn|priv|294-328|def _sanitize_cache_payload(payload: dict[str, Any]) -> d...|
+|`clean`|fn|pub|306-325|def clean(value: Any) -> Any|
+|`load_runtime_config`|fn|pub|329-345|def load_runtime_config() -> RuntimeConfig|
+|`_fsync_directory`|fn|priv|346-369|def _fsync_directory(directory: Path) -> None|
+|`write_json_document_atomic`|fn|pub|370-414|def write_json_document_atomic(target_path: Path, documen...|
+|`save_runtime_config`|fn|pub|415-432|def save_runtime_config(runtime_config: RuntimeConfig) ->...|
+|`resolve_enabled_providers`|fn|pub|433-434|def resolve_enabled_providers(|
+|`load_cli_cache`|fn|pub|457-483|def load_cli_cache() -> dict[str, Any] | None|
+|`resolve_currency_symbol`|fn|pub|484-515|def resolve_currency_symbol(raw: dict[str, Any] | None, p...|
+|`save_cli_cache`|fn|pub|516-542|def save_cli_cache(payload: dict[str, Any]) -> None|
+|`build_idle_time_state`|fn|pub|543-544|def build_idle_time_state(|
+|`load_idle_time`|fn|pub|578-608|def load_idle_time() -> dict[str, IdleTimeState]|
+|`save_idle_time`|fn|pub|609-610|def save_idle_time(|
+|`remove_idle_time_file`|fn|pub|645-660|def remove_idle_time_file() -> None|
+|`get_api_call_timeout_seconds`|fn|pub|661-677|def get_api_call_timeout_seconds() -> float|
+|`load_env_file`|fn|pub|678-696|def load_env_file() -> dict[str, str]|
+|`write_env_file`|fn|pub|697-736|def write_env_file(updates: dict[str, str]) -> None|
+|`Config`|class|pub|737-936|class Config|
+|`Config.get_token`|fn|pub|805-839|def get_token(self, provider: ProviderName) -> str | None|
+|`Config.is_provider_configured`|fn|pub|840-875|def is_provider_configured(self, provider: ProviderName) ...|
+|`Config.get_provider_status`|fn|pub|876-900|def get_provider_status(self, provider: ProviderName) -> ...|
+|`Config.get_all_provider_status`|fn|pub|901-908|def get_all_provider_status(self) -> list[dict[str, Any]]|
+|`Config._get_token_preview`|fn|priv|909-920|def _get_token_preview(self, provider: ProviderName) -> s...|
+|`get_env_var_help`|fn|pub|921-945|def get_env_var_help(self) -> str|
 
 
 ---
 
-# config_cli.py | Python | 1568L | 71 symbols | 14 imports | 56 comments
+# config_cli.py | Python | 1569L | 71 symbols | 15 imports | 56 comments
 > Path: `src/aibar/aibar/config_cli.py`
 - @brief Schema-driven configuration CLI subsystem for aibar.
 - @details Defines the single canonical configuration schema, canonical path
@@ -2073,16 +2072,17 @@ schema, CLI behavior, and schema documentation cannot diverge.
 
 ## Imports
 ```
+import copy
 import json
 import math
 import shlex
 import sys
 import unicodedata
-import copy
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
-from typing import Any, BinaryIO, Sequence, TextIO
+from typing import Any, BinaryIO, TextIO
 from pydantic import ValidationError
 from aibar import config as config_module
 from aibar.config import RuntimeConfig, write_json_document_atomic
@@ -2091,16 +2091,16 @@ from aibar.providers.base import ProviderName
 
 ## Definitions
 
-- var `TREE_VERTICAL = "│"` (L33)
-- var `TREE_BRANCH = "├── "` (L34)
-- var `TREE_LAST = "└── "` (L35)
-- var `TREE_INDENT = "    "` (L36)
-- var `TREE_CONTINUE = "│   "` (L37)
-- var `VIRTUAL_ROOT_LABEL = "Application_Configuration"` (L40)
-- var `ROOT_PRINT_HEADING = f"{VIRTUAL_ROOT_LABEL} - Current configuration"` (L41)
-- var `ROOT_INFO_HEADING = f"{VIRTUAL_ROOT_LABEL} - Configuration schema"` (L42)
-- var `RESERVED_ARRAY_OPERATION_TOKENS = frozenset({"append", "+", "insert"})` (L46)
-### class `class ConfigCliError(Exception)` : Exception (L51-63)
+- var `TREE_VERTICAL = "│"` (L34)
+- var `TREE_BRANCH = "├── "` (L35)
+- var `TREE_LAST = "└── "` (L36)
+- var `TREE_INDENT = "    "` (L37)
+- var `TREE_CONTINUE = "│   "` (L38)
+- var `VIRTUAL_ROOT_LABEL = "Application_Configuration"` (L41)
+- var `ROOT_PRINT_HEADING = f"{VIRTUAL_ROOT_LABEL} - Current configuration"` (L42)
+- var `ROOT_INFO_HEADING = f"{VIRTUAL_ROOT_LABEL} - Configuration schema"` (L43)
+- var `RESERVED_ARRAY_OPERATION_TOKENS = frozenset({"append", "+", "insert"})` (L47)
+### class `class ConfigCliError(Exception)` : Exception (L52-63)
 - @brief Report one user-facing configuration CLI failure.
 - @details Carries a deterministic English diagnostic that callers route to stderr before exiting with status 1. Invalid paths, invalid values, invalid documents, and persistence failures all use this single error type.
 - @satisfies REQ-202
@@ -2420,7 +2420,7 @@ marker-free display root without invented ancestors.
 
 ### fn `def format_selection_state_table(` (L1138-1139)
 
-### fn `def build_info_parameter(spec: ConfigParamSpec) -> ConfigTreeNode` (L1161-1217)
+### fn `def build_info_parameter(spec: ConfigParamSpec) -> ConfigTreeNode` (L1161-1219)
 - @brief Render the `Sel | Value` table for one selection-typed value.
 - @brief Build one `--info` node documenting a configuration parameter.
 - @details Marks exactly one row with `[*]` for the active selection and every
@@ -2437,7 +2437,7 @@ formatter.
 - @satisfies REQ-232
 - @satisfies REQ-235
 
-### fn `def build_info_map_key(resolved: ResolvedConfigPath) -> ConfigTreeNode` (L1218-1265)
+### fn `def build_info_map_key(resolved: ResolvedConfigPath) -> ConfigTreeNode` (L1220-1267)
 - @brief Build one `--info` node documenting a dynamic map key.
 - @details Documents the resolved map-entry domain, its effective fallback, and the copyable `--set`/`--unset` commands for the concrete key.
 - @param resolved {ResolvedConfigPath} Resolved canonical map-entry path.
@@ -2445,7 +2445,7 @@ formatter.
 - @satisfies REQ-223
 - @satisfies REQ-231
 
-### fn `def build_info_tree(path_text: str | None = None) -> ConfigTreeNode` (L1266-1291)
+### fn `def build_info_tree(path_text: str | None = None) -> ConfigTreeNode` (L1268-1293)
 - @brief Build the `--info` display tree for the whole schema or one path.
 - @details Uses the same node model as `--print`; only the heading and detail formatters differ. A requested path becomes the marker-free display root.
 - @param path_text {str | None} Optional canonical path selector.
@@ -2454,7 +2454,7 @@ formatter.
 - @satisfies REQ-222
 - @satisfies REQ-223
 
-### fn `def render_config_tree(root: ConfigTreeNode) -> tuple[str, ...]` (L1292-1314)
+### fn `def render_config_tree(root: ConfigTreeNode) -> tuple[str, ...]` (L1294-1316)
 - @brief Render one configuration tree into deterministic output lines.
 - @details Implements the normative prefix algorithm: the display root has no marker, every real node has exactly one `├── ` or `└── ` marker preceded by one ancestor segment per ancestor with a later sibling, and every attached detail line uses the owner ancestor segments plus one own continuation segment. Table lines are details and never add a structural depth.
 - @param root {ConfigTreeNode} Display root node.
@@ -2464,9 +2464,9 @@ formatter.
 - @satisfies REQ-225
 - @satisfies REQ-226
 
-### fn `def _emit_config_node(` `priv` (L1315-1319)
+### fn `def _emit_config_node(` `priv` (L1317-1321)
 
-### fn `def _resolve_text_stream(stream: TextIO | None, *, error: bool) -> TextIO` `priv` (L1348-1360)
+### fn `def _resolve_text_stream(stream: TextIO | None, *, error: bool) -> TextIO` `priv` (L1350-1362)
 - @brief Emit one real configuration node and its subtree.
 - @brief Resolve one text output stream with late-bound defaults.
 - @param node {ConfigTreeNode} Node to emit.
@@ -2481,23 +2481,23 @@ formatter.
 - @satisfies REQ-225
 - @satisfies REQ-217
 
-### fn `def _write_lines(stream: TextIO, lines: Sequence[str]) -> None` `priv` (L1361-1373)
+### fn `def _write_lines(stream: TextIO, lines: Sequence[str]) -> None` `priv` (L1363-1374)
 - @brief Write complete output lines to one text stream.
 - @param stream {TextIO} Destination text stream.
 - @param lines {Sequence[str]} Lines without trailing newlines.
 - @return {None} Function return value.
 - @satisfies REQ-217
 
-### fn `def _write_diagnostic(stream: TextIO, message: str) -> None` `priv` (L1374-1385)
+### fn `def _write_diagnostic(stream: TextIO, message: str) -> None` `priv` (L1375-1386)
 - @brief Write one error diagnostic line to stderr.
 - @param stream {TextIO} Destination error stream.
 - @param message {str} Diagnostic text.
 - @return {None} Function return value.
 - @satisfies REQ-217
 
-### fn `def run_config_print(` (L1386-1390)
+### fn `def run_config_print(` (L1387-1391)
 
-### fn `def run_config_info(` (L1414-1418)
+### fn `def run_config_info(` (L1415-1419)
 - @brief Execute `--print` for the whole configuration or one path.
 - @param path_text {str | None} Optional canonical path selector.
 - @param stdout {TextIO | None} Optional stdout override.
@@ -2506,7 +2506,7 @@ formatter.
 - @satisfies REQ-217
 - @satisfies REQ-223
 
-### fn `def run_config_print_raw(` (L1441-1444)
+### fn `def run_config_print_raw(` (L1442-1445)
 - @brief Execute `--info` for the whole schema or one path.
 - @param path_text {str | None} Optional canonical path selector.
 - @param stdout {TextIO | None} Optional stdout override.
@@ -2515,7 +2515,7 @@ formatter.
 - @satisfies REQ-217
 - @satisfies REQ-222
 
-### fn `def run_config_get(` (L1483-1487)
+### fn `def run_config_get(` (L1484-1488)
 - @brief Execute `--print-raw` byte-preserving output.
 - @details Bootstraps a missing configuration file from schema defaults, then
 emits the selected file bytes exactly as stored without validation,
@@ -2526,7 +2526,7 @@ reformatting, headings, or appended text.
 - @satisfies REQ-216
 - @satisfies REQ-217
 
-### fn `def run_config_set(` (L1513-1517)
+### fn `def run_config_set(` (L1514-1518)
 - @brief Execute `--get` for one canonical path.
 - @details Emits exactly one JSON value plus one newline on stdout so the
 output can be piped into JSON tools.
@@ -2537,7 +2537,7 @@ output can be piped into JSON tools.
 - @satisfies REQ-215
 - @satisfies REQ-217
 
-### fn `def run_config_unset(` (L1541-1544)
+### fn `def run_config_unset(` (L1542-1545)
 - @brief Execute `--set` for one canonical path and value.
 - @param path_text {str} Canonical path text.
 - @param raw_value {str} Raw CLI value text.
@@ -2550,16 +2550,16 @@ output can be piped into JSON tools.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`TREE_VERTICAL`|var|pub|33||
-|`TREE_BRANCH`|var|pub|34||
-|`TREE_LAST`|var|pub|35||
-|`TREE_INDENT`|var|pub|36||
-|`TREE_CONTINUE`|var|pub|37||
-|`VIRTUAL_ROOT_LABEL`|var|pub|40||
-|`ROOT_PRINT_HEADING`|var|pub|41||
-|`ROOT_INFO_HEADING`|var|pub|42||
-|`RESERVED_ARRAY_OPERATION_TOKENS`|var|pub|46||
-|`ConfigCliError`|class|pub|51-63|class ConfigCliError(Exception)|
+|`TREE_VERTICAL`|var|pub|34||
+|`TREE_BRANCH`|var|pub|35||
+|`TREE_LAST`|var|pub|36||
+|`TREE_INDENT`|var|pub|37||
+|`TREE_CONTINUE`|var|pub|38||
+|`VIRTUAL_ROOT_LABEL`|var|pub|41||
+|`ROOT_PRINT_HEADING`|var|pub|42||
+|`ROOT_INFO_HEADING`|var|pub|43||
+|`RESERVED_ARRAY_OPERATION_TOKENS`|var|pub|47||
+|`ConfigCliError`|class|pub|52-63|class ConfigCliError(Exception)|
 |`ConfigParamKind`|class|pub|64-81|class ConfigParamKind(str, Enum)|
 |`ConfigParamKind.INTEGER`|var|pub|73||
 |`ConfigParamKind.FLOAT`|var|pub|74||
@@ -2607,20 +2607,20 @@ output can be piped into JSON tools.
 |`build_print_tree`|fn|pub|1075-1076|def build_print_tree(|
 |`_selection_rows`|fn|priv|1119-1137|def _selection_rows(spec: ConfigParamSpec) -> tuple[tuple...|
 |`format_selection_state_table`|fn|pub|1138-1139|def format_selection_state_table(|
-|`build_info_parameter`|fn|pub|1161-1217|def build_info_parameter(spec: ConfigParamSpec) -> Config...|
-|`build_info_map_key`|fn|pub|1218-1265|def build_info_map_key(resolved: ResolvedConfigPath) -> C...|
-|`build_info_tree`|fn|pub|1266-1291|def build_info_tree(path_text: str | None = None) -> Conf...|
-|`render_config_tree`|fn|pub|1292-1314|def render_config_tree(root: ConfigTreeNode) -> tuple[str...|
-|`_emit_config_node`|fn|priv|1315-1319|def _emit_config_node(|
-|`_resolve_text_stream`|fn|priv|1348-1360|def _resolve_text_stream(stream: TextIO | None, *, error:...|
-|`_write_lines`|fn|priv|1361-1373|def _write_lines(stream: TextIO, lines: Sequence[str]) ->...|
-|`_write_diagnostic`|fn|priv|1374-1385|def _write_diagnostic(stream: TextIO, message: str) -> None|
-|`run_config_print`|fn|pub|1386-1390|def run_config_print(|
-|`run_config_info`|fn|pub|1414-1418|def run_config_info(|
-|`run_config_print_raw`|fn|pub|1441-1444|def run_config_print_raw(|
-|`run_config_get`|fn|pub|1483-1487|def run_config_get(|
-|`run_config_set`|fn|pub|1513-1517|def run_config_set(|
-|`run_config_unset`|fn|pub|1541-1544|def run_config_unset(|
+|`build_info_parameter`|fn|pub|1161-1219|def build_info_parameter(spec: ConfigParamSpec) -> Config...|
+|`build_info_map_key`|fn|pub|1220-1267|def build_info_map_key(resolved: ResolvedConfigPath) -> C...|
+|`build_info_tree`|fn|pub|1268-1293|def build_info_tree(path_text: str | None = None) -> Conf...|
+|`render_config_tree`|fn|pub|1294-1316|def render_config_tree(root: ConfigTreeNode) -> tuple[str...|
+|`_emit_config_node`|fn|priv|1317-1321|def _emit_config_node(|
+|`_resolve_text_stream`|fn|priv|1350-1362|def _resolve_text_stream(stream: TextIO | None, *, error:...|
+|`_write_lines`|fn|priv|1363-1374|def _write_lines(stream: TextIO, lines: Sequence[str]) ->...|
+|`_write_diagnostic`|fn|priv|1375-1386|def _write_diagnostic(stream: TextIO, message: str) -> None|
+|`run_config_print`|fn|pub|1387-1391|def run_config_print(|
+|`run_config_info`|fn|pub|1415-1419|def run_config_info(|
+|`run_config_print_raw`|fn|pub|1442-1445|def run_config_print_raw(|
+|`run_config_get`|fn|pub|1484-1488|def run_config_get(|
+|`run_config_set`|fn|pub|1514-1518|def run_config_set(|
+|`run_config_unset`|fn|pub|1542-1545|def run_config_unset(|
 
 
 ---
@@ -3067,21 +3067,21 @@ Uses this.uuid (provided by the Extension base class) as the status-area key.
 
 ## Imports
 ```
-from aibar.providers.base import BaseProvider, UsageMetrics, ProviderResult
 from aibar.providers.agy import AntigravityProvider
+from aibar.providers.base import BaseProvider, ProviderResult, UsageMetrics
+from aibar.providers.codex import CodexProvider
+from aibar.providers.copilot import CopilotProvider
+from aibar.providers.deepseek import DeepSeekProvider
+from aibar.providers.geminiai import GeminiAIProvider
 from aibar.providers.openai_usage import OpenAIUsageProvider
 from aibar.providers.openrouter import OpenRouterUsageProvider
-from aibar.providers.copilot import CopilotProvider
-from aibar.providers.codex import CodexProvider
-from aibar.providers.geminiai import GeminiAIProvider
 from aibar.providers.zai import ZaiProvider
-from aibar.providers.deepseek import DeepSeekProvider
 ```
 
 
 ---
 
-# agy.py | Python | 315L | 12 symbols | 6 imports | 13 comments
+# agy.py | Python | 321L | 11 symbols | 8 imports | 13 comments
 > Path: `src/aibar/aibar/providers/agy.py`
 - @brief Antigravity (AGY) quota usage provider.
 - @details Extracts Antigravity CLI quota metrics by executing `agy -p /usage`
@@ -3091,9 +3091,11 @@ used-percentage metrics covering `G 7d`, `G 5h`, `CG 7d`, `CG 5h`, and `A 7d`.
 
 ## Imports
 ```
+import asyncio
 import re
 import shutil
 import subprocess
+from typing import ClassVar
 from aibar.providers.base import (
 from aibar.config import get_api_call_timeout_seconds
 from aibar.config import resolve_currency_symbol
@@ -3101,63 +3103,54 @@ from aibar.config import resolve_currency_symbol
 
 ## Definitions
 
-### class `class AntigravityProvider(BaseProvider)` : BaseProvider (L36-88)
+### class `class AntigravityProvider(BaseProvider)` : BaseProvider (L38-90)
 - @brief Define Antigravity (AGY) quota provider component.
 - @details Encapsulates Antigravity quota retrieval and normalization for AIBar runtime flows. The provider executes one local `agy -p /usage` subprocess call, strips ANSI escape sequences from the combined output, and parses tab-separated rows into the five canonical quota records carrying remaining percentages normalized to used percentages.
 - @satisfies REQ-158
 - @satisfies REQ-165
-- var `USAGE_COMMAND = ["agy", "-p", "/usage"]` (L49)
+- fn `def is_configured(self) -> bool` (L75-83)
   - @brief Define Antigravity (AGY) quota provider component.
+  - @brief Report whether the Antigravity CLI executable is available.
   - @details Encapsulates Antigravity quota retrieval and normalization for
 AIBar runtime flows. The provider executes one local `agy -p /usage`
 subprocess call, strips ANSI escape sequences from the combined output,
 and parses tab-separated rows into the five canonical quota records
 carrying remaining percentages normalized to used percentages.
-  - @satisfies REQ-158
-  - @satisfies REQ-165
-- fn `def is_configured(self) -> bool` (L73-81)
-  - @brief Report whether the Antigravity CLI executable is available.
   - @details Resolves the `agy` executable from `PATH` via `shutil.which`.
   - @return {bool} True when the `agy` executable is found in `PATH`.
+  - @satisfies REQ-158
+  - @satisfies REQ-165
   - @satisfies REQ-167
-- fn `def get_config_help(self) -> str` (L82-88)
+- fn `def get_config_help(self) -> str` (L84-90)
   - @brief Render Antigravity configuration guidance.
   - @return {str} Human-readable configuration help text.
 
-### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L94-158)
-- @brief Fetch Antigravity quota data from the local CLI.
-- @details Ignores the requested window because `agy -p /usage` returns all quotas in one document and the provider is treated as a fixed-window provider with effective window `30d`. Classifies authentication failures from output text, maps non-zero subprocess exit status to error results, and normalizes missing quota rows by omission.
-- @param window {WindowPeriod} Requested window (ignored; effective window is `30d`).
-- @return {ProviderResult} Normalized Antigravity quota result.
-- @throws {ProviderError} When the subprocess cannot be executed.
-- @satisfies REQ-158
-- @satisfies REQ-165
-- @satisfies REQ-166
+### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L96-108)
 
-### fn `def _strip_ansi(output: str) -> str` `priv` `@staticmethod` (L160-170)
+### fn `def _strip_ansi(output: str) -> str` `priv` `@staticmethod` (L166-176)
 - @brief Remove ANSI escape sequences from CLI output text.
 - @details Strips `\x1b[...` escape sequences (any letter terminator) so terminal color codes never interfere with TSV metric parsing.
 - @param output {str} Raw CLI output text.
 - @return {str} Output text with ANSI escapes removed.
 - @satisfies REQ-158
 
-### fn `def _is_auth_error(output: str) -> bool` `priv` `@staticmethod` (L172-183)
+### fn `def _is_auth_error(output: str) -> bool` `priv` `@staticmethod` (L178-189)
 - @brief Detect Antigravity authentication failure text.
 - @details Matches `authentication failed`, `unauthorized`, `not authenticated`, `please log in`, or `login expired` case-insensitively in the CLI output.
 - @param output {str} ANSI-stripped CLI output text.
 - @return {bool} True when output indicates an authentication failure.
 - @satisfies REQ-166
 
-### fn `def _parse_tsv_rows(output: str) -> list[list[str]]` `priv` `@staticmethod` (L185-200)
+### fn `def _parse_tsv_rows(output: str) -> list[list[str]]` `priv` `@staticmethod` (L191-206)
 - @brief Parse tab-separated `<group>\\t<field>\\t<value>` rows.
 - @details Splits each output line on tab characters and keeps rows with at least three columns, trimming surrounding whitespace per column.
 - @param output {str} ANSI-stripped CLI output text.
 - @return {list[list[str]]} Parsed TSV rows with three or more columns.
 - @satisfies REQ-158
 
-### fn `def _find_remaining_percent(` `priv` `@classmethod` (L202-203)
+### fn `def _find_remaining_percent(` `priv` `@classmethod` (L208-209)
 
-### fn `def _extract_quotas(cls, output: str) -> list[dict]` `priv` `@classmethod` (L229-262)
+### fn `def _extract_quotas(cls, output: str) -> list[dict]` `priv` `@classmethod` (L235-268)
 - @brief Map parsed TSV rows into normalized AGY quota records.
 - @details Projects each canonical `(quota_key, label, group, field)` specification onto the parsed rows, clamps each remaining percentage to `[0.0, 100.0]`, normalizes the used percentage as `100.0 - remaining`, and omits quotas whose rows are missing so no quota values are fabricated.
 - @param output {str} ANSI-stripped CLI output text.
@@ -3169,9 +3162,9 @@ carrying remaining percentages normalized to used percentages.
 - @satisfies REQ-163
 - @satisfies REQ-164
 
-### fn `def _parse_response(` `priv` (L263-264)
+### fn `def _parse_response(` `priv` (L269-270)
 
-### fn `def _max_percentage(quotas: list[dict]) -> float` `priv` `@staticmethod` (L301-316)
+### fn `def _max_percentage(quotas: list[dict]) -> float` `priv` `@staticmethod` (L307-322)
 - @brief Compute the maximum quota used percentage for aggregation.
 - @param quotas {list[dict]} Normalized AGY quota records.
 - @return {float} Maximum used percentage clamped to `>= 0`.
@@ -3180,23 +3173,22 @@ carrying remaining percentages normalized to used percentages.
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`AntigravityProvider`|class|pub|36-88|class AntigravityProvider(BaseProvider)|
-|`AntigravityProvider.USAGE_COMMAND`|var|pub|49||
-|`AntigravityProvider.is_configured`|fn|pub|73-81|def is_configured(self) -> bool|
-|`AntigravityProvider.get_config_help`|fn|pub|82-88|def get_config_help(self) -> str|
-|`fetch`|fn|pub|94-158|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_strip_ansi`|fn|priv|160-170|def _strip_ansi(output: str) -> str|
-|`_is_auth_error`|fn|priv|172-183|def _is_auth_error(output: str) -> bool|
-|`_parse_tsv_rows`|fn|priv|185-200|def _parse_tsv_rows(output: str) -> list[list[str]]|
-|`_find_remaining_percent`|fn|priv|202-203|def _find_remaining_percent(|
-|`_extract_quotas`|fn|priv|229-262|def _extract_quotas(cls, output: str) -> list[dict]|
-|`_parse_response`|fn|priv|263-264|def _parse_response(|
-|`_max_percentage`|fn|priv|301-316|def _max_percentage(quotas: list[dict]) -> float|
+|`AntigravityProvider`|class|pub|38-90|class AntigravityProvider(BaseProvider)|
+|`AntigravityProvider.is_configured`|fn|pub|75-83|def is_configured(self) -> bool|
+|`AntigravityProvider.get_config_help`|fn|pub|84-90|def get_config_help(self) -> str|
+|`fetch`|fn|pub|96-108|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`_strip_ansi`|fn|priv|166-176|def _strip_ansi(output: str) -> str|
+|`_is_auth_error`|fn|priv|178-189|def _is_auth_error(output: str) -> bool|
+|`_parse_tsv_rows`|fn|priv|191-206|def _parse_tsv_rows(output: str) -> list[list[str]]|
+|`_find_remaining_percent`|fn|priv|208-209|def _find_remaining_percent(|
+|`_extract_quotas`|fn|priv|235-268|def _extract_quotas(cls, output: str) -> list[dict]|
+|`_parse_response`|fn|priv|269-270|def _parse_response(|
+|`_max_percentage`|fn|priv|307-322|def _max_percentage(quotas: list[dict]) -> float|
 
 
 ---
 
-# base.py | Python | 195L | 26 symbols | 5 imports | 16 comments
+# base.py | Python | 189L | 26 symbols | 5 imports | 16 comments
 > Path: `src/aibar/aibar/providers/base.py`
 - @brief Base provider abstractions and normalized metric models.
 - @details Defines provider/window enums, normalized usage/result payloads, provider exception hierarchy, and the abstract provider interface.
@@ -3261,35 +3253,35 @@ from pydantic import BaseModel, Field
   - @details Applies is error logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {bool} Function return value.
 
-### class `class ProviderError(Exception)` : Exception (L115-123)
+### class `class ProviderError(Exception)` : Exception (L115-122)
 - @brief Define provider error component.
 - @details Encapsulates provider error state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
 
-### class `class AuthenticationError(ProviderError)` : ProviderError (L124-132)
+### class `class AuthenticationError(ProviderError)` : ProviderError (L123-130)
 - @brief Define authentication error component.
 - @details Encapsulates authentication error state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
 
-### class `class RateLimitError(ProviderError)` : ProviderError (L133-141)
+### class `class RateLimitError(ProviderError)` : ProviderError (L131-138)
 - @brief Define rate limit error component.
 - @details Encapsulates rate limit error state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
 
-### class `class BaseProvider(ABC)` : ABC (L142-196)
+### class `class BaseProvider(ABC)` : ABC (L139-190)
 - @brief Define base provider component.
 - @details Encapsulates base provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L151-159)
+- fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L148-155)
   - @brief Execute fetch.
   - @details Applies fetch logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param window {WindowPeriod} Input parameter `window`.
   - @return {ProviderResult} Function return value.
-- fn `def is_configured(self) -> bool` (L161-168)
+- fn `def is_configured(self) -> bool` (L157-163)
   - @brief Execute is configured.
   - @details Applies is configured logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {bool} Function return value.
-- fn `def get_config_help(self) -> str` (L170-177)
+- fn `def get_config_help(self) -> str` (L165-171)
   - @brief Execute get config help.
   - @details Applies get config help logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {str} Function return value.
-- fn `def _make_error_result(` `priv` (L178-179)
+- fn `def _make_error_result(` `priv` (L172-173)
 
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
@@ -3312,19 +3304,19 @@ from pydantic import BaseModel, Field
 |`UsageMetrics.total_tokens`|fn|pub|81-91|def total_tokens(self) -> int | None|
 |`ProviderResult`|class|pub|92-114|class ProviderResult(BaseModel)|
 |`ProviderResult.is_error`|fn|pub|106-114|def is_error(self) -> bool|
-|`ProviderError`|class|pub|115-123|class ProviderError(Exception)|
-|`AuthenticationError`|class|pub|124-132|class AuthenticationError(ProviderError)|
-|`RateLimitError`|class|pub|133-141|class RateLimitError(ProviderError)|
-|`BaseProvider`|class|pub|142-196|class BaseProvider(ABC)|
-|`BaseProvider.fetch`|fn|pub|151-159|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`BaseProvider.is_configured`|fn|pub|161-168|def is_configured(self) -> bool|
-|`BaseProvider.get_config_help`|fn|pub|170-177|def get_config_help(self) -> str|
-|`BaseProvider._make_error_result`|fn|priv|178-179|def _make_error_result(|
+|`ProviderError`|class|pub|115-122|class ProviderError(Exception)|
+|`AuthenticationError`|class|pub|123-130|class AuthenticationError(ProviderError)|
+|`RateLimitError`|class|pub|131-138|class RateLimitError(ProviderError)|
+|`BaseProvider`|class|pub|139-190|class BaseProvider(ABC)|
+|`BaseProvider.fetch`|fn|pub|148-155|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`BaseProvider.is_configured`|fn|pub|157-163|def is_configured(self) -> bool|
+|`BaseProvider.get_config_help`|fn|pub|165-171|def get_config_help(self) -> str|
+|`BaseProvider._make_error_result`|fn|priv|172-173|def _make_error_result(|
 
 
 ---
 
-# codex.py | Python | 452L | 22 symbols | 9 imports | 33 comments
+# codex.py | Python | 451L | 22 symbols | 10 imports | 36 comments
 > Path: `src/aibar/aibar/providers/codex.py`
 - @brief OpenAI Codex usage provider and credential helpers.
 - @details Resolves Codex credentials, refreshes OAuth tokens when required, queries usage endpoints, and normalizes quota metrics.
@@ -3333,7 +3325,8 @@ from pydantic import BaseModel, Field
 ```
 import json
 import os
-from datetime import datetime, timezone
+from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 import httpx
 from aibar.providers.base import (
@@ -3344,7 +3337,7 @@ from aibar.config import get_api_call_timeout_seconds
 
 ## Definitions
 
-### fn `def _resolve_provider_currency(raw: dict, provider_name: str) -> str` `priv` (L24-36)
+### fn `def _resolve_provider_currency(raw: dict, provider_name: str) -> str` `priv` (L26-38)
 - @brief Resolve currency symbol from raw API response or configured provider default.
 - @details Delegates to `resolve_currency_symbol` in `aibar.config` (lazy import).
 - @param raw {dict} Raw API response dict.
@@ -3352,13 +3345,13 @@ from aibar.config import get_api_call_timeout_seconds
 - @return {str} Resolved currency symbol.
 - @satisfies REQ-050
 
-### class `class CodexCredentials` (L37-104)
+### class `class CodexCredentials` (L39-104)
 - @brief Define codex credentials component.
 - @details Encapsulates codex credentials state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- fn `def __init__(` `priv` (L43-49)
+- fn `def __init__(` `priv` (L45-51)
   - @brief Define codex credentials component.
   - @details Encapsulates codex credentials state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- fn `def needs_refresh(self) -> bool` (L67-77)
+- fn `def needs_refresh(self) -> bool` (L69-79)
   - @brief Execute init.
   - @brief Execute needs refresh.
   - @details Applies init logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
@@ -3370,13 +3363,13 @@ from aibar.config import get_api_call_timeout_seconds
   - @param last_refresh {datetime | None} Input parameter `last_refresh`.
   - @return {None} Function return value.
   - @return {bool} Function return value.
-- fn `def from_auth_json(cls, data: dict) -> "CodexCredentials"` (L79-104)
+- fn `def from_auth_json(cls, data: dict) -> "CodexCredentials"` (L81-104)
   - @brief Execute from auth json.
   - @details Applies from auth json logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param data {dict} Input parameter `data`.
   - @return {'CodexCredentials'} Function return value.
 
-### class `class CodexCredentialStore` (L105-195)
+### class `class CodexCredentialStore` (L105-194)
 - @brief Define codex credential store component.
 - @details Encapsulates codex credential store state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
 - fn `def codex_home(self) -> Path` (L112-121)
@@ -3387,57 +3380,57 @@ from aibar.config import get_api_call_timeout_seconds
   - @brief Execute auth file.
   - @details Applies auth file logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {Path} Function return value.
-- fn `def load(self) -> CodexCredentials | None` (L131-170)
+- fn `def load(self) -> CodexCredentials | None` (L131-169)
   - @brief Execute load.
   - @details Applies load logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {CodexCredentials | None} Function return value.
-- fn `def save(self, credentials: CodexCredentials) -> None` (L171-195)
+- fn `def save(self, credentials: CodexCredentials) -> None` (L170-194)
   - @brief Execute save.
   - @details Applies save logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param credentials {CodexCredentials} Input parameter `credentials`.
   - @return {None} Function return value.
 
-### class `class CodexTokenRefresher` (L196-261)
+### class `class CodexTokenRefresher` (L195-260)
 - @brief Define codex token refresher component.
 - @details Encapsulates codex token refresher state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `REFRESH_URL = "https://auth.openai.com/oauth/token"` (L202)
+- var `REFRESH_URL = "https://auth.openai.com/oauth/token"` (L201)
   - @brief Define codex token refresher component.
   - @details Encapsulates codex token refresher state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"` (L203)
-- fn `async def refresh(self, credentials: CodexCredentials) -> CodexCredentials` (L205-261)
+- var `CLIENT_ID = "app_EMoamEEZ73f0CkXaXp7hrann"` (L202)
+- fn `async def refresh(self, credentials: CodexCredentials) -> CodexCredentials` (L204-260)
   - @brief Execute refresh.
   - @details Applies refresh logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param credentials {CodexCredentials} Input parameter `credentials`.
   - @return {CodexCredentials} Function return value.
   - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
 
-### class `class CodexProvider(BaseProvider)` : BaseProvider (L262-300)
+### class `class CodexProvider(BaseProvider)` : BaseProvider (L261-299)
 - @brief Define codex provider component.
 - @details Encapsulates codex provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `BASE_URL = "https://chatgpt.com/backend-api"` (L271)
-- var `USAGE_PATH = "/wham/usage"` (L272)
-- fn `def __init__(self, credentials: CodexCredentials | None = None) -> None` `priv` (L274-284)
+- var `BASE_URL = "https://chatgpt.com/backend-api"` (L270)
+- var `USAGE_PATH = "/wham/usage"` (L271)
+- fn `def __init__(self, credentials: CodexCredentials | None = None) -> None` `priv` (L273-283)
   - @brief Execute init.
   - @details Applies init logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param credentials {CodexCredentials | None} Input parameter `credentials`.
   - @return {None} Function return value.
-- fn `def is_configured(self) -> bool` (L285-292)
+- fn `def is_configured(self) -> bool` (L284-291)
   - @brief Execute is configured.
   - @details Applies is configured logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {bool} Function return value.
-- fn `def get_config_help(self) -> str` (L293-300)
+- fn `def get_config_help(self) -> str` (L292-299)
   - @brief Execute get config help.
   - @details Applies get config help logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {str} Function return value.
 
-### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L312-398)
+### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L311-399)
 - @brief Execute fetch.
 - @details Applies fetch logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {ProviderResult} Function return value.
 - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
 
-### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L399-453)
+### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L400-452)
 - @brief Execute parse response.
 - @details Applies parse response logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param data {dict} Input parameter `data`.
@@ -3447,33 +3440,33 @@ from aibar.config import get_api_call_timeout_seconds
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`_resolve_provider_currency`|fn|priv|24-36|def _resolve_provider_currency(raw: dict, provider_name: ...|
-|`CodexCredentials`|class|pub|37-104|class CodexCredentials|
-|`CodexCredentials.__init__`|fn|priv|43-49|def __init__(|
-|`CodexCredentials.needs_refresh`|fn|pub|67-77|def needs_refresh(self) -> bool|
-|`CodexCredentials.from_auth_json`|fn|pub|79-104|def from_auth_json(cls, data: dict) -> "CodexCredentials"|
-|`CodexCredentialStore`|class|pub|105-195|class CodexCredentialStore|
+|`_resolve_provider_currency`|fn|priv|26-38|def _resolve_provider_currency(raw: dict, provider_name: ...|
+|`CodexCredentials`|class|pub|39-104|class CodexCredentials|
+|`CodexCredentials.__init__`|fn|priv|45-51|def __init__(|
+|`CodexCredentials.needs_refresh`|fn|pub|69-79|def needs_refresh(self) -> bool|
+|`CodexCredentials.from_auth_json`|fn|pub|81-104|def from_auth_json(cls, data: dict) -> "CodexCredentials"|
+|`CodexCredentialStore`|class|pub|105-194|class CodexCredentialStore|
 |`CodexCredentialStore.codex_home`|fn|pub|112-121|def codex_home(self) -> Path|
 |`CodexCredentialStore.auth_file`|fn|pub|123-130|def auth_file(self) -> Path|
-|`CodexCredentialStore.load`|fn|pub|131-170|def load(self) -> CodexCredentials | None|
-|`CodexCredentialStore.save`|fn|pub|171-195|def save(self, credentials: CodexCredentials) -> None|
-|`CodexTokenRefresher`|class|pub|196-261|class CodexTokenRefresher|
-|`CodexTokenRefresher.REFRESH_URL`|var|pub|202||
-|`CodexTokenRefresher.CLIENT_ID`|var|pub|203||
-|`CodexTokenRefresher.refresh`|fn|pub|205-261|async def refresh(self, credentials: CodexCredentials) ->...|
-|`CodexProvider`|class|pub|262-300|class CodexProvider(BaseProvider)|
-|`CodexProvider.BASE_URL`|var|pub|271||
-|`CodexProvider.USAGE_PATH`|var|pub|272||
-|`CodexProvider.__init__`|fn|priv|274-284|def __init__(self, credentials: CodexCredentials | None =...|
-|`CodexProvider.is_configured`|fn|pub|285-292|def is_configured(self) -> bool|
-|`CodexProvider.get_config_help`|fn|pub|293-300|def get_config_help(self) -> str|
-|`fetch`|fn|pub|312-398|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_parse_response`|fn|priv|399-453|def _parse_response(self, data: dict, window: WindowPerio...|
+|`CodexCredentialStore.load`|fn|pub|131-169|def load(self) -> CodexCredentials | None|
+|`CodexCredentialStore.save`|fn|pub|170-194|def save(self, credentials: CodexCredentials) -> None|
+|`CodexTokenRefresher`|class|pub|195-260|class CodexTokenRefresher|
+|`CodexTokenRefresher.REFRESH_URL`|var|pub|201||
+|`CodexTokenRefresher.CLIENT_ID`|var|pub|202||
+|`CodexTokenRefresher.refresh`|fn|pub|204-260|async def refresh(self, credentials: CodexCredentials) ->...|
+|`CodexProvider`|class|pub|261-299|class CodexProvider(BaseProvider)|
+|`CodexProvider.BASE_URL`|var|pub|270||
+|`CodexProvider.USAGE_PATH`|var|pub|271||
+|`CodexProvider.__init__`|fn|priv|273-283|def __init__(self, credentials: CodexCredentials | None =...|
+|`CodexProvider.is_configured`|fn|pub|284-291|def is_configured(self) -> bool|
+|`CodexProvider.get_config_help`|fn|pub|292-299|def get_config_help(self) -> str|
+|`fetch`|fn|pub|311-399|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`_parse_response`|fn|priv|400-452|def _parse_response(self, data: dict, window: WindowPerio...|
 
 
 ---
 
-# copilot.py | Python | 605L | 30 symbols | 14 imports | 32 comments
+# copilot.py | Python | 602L | 30 symbols | 15 imports | 32 comments
 > Path: `src/aibar/aibar/providers/copilot.py`
 - @brief GitHub Copilot usage provider and device-flow authentication.
 - @details Handles device-code authorization, token storage resolution, Copilot quota retrieval, and normalization to provider result schema.
@@ -3483,7 +3476,8 @@ from aibar.config import get_api_call_timeout_seconds
 import json
 import math
 import os
-from datetime import datetime, timezone
+from contextlib import suppress
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 import httpx
@@ -3498,7 +3492,7 @@ from aibar.config import (
 
 ## Definitions
 
-### fn `def _resolve_provider_currency(raw: dict, provider_name: str) -> str` `priv` (L27-39)
+### fn `def _resolve_provider_currency(raw: dict, provider_name: str) -> str` `priv` (L28-40)
 - @brief Resolve currency symbol from raw API response or configured provider default.
 - @details Delegates to `resolve_currency_symbol` in `aibar.config` (lazy import).
 - @param raw {dict} Raw API response dict.
@@ -3506,19 +3500,19 @@ from aibar.config import (
 - @return {str} Resolved currency symbol.
 - @satisfies REQ-050
 
-### class `class CopilotDeviceFlow` (L40-132)
+### class `class CopilotDeviceFlow` (L41-133)
 - @brief Define copilot device flow component.
 - @details Encapsulates copilot device flow state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `CLIENT_ID = "Iv1.b507a08c87ecfe98"` (L47)
-- var `SCOPES = "read:user"` (L48)
-- var `DEVICE_CODE_URL = "https://github.com/login/device/code"` (L50)
-- var `TOKEN_URL = "https://github.com/login/oauth/access_token"` (L51)
-- fn `async def request_device_code(self) -> dict[str, Any]` (L53-79)
+- var `CLIENT_ID = "Iv1.b507a08c87ecfe98"` (L48)
+- var `SCOPES = "read:user"` (L49)
+- var `DEVICE_CODE_URL = "https://github.com/login/device/code"` (L51)
+- var `TOKEN_URL = "https://github.com/login/oauth/access_token"` (L52)
+- fn `async def request_device_code(self) -> dict[str, Any]` (L54-80)
   - @brief Execute request device code.
   - @details Applies request device code logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {dict[str, Any]} Function return value.
   - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
-- fn `async def poll_for_token(self, device_code: str, interval: int = 5) -> str` (L80-132)
+- fn `async def poll_for_token(self, device_code: str, interval: int = 5) -> str` (L81-133)
   - @brief Execute poll for token.
   - @details Applies poll for token logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param device_code {str} Input parameter `device_code`.
@@ -3526,55 +3520,55 @@ from aibar.config import (
   - @return {str} Function return value.
   - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
 
-### class `class CopilotCredentialStore` (L133-180)
+### class `class CopilotCredentialStore` (L134-179)
 - @brief Define copilot credential store component.
 - @details Encapsulates copilot credential store state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `CONFIG_DIR = Path.home() / ".config" / "aibar"` (L139)
+- var `CONFIG_DIR = Path.home() / ".config" / "aibar"` (L140)
   - @brief Define copilot credential store component.
   - @details Encapsulates copilot credential store state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `CREDS_FILE = CONFIG_DIR / "copilot.json"` (L140)
-- fn `def load_token(self) -> str | None` (L142-165)
+- var `CREDS_FILE = CONFIG_DIR / "copilot.json"` (L141)
+- fn `def load_token(self) -> str | None` (L143-164)
   - @brief Resolve the stored Copilot API token.
   - @details Applies two-step precedence with O(1) filesystem access per step: (1) `GITHUB_TOKEN` environment variable, (2) `access_token` field in `~/.config/aibar/copilot.json`. Unreadable or malformed JSON files normalize to no token. Time complexity O(1); space complexity O(1).
   - @return {str | None} Resolved token or None when unavailable.
-- fn `def save_token(self, token: str) -> None` (L166-180)
+- fn `def save_token(self, token: str) -> None` (L165-179)
   - @brief Execute save token.
   - @details Applies save token logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param token {str} Input parameter `token`.
   - @return {None} Function return value.
 
-### class `class CopilotProvider(BaseProvider)` : BaseProvider (L181-221)
+### class `class CopilotProvider(BaseProvider)` : BaseProvider (L180-220)
 - @brief Define copilot provider component.
 - @details Encapsulates copilot provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `USAGE_URL = "https://api.github.com/copilot_internal/user"` (L188)
+- var `USAGE_URL = "https://api.github.com/copilot_internal/user"` (L187)
   - @brief Define copilot provider component.
   - @details Encapsulates copilot provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `EDITOR_VERSION = "vscode/1.96.2"` (L191)
-- var `PLUGIN_VERSION = "copilot-chat/0.26.7"` (L192)
-- var `USER_AGENT = "GitHubCopilotChat/0.26.7"` (L193)
-- var `API_VERSION = "2025-04-01"` (L194)
-- fn `def __init__(self, token: str | None = None) -> None` `priv` (L196-205)
+- var `EDITOR_VERSION = "vscode/1.96.2"` (L190)
+- var `PLUGIN_VERSION = "copilot-chat/0.26.7"` (L191)
+- var `USER_AGENT = "GitHubCopilotChat/0.26.7"` (L192)
+- var `API_VERSION = "2025-04-01"` (L193)
+- fn `def __init__(self, token: str | None = None) -> None` `priv` (L195-204)
   - @brief Execute init.
   - @details Applies init logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @param token {str | None} Input parameter `token`.
   - @return {None} Function return value.
-- fn `def is_configured(self) -> bool` (L206-213)
+- fn `def is_configured(self) -> bool` (L205-212)
   - @brief Execute is configured.
   - @details Applies is configured logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {bool} Function return value.
-- fn `def get_config_help(self) -> str` (L214-221)
+- fn `def get_config_help(self) -> str` (L213-220)
   - @brief Execute get config help.
   - @details Applies get config help logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
   - @return {str} Function return value.
 
-### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L231-309)
+### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L230-308)
 - @brief Execute fetch.
 - @details Applies fetch logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {ProviderResult} Function return value.
 - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
 
-### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L310-509)
+### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L309-508)
 - @brief Normalize Copilot quota payload to ProviderResult.
 - @details Resolves quota snapshot fields and computes Copilot premium-request overage from normalized `remaining` semantics: when `remaining >= 0`, overage is `0`; when `remaining < 0`, overage is `-remaining`. Computes `premium_requests_extra_cost = premium_requests_extra * copilot_extra_premium_request_cost`, sets `metrics.cost` to the computed overage monetary value (fallback `0.0`), and persists normalized premium-overage fields in `raw` for CLI and GNOME rendering.
 - @param data {dict} Raw Copilot API JSON payload.
@@ -3585,7 +3579,7 @@ from aibar.config import (
 - @satisfies REQ-117
 - @satisfies REQ-118
 
-### fn `def _coerce_float(value: Any) -> float | None` `priv` (L329-343)
+### fn `def _coerce_float(value: Any) -> float | None` `priv` (L328-342)
 - @brief Normalize Copilot quota payload to ProviderResult.
 - @brief Parse one finite numeric value to float.
 - @details Resolves quota snapshot fields and computes Copilot premium-request
@@ -3605,28 +3599,28 @@ and persists normalized premium-overage fields in `raw` for CLI and GNOME render
 - @satisfies REQ-117
 - @satisfies REQ-118
 
-### fn `def _first_numeric(snapshot: dict[str, Any], keys: tuple[str, ...]) -> float | None` `priv` (L344-359)
+### fn `def _first_numeric(snapshot: dict[str, Any], keys: tuple[str, ...]) -> float | None` `priv` (L343-358)
 - @brief Resolve first available numeric field from snapshot keys.
 - @details Scans keys in order and returns the first finite numeric value.
 - @param snapshot {dict[str, Any]} Snapshot payload mapping.
 - @param keys {tuple[str, ...]} Candidate key sequence.
 - @return {float | None} First parsed float value or None.
 
-### fn `def _get_snapshot(key_camel: str, key_snake: str) -> dict` `priv` (L360-368)
+### fn `def _get_snapshot(key_camel: str, key_snake: str) -> dict` `priv` (L359-367)
 - @brief Resolve one quota snapshot object by camel/snake aliases.
 - @param key_camel {str} CamelCase snapshot key.
 - @param key_snake {str} snake_case snapshot key.
 - @return {dict} Snapshot mapping or empty dict.
 
-### fn `def _extract_quota_data(snapshot: dict) -> tuple[float | None, float | None]` `priv` (L369-393)
+### fn `def _extract_quota_data(snapshot: dict) -> tuple[float | None, float | None]` `priv` (L368-392)
 - @brief Extract remaining and limit values from one quota snapshot.
 - @details Prefers entitlement/remaining numeric values and falls back to percentage-normalized `(remaining_percent, 100.0)` representation.
 - @param snapshot {dict} Snapshot payload mapping.
 - @return {tuple[float | None, float | None]} Tuple `(remaining, limit)`.
 
-### fn `def _extract_premium_request_dimensions(` `priv` (L394-395)
+### fn `def _extract_premium_request_dimensions(` `priv` (L393-394)
 
-### fn `async def login(self) -> str` (L575-606)
+### fn `async def login(self) -> str` (L572-603)
 - @brief Execute login.
 - @details Applies login logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {str} Function return value.
@@ -3634,36 +3628,36 @@ and persists normalized premium-overage fields in `raw` for CLI and GNOME render
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`_resolve_provider_currency`|fn|priv|27-39|def _resolve_provider_currency(raw: dict, provider_name: ...|
-|`CopilotDeviceFlow`|class|pub|40-132|class CopilotDeviceFlow|
-|`CopilotDeviceFlow.CLIENT_ID`|var|pub|47||
-|`CopilotDeviceFlow.SCOPES`|var|pub|48||
-|`CopilotDeviceFlow.DEVICE_CODE_URL`|var|pub|50||
-|`CopilotDeviceFlow.TOKEN_URL`|var|pub|51||
-|`CopilotDeviceFlow.request_device_code`|fn|pub|53-79|async def request_device_code(self) -> dict[str, Any]|
-|`CopilotDeviceFlow.poll_for_token`|fn|pub|80-132|async def poll_for_token(self, device_code: str, interval...|
-|`CopilotCredentialStore`|class|pub|133-180|class CopilotCredentialStore|
-|`CopilotCredentialStore.CONFIG_DIR`|var|pub|139||
-|`CopilotCredentialStore.CREDS_FILE`|var|pub|140||
-|`CopilotCredentialStore.load_token`|fn|pub|142-165|def load_token(self) -> str | None|
-|`CopilotCredentialStore.save_token`|fn|pub|166-180|def save_token(self, token: str) -> None|
-|`CopilotProvider`|class|pub|181-221|class CopilotProvider(BaseProvider)|
-|`CopilotProvider.USAGE_URL`|var|pub|188||
-|`CopilotProvider.EDITOR_VERSION`|var|pub|191||
-|`CopilotProvider.PLUGIN_VERSION`|var|pub|192||
-|`CopilotProvider.USER_AGENT`|var|pub|193||
-|`CopilotProvider.API_VERSION`|var|pub|194||
-|`CopilotProvider.__init__`|fn|priv|196-205|def __init__(self, token: str | None = None) -> None|
-|`CopilotProvider.is_configured`|fn|pub|206-213|def is_configured(self) -> bool|
-|`CopilotProvider.get_config_help`|fn|pub|214-221|def get_config_help(self) -> str|
-|`fetch`|fn|pub|231-309|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_parse_response`|fn|priv|310-509|def _parse_response(self, data: dict, window: WindowPerio...|
-|`_coerce_float`|fn|priv|329-343|def _coerce_float(value: Any) -> float | None|
-|`_first_numeric`|fn|priv|344-359|def _first_numeric(snapshot: dict[str, Any], keys: tuple[...|
-|`_get_snapshot`|fn|priv|360-368|def _get_snapshot(key_camel: str, key_snake: str) -> dict|
-|`_extract_quota_data`|fn|priv|369-393|def _extract_quota_data(snapshot: dict) -> tuple[float | ...|
-|`_extract_premium_request_dimensions`|fn|priv|394-395|def _extract_premium_request_dimensions(|
-|`login`|fn|pub|575-606|async def login(self) -> str|
+|`_resolve_provider_currency`|fn|priv|28-40|def _resolve_provider_currency(raw: dict, provider_name: ...|
+|`CopilotDeviceFlow`|class|pub|41-133|class CopilotDeviceFlow|
+|`CopilotDeviceFlow.CLIENT_ID`|var|pub|48||
+|`CopilotDeviceFlow.SCOPES`|var|pub|49||
+|`CopilotDeviceFlow.DEVICE_CODE_URL`|var|pub|51||
+|`CopilotDeviceFlow.TOKEN_URL`|var|pub|52||
+|`CopilotDeviceFlow.request_device_code`|fn|pub|54-80|async def request_device_code(self) -> dict[str, Any]|
+|`CopilotDeviceFlow.poll_for_token`|fn|pub|81-133|async def poll_for_token(self, device_code: str, interval...|
+|`CopilotCredentialStore`|class|pub|134-179|class CopilotCredentialStore|
+|`CopilotCredentialStore.CONFIG_DIR`|var|pub|140||
+|`CopilotCredentialStore.CREDS_FILE`|var|pub|141||
+|`CopilotCredentialStore.load_token`|fn|pub|143-164|def load_token(self) -> str | None|
+|`CopilotCredentialStore.save_token`|fn|pub|165-179|def save_token(self, token: str) -> None|
+|`CopilotProvider`|class|pub|180-220|class CopilotProvider(BaseProvider)|
+|`CopilotProvider.USAGE_URL`|var|pub|187||
+|`CopilotProvider.EDITOR_VERSION`|var|pub|190||
+|`CopilotProvider.PLUGIN_VERSION`|var|pub|191||
+|`CopilotProvider.USER_AGENT`|var|pub|192||
+|`CopilotProvider.API_VERSION`|var|pub|193||
+|`CopilotProvider.__init__`|fn|priv|195-204|def __init__(self, token: str | None = None) -> None|
+|`CopilotProvider.is_configured`|fn|pub|205-212|def is_configured(self) -> bool|
+|`CopilotProvider.get_config_help`|fn|pub|213-220|def get_config_help(self) -> str|
+|`fetch`|fn|pub|230-308|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`_parse_response`|fn|priv|309-508|def _parse_response(self, data: dict, window: WindowPerio...|
+|`_coerce_float`|fn|priv|328-342|def _coerce_float(value: Any) -> float | None|
+|`_first_numeric`|fn|priv|343-358|def _first_numeric(snapshot: dict[str, Any], keys: tuple[...|
+|`_get_snapshot`|fn|priv|359-367|def _get_snapshot(key_camel: str, key_snake: str) -> dict|
+|`_extract_quota_data`|fn|priv|368-392|def _extract_quota_data(snapshot: dict) -> tuple[float | ...|
+|`_extract_premium_request_dimensions`|fn|priv|393-394|def _extract_premium_request_dimensions(|
+|`login`|fn|pub|572-603|async def login(self) -> str|
 
 
 ---
@@ -3771,7 +3765,7 @@ monetary value while leaving every usage counter unset.
 
 ---
 
-# geminiai.py | Python | 944L | 41 symbols | 19 imports | 36 comments
+# geminiai.py | Python | 946L | 41 symbols | 19 imports | 38 comments
 > Path: `src/aibar/aibar/providers/geminiai.py`
 - @brief GeminiAI provider with Google service-account authentication, Cloud Monitoring, and BigQuery billing integration.
 - @details Implements service-account key credential persistence and validation,
@@ -3785,7 +3779,7 @@ import asyncio
 import json
 import os
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from google.api_core.exceptions import GoogleAPICallError  # pyright: ignore[reportMissingImports]
@@ -3847,7 +3841,7 @@ from aibar.config import resolve_currency_symbol
 - @brief Immutable time-range descriptor for one GeminiAI fetch window.
 - @details Encodes start and end UTC timestamps used for Monitoring API queries.
 
-### class `class GeminiAICredentialStore` (L178-292)
+### class `class GeminiAICredentialStore` (L178-294)
 - @brief Service-account credential persistence and validation helper for GeminiAI.
 - @details Manages service-account key JSON validation, verbatim key-file persistence, project-id extraction, and scoped Google credential construction.
 - fn `def __init__(` `priv` (L185-187)
@@ -3865,38 +3859,38 @@ persistence, project-id extraction, and scoped Google credential construction.
   - @return {bool} True when the service-account key file exists.
   - @satisfies REQ-258
   - @satisfies REQ-263
-- fn `def validate_service_account_payload(self, payload: dict[str, Any]) -> dict[str, Any]` (L212-234)
+- fn `def validate_service_account_payload(self, payload: dict[str, Any]) -> dict[str, Any]` (L212-236)
   - @brief Validate a Google service-account key payload.
   - @details Enforces the `type=service_account` marker and the non-empty `project_id`, `private_key`, and `client_email` fields required to build `google.oauth2.service_account.Credentials`.
   - @param payload {dict[str, Any]} Decoded JSON payload to validate.
   - @return {dict[str, Any]} Normalized payload.
   - @throws {ValueError} When the payload is not a JSON object or required fields are missing or malformed.
   - @satisfies REQ-257
-- fn `def save_service_account(self, payload: dict[str, Any]) -> None` (L235-249)
+- fn `def save_service_account(self, payload: dict[str, Any]) -> None` (L237-251)
   - @brief Persist validated service-account key JSON to disk.
   - @param payload {dict[str, Any]} Decoded service-account key payload.
   - @return {None} Function return value.
   - @throws {ValueError} When the payload fails service-account validation.
   - @satisfies REQ-257
-- fn `def load_service_account_project_id(self) -> str | None` (L250-268)
+- fn `def load_service_account_project_id(self) -> str | None` (L252-270)
   - @brief Read the `project_id` field from the persisted service-account key.
   - @return {str | None} Project identifier or None when absent or unreadable.
   - @satisfies REQ-260
-- fn `def load_service_account_credentials(` (L269-271)
+- fn `def load_service_account_credentials(` (L271-273)
 
-### class `class GeminiAIProvider(BaseProvider)` : BaseProvider (L293-372)
+### class `class GeminiAIProvider(BaseProvider)` : BaseProvider (L295-374)
 - @brief GeminiAI usage provider backed by Monitoring and BigQuery APIs.
 - @details Retrieves Generative Language API usage counters and status telemetry from Cloud Monitoring, retrieves latest-available billing-period costs from BigQuery export, then maps data into AIBar `ProviderResult` models.
-- var `SERVICE_FILTER = 'resource.labels.service="generativelanguage.googleapis.com"'` (L303)
+- var `SERVICE_FILTER = 'resource.labels.service="generativelanguage.googleapis.com"'` (L305)
   - @brief GeminiAI usage provider backed by Monitoring and BigQuery APIs.
   - @details Retrieves Generative Language API usage counters and status telemetry
 from Cloud Monitoring, retrieves latest-available billing-period costs from BigQuery export,
 then maps data into AIBar `ProviderResult` models.
-- var `REQUEST_COUNT_FILTER = REQUEST_COUNT_FILTERS[0]` (L313)
-- var `LATENCY_FILTER = (` (L329)
-- var `ERROR_FILTER = (` (L332)
-- fn `def __init__(` `priv` (L338-341)
-- fn `def is_configured(self) -> bool` (L352-364)
+- var `REQUEST_COUNT_FILTER = REQUEST_COUNT_FILTERS[0]` (L315)
+- var `LATENCY_FILTER = (` (L331)
+- var `ERROR_FILTER = (` (L334)
+- fn `def __init__(` `priv` (L340-343)
+- fn `def is_configured(self) -> bool` (L354-366)
   - @brief Initialize GeminiAI provider with optional overrides.
   - @brief Check whether GeminiAI provider has required auth and project metadata.
   - @details Reports configured only when the project id resolves and the persisted service-account key document exists.
@@ -3905,58 +3899,58 @@ then maps data into AIBar `ProviderResult` models.
   - @return {None} Function return value.
   - @return {bool} True when project id and service-account credentials are available.
   - @satisfies REQ-263
-- fn `def get_config_help(self) -> str` (L365-372)
+- fn `def get_config_help(self) -> str` (L367-374)
   - @brief Return setup guidance for GeminiAI service-account configuration.
   - @return {str} Provider-specific setup instructions.
 
-### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L384-411)
+### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L386-413)
 - @brief Fetch GeminiAI monitoring usage metrics for one window.
 - @details Executes synchronous Google API calls in a worker thread and returns normalized provider metrics. HTTP 429 responses are normalized as rate-limit provider error payloads with retry-after metadata.
 - @param window {WindowPeriod} Requested window period.
 - @return {ProviderResult} Provider result payload.
 - @throws {AuthenticationError} When service-account credentials are invalid.
 
-### fn `def _load_fetch_credentials(self) -> AuthCredentials | None` `priv` (L412-422)
+### fn `def _load_fetch_credentials(self) -> AuthCredentials | None` `priv` (L414-424)
 - @brief Resolve fetch credentials from the persisted service-account key.
 - @details Service-account credentials are the single supported GeminiAI authentication source; no user OAuth fallback exists.
 - @return {Credentials | None} Service-account credentials or None when unavailable.
 - @satisfies REQ-258
 - @satisfies REQ-264
 
-### fn `def _fetch_sync(self, window: WindowPeriod) -> ProviderResult` `priv` (L423-597)
+### fn `def _fetch_sync(self, window: WindowPeriod) -> ProviderResult` `priv` (L425-599)
 - @brief Execute blocking Google API retrieval flow for GeminiAI metrics.
 - @param window {WindowPeriod} Requested window period.
 - @return {ProviderResult} Normalized provider result.
 - @throws {AuthenticationError} When credentials are missing/invalid.
 - @throws {ProviderError} On non-auth API failures.
 
-### fn `def _build_window_range(self, window: WindowPeriod) -> GeminiAIWindowRange` `priv` (L598-616)
+### fn `def _build_window_range(self, window: WindowPeriod) -> GeminiAIWindowRange` `priv` (L600-618)
 - @brief Build current-month UTC interval used for Monitoring queries.
 - @details Uses `[UTC month start, current UTC time]` to align Monitoring usage aggregation with current-month GeminiAI billing semantics.
 - @param window {WindowPeriod} Requested window period (ignored by interval policy).
 - @return {GeminiAIWindowRange} Start/end UTC timestamps.
 - @satisfies REQ-098
 
-### fn `def _resolve_project_id(self) -> str | None` `priv` (L617-637)
+### fn `def _resolve_project_id(self) -> str | None` `priv` (L619-639)
 - @brief Resolve project id from override, env, runtime config, or service-account key.
 - @return {str | None} Project id or None when unresolved.
 - @satisfies REQ-260
 
-### fn `def _resolve_billing_dataset(self) -> str` `priv` (L638-654)
+### fn `def _resolve_billing_dataset(self) -> str` `priv` (L640-656)
 - @brief Resolve billing dataset id from runtime configuration.
 - @details Uses `RuntimeConfig.billing_data` and falls back to `DEFAULT_BILLING_DATASET_ID` when configuration is empty.
 - @return {str} BigQuery billing dataset id.
 - @satisfies REQ-005
 - @satisfies REQ-064
 
-### fn `def _build_monitoring_service(self, credentials: AuthCredentials) -> Any` `priv` (L655-662)
+### fn `def _build_monitoring_service(self, credentials: AuthCredentials) -> Any` `priv` (L657-664)
 - @brief Build Google Cloud Monitoring API client.
 - @param credentials {AuthCredentials} Service-account credentials.
 - @return {Any} Monitoring service client.
 
-### fn `def _build_bigquery_client(` `priv` (L663-666)
+### fn `def _build_bigquery_client(` `priv` (L665-668)
 
-### fn `def _discover_billing_table_id(` `priv` (L679-683)
+### fn `def _discover_billing_table_id(` `priv` (L681-685)
 - @brief Build BigQuery client for GeminiAI billing export queries.
 - @param credentials {AuthCredentials} Service-account credentials with
 BigQuery read scope.
@@ -3965,7 +3959,7 @@ BigQuery read scope.
 - @satisfies REQ-056
 - @satisfies REQ-065
 
-### fn `def _query_current_month_billing_cost(` `priv` (L709-714)
+### fn `def _query_current_month_billing_cost(` `priv` (L711-716)
 - @brief Discover billing export table id in configured billing dataset.
 - @details Lists dataset tables and selects the first lexicographically sorted
 id that starts with `gcp_billing_export_v1_`.
@@ -3976,7 +3970,7 @@ id that starts with `gcp_billing_export_v1_`.
 - @throws {ProviderError} When billing export table is unavailable.
 - @satisfies REQ-064
 
-### fn `def _coerce_float(self, value: Any) -> float` `priv` (L790-809)
+### fn `def _coerce_float(self, value: Any) -> float` `priv` (L792-811)
 - @brief Query latest-available invoice-month billing costs grouped by service.
 - @brief Convert numeric BigQuery row field values to float.
 - @details Uses explicit projection and latest invoice-month selection
@@ -3993,9 +3987,9 @@ total net monthly cost.
 - @satisfies REQ-057
 - @satisfies REQ-065
 
-### fn `def _query_monitoring_metric(` `priv` (L810-817)
+### fn `def _query_monitoring_metric(` `priv` (L812-819)
 
-### fn `def _sum_time_series_values(self, response: dict[str, Any]) -> float | None` `priv` (L856-908)
+### fn `def _sum_time_series_values(self, response: dict[str, Any]) -> float | None` `priv` (L858-910)
 - @brief Query Monitoring time-series metric and aggregate point values.
 - @brief Sum numeric point values in Monitoring `timeSeries` payload.
 - @details Returns None when metric is unavailable and `allow_missing=True`.
@@ -4010,7 +4004,7 @@ total net monthly cost.
 - @return {float | None} Aggregated numeric value or None when no points exist.
 - @throws {HttpError} For non-missing API errors.
 
-### fn `def _build_metrics(` `priv` (L909-914)
+### fn `def _build_metrics(` `priv` (L911-916)
 
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
@@ -4026,36 +4020,36 @@ total net monthly cost.
 |`_extract_google_api_status`|fn|priv|122-142|def _extract_google_api_status(error: GoogleAPICallError)...|
 |`_is_scope_insufficient_error`|fn|priv|143-166|def _is_scope_insufficient_error(error: Exception) -> bool|
 |`GeminiAIWindowRange`|class|pub|168-177|class GeminiAIWindowRange|
-|`GeminiAICredentialStore`|class|pub|178-292|class GeminiAICredentialStore|
+|`GeminiAICredentialStore`|class|pub|178-294|class GeminiAICredentialStore|
 |`GeminiAICredentialStore.__init__`|fn|priv|185-187|def __init__(|
 |`GeminiAICredentialStore._ensure_config_dir`|fn|priv|196-202|def _ensure_config_dir(self) -> None|
 |`GeminiAICredentialStore.has_service_account`|fn|pub|203-211|def has_service_account(self) -> bool|
-|`GeminiAICredentialStore.validate_service_account_payload`|fn|pub|212-234|def validate_service_account_payload(self, payload: dict[...|
-|`GeminiAICredentialStore.save_service_account`|fn|pub|235-249|def save_service_account(self, payload: dict[str, Any]) -...|
-|`GeminiAICredentialStore.load_service_account_project_id`|fn|pub|250-268|def load_service_account_project_id(self) -> str | None|
-|`GeminiAICredentialStore.load_service_account_credentials`|fn|pub|269-271|def load_service_account_credentials(|
-|`GeminiAIProvider`|class|pub|293-372|class GeminiAIProvider(BaseProvider)|
-|`GeminiAIProvider.SERVICE_FILTER`|var|pub|303||
-|`GeminiAIProvider.REQUEST_COUNT_FILTER`|var|pub|313||
-|`GeminiAIProvider.LATENCY_FILTER`|var|pub|329||
-|`GeminiAIProvider.ERROR_FILTER`|var|pub|332||
-|`GeminiAIProvider.__init__`|fn|priv|338-341|def __init__(|
-|`GeminiAIProvider.is_configured`|fn|pub|352-364|def is_configured(self) -> bool|
-|`GeminiAIProvider.get_config_help`|fn|pub|365-372|def get_config_help(self) -> str|
-|`fetch`|fn|pub|384-411|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_load_fetch_credentials`|fn|priv|412-422|def _load_fetch_credentials(self) -> AuthCredentials | None|
-|`_fetch_sync`|fn|priv|423-597|def _fetch_sync(self, window: WindowPeriod) -> ProviderRe...|
-|`_build_window_range`|fn|priv|598-616|def _build_window_range(self, window: WindowPeriod) -> Ge...|
-|`_resolve_project_id`|fn|priv|617-637|def _resolve_project_id(self) -> str | None|
-|`_resolve_billing_dataset`|fn|priv|638-654|def _resolve_billing_dataset(self) -> str|
-|`_build_monitoring_service`|fn|priv|655-662|def _build_monitoring_service(self, credentials: AuthCred...|
-|`_build_bigquery_client`|fn|priv|663-666|def _build_bigquery_client(|
-|`_discover_billing_table_id`|fn|priv|679-683|def _discover_billing_table_id(|
-|`_query_current_month_billing_cost`|fn|priv|709-714|def _query_current_month_billing_cost(|
-|`_coerce_float`|fn|priv|790-809|def _coerce_float(self, value: Any) -> float|
-|`_query_monitoring_metric`|fn|priv|810-817|def _query_monitoring_metric(|
-|`_sum_time_series_values`|fn|priv|856-908|def _sum_time_series_values(self, response: dict[str, Any...|
-|`_build_metrics`|fn|priv|909-914|def _build_metrics(|
+|`GeminiAICredentialStore.validate_service_account_payload`|fn|pub|212-236|def validate_service_account_payload(self, payload: dict[...|
+|`GeminiAICredentialStore.save_service_account`|fn|pub|237-251|def save_service_account(self, payload: dict[str, Any]) -...|
+|`GeminiAICredentialStore.load_service_account_project_id`|fn|pub|252-270|def load_service_account_project_id(self) -> str | None|
+|`GeminiAICredentialStore.load_service_account_credentials`|fn|pub|271-273|def load_service_account_credentials(|
+|`GeminiAIProvider`|class|pub|295-374|class GeminiAIProvider(BaseProvider)|
+|`GeminiAIProvider.SERVICE_FILTER`|var|pub|305||
+|`GeminiAIProvider.REQUEST_COUNT_FILTER`|var|pub|315||
+|`GeminiAIProvider.LATENCY_FILTER`|var|pub|331||
+|`GeminiAIProvider.ERROR_FILTER`|var|pub|334||
+|`GeminiAIProvider.__init__`|fn|priv|340-343|def __init__(|
+|`GeminiAIProvider.is_configured`|fn|pub|354-366|def is_configured(self) -> bool|
+|`GeminiAIProvider.get_config_help`|fn|pub|367-374|def get_config_help(self) -> str|
+|`fetch`|fn|pub|386-413|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`_load_fetch_credentials`|fn|priv|414-424|def _load_fetch_credentials(self) -> AuthCredentials | None|
+|`_fetch_sync`|fn|priv|425-599|def _fetch_sync(self, window: WindowPeriod) -> ProviderRe...|
+|`_build_window_range`|fn|priv|600-618|def _build_window_range(self, window: WindowPeriod) -> Ge...|
+|`_resolve_project_id`|fn|priv|619-639|def _resolve_project_id(self) -> str | None|
+|`_resolve_billing_dataset`|fn|priv|640-656|def _resolve_billing_dataset(self) -> str|
+|`_build_monitoring_service`|fn|priv|657-664|def _build_monitoring_service(self, credentials: AuthCred...|
+|`_build_bigquery_client`|fn|priv|665-668|def _build_bigquery_client(|
+|`_discover_billing_table_id`|fn|priv|681-685|def _discover_billing_table_id(|
+|`_query_current_month_billing_cost`|fn|priv|711-716|def _query_current_month_billing_cost(|
+|`_coerce_float`|fn|priv|792-811|def _coerce_float(self, value: Any) -> float|
+|`_query_monitoring_metric`|fn|priv|812-819|def _query_monitoring_metric(|
+|`_sum_time_series_values`|fn|priv|858-910|def _sum_time_series_values(self, response: dict[str, Any...|
+|`_build_metrics`|fn|priv|911-916|def _build_metrics(|
 
 
 ---
@@ -4068,7 +4062,7 @@ total net monthly cost.
 ## Imports
 ```
 import asyncio
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 import httpx
 from aibar.providers.base import (
 from aibar.config import config
@@ -4244,7 +4238,7 @@ from aibar.config import resolve_currency_symbol
 - @param window {WindowPeriod} Input parameter `window`.
 - @return {float} Function return value.
 
-### fn `def _to_float(self, value: float | int | None) -> float` `priv` (L277-290)
+### fn `def _to_float(self, value: float | None) -> float` `priv` (L277-290)
 - @brief Execute to float.
 - @details Applies to float logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param value {float | int | None} Input parameter `value`.
@@ -4272,7 +4266,7 @@ from aibar.config import resolve_currency_symbol
 |`_parse_response`|fn|priv|186-248|def _parse_response(self, data: dict, window: WindowPerio...|
 |`_get_usage`|fn|priv|249-262|def _get_usage(self, payload: dict, window: WindowPeriod)...|
 |`_get_byok_usage`|fn|priv|263-276|def _get_byok_usage(self, payload: dict, window: WindowPe...|
-|`_to_float`|fn|priv|277-290|def _to_float(self, value: float | int | None) -> float|
+|`_to_float`|fn|priv|277-290|def _to_float(self, value: float | None) -> float|
 |`_to_optional_float`|fn|priv|291-311|def _to_optional_float(self, value: object) -> float | None|
 
 
@@ -4287,7 +4281,7 @@ covering the `5h` Quota, the `1w` Quota, and the `1m` Quota.
 
 ## Imports
 ```
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 import httpx
 from aibar.providers.base import (
 from aibar.config import config
@@ -4374,12 +4368,12 @@ monthly web-search quota) usage/limit/remaining counters.
 - @return {datetime | None} UTC datetime or None when input is invalid.
 - @satisfies REQ-146
 
-### fn `def _to_float(value: float | int | None) -> float` `priv` `@staticmethod` (L375-387)
+### fn `def _to_float(value: float | None) -> float` `priv` `@staticmethod` (L375-387)
 - @brief Coerce a numeric value to float with `0.0` fallback.
 - @param value {float | int | None} Numeric or None value.
 - @return {float} Coerced float value.
 
-### fn `def _to_int(value: int | float | None) -> int | None` `priv` `@staticmethod` (L389-401)
+### fn `def _to_int(value: float | None) -> int | None` `priv` `@staticmethod` (L389-401)
 - @brief Coerce a numeric value to int preserving None.
 - @param value {int | float | None} Numeric or None value.
 - @return {int | None} Coerced int value or None.
@@ -4400,6 +4394,6 @@ monthly web-search quota) usage/limit/remaining counters.
 |`_max_percentage`|fn|priv|307-322|def _max_percentage(self, quotas: list[dict]) -> float|
 |`_derive_five_hour_reset_epoch_ms`|fn|priv|324-325|def _derive_five_hour_reset_epoch_ms(|
 |`_epoch_ms_to_datetime`|fn|priv|356-373|def _epoch_ms_to_datetime(value: object) -> datetime | None|
-|`_to_float`|fn|priv|375-387|def _to_float(value: float | int | None) -> float|
-|`_to_int`|fn|priv|389-401|def _to_int(value: int | float | None) -> int | None|
+|`_to_float`|fn|priv|375-387|def _to_float(value: float | None) -> float|
+|`_to_int`|fn|priv|389-401|def _to_int(value: float | None) -> int | None|
 

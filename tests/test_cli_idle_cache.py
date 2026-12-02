@@ -13,15 +13,20 @@ configuration.
 """
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
+from aibar.cli import main
+from aibar.providers.base import (
+    ProviderName,
+    ProviderResult,
+    UsageMetrics,
+    WindowPeriod,
+)
 from click.testing import CliRunner
 
 from aibar import config as config_module
-from aibar.cli import main
-from aibar.providers.base import ProviderName, ProviderResult, UsageMetrics, WindowPeriod
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> Path:
@@ -79,7 +84,7 @@ def test_show_uses_cache_for_idle_provider_and_refreshes_non_idle_provider(
         "status": {},
     }
     config_module.save_cli_cache(cached_payload)
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     config_module.save_idle_time(
         {
             ProviderName.OPENROUTER.value: config_module.build_idle_time_state(
@@ -181,7 +186,7 @@ def test_show_omits_disabled_provider_from_refresh_and_output(
             }
         )
     )
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     config_module.save_idle_time(
         {
             ProviderName.OPENROUTER.value: config_module.build_idle_time_state(

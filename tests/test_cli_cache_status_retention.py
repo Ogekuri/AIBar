@@ -14,13 +14,10 @@ per-provider snapshot file read/write paths.
 """
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
-from click.testing import CliRunner
-
-from aibar import config as config_module
 from aibar.cli import main
 from aibar.providers.base import (
     ProviderName,
@@ -28,6 +25,9 @@ from aibar.providers.base import (
     UsageMetrics,
     WindowPeriod,
 )
+from click.testing import CliRunner
+
+from aibar import config as config_module
 
 
 def _patch_config_paths(monkeypatch, tmp_path: Path) -> None:
@@ -294,14 +294,14 @@ def test_geminiai_cached_fail_status_is_rendered_in_show_output(
                     "30d": {
                         "result": "FAIL",
                         "error": "GeminiAI billing export table was not found in dataset 'billing_data'.",
-                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                        "updated_at": datetime.now(UTC).isoformat(),
                         "status_code": None,
                     }
                 }
             },
         }
     )
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     config_module.save_idle_time(
         {
             ProviderName.GEMINIAI.value: config_module.build_idle_time_state(

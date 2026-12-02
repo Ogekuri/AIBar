@@ -21,7 +21,6 @@ Tests are source-level and deterministic; they never execute the pipeline.
 import stat
 from pathlib import Path
 
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_PATH = PROJECT_ROOT / "scripts" / "pre-release-check.sh"
 

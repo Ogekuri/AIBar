@@ -6,9 +6,8 @@ contains command and option coverage, and excludes Doxygen tag leakage.
 @satisfies REQ-068
 """
 
-from click.testing import CliRunner
-
 from aibar.cli import main
+from click.testing import CliRunner
 
 
 def test_main_invocation_without_subcommand_prints_human_usage() -> None:

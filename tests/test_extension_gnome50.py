@@ -8,9 +8,8 @@ No live GNOME session or provider network request is started.
 """
 
 import json
-from pathlib import Path
 import subprocess
-
+from pathlib import Path
 
 ## @brief Repository root for immutable test input resolution.
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +54,7 @@ def test_gnome50_lifecycle_contract() -> None:
     result = subprocess.run(
         ["node", str(ROOT / "tests/fixtures/gnome50-runtime.cjs"),
          str(EXTENSION / "extension.js")],
-        capture_output=True, text=True, timeout=10,
+        check=False, capture_output=True, text=True, timeout=10,
     )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "disable PASS" in result.stdout

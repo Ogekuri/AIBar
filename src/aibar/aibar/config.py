@@ -4,14 +4,14 @@
 @details Provides environment-file parsing, token precedence resolution, and provider configuration status reporting.
 """
 
-import os
 import json
+import os
 import tempfile
 import time
-from contextlib import contextmanager
-from datetime import datetime, timezone
+from contextlib import contextmanager, suppress
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -134,7 +134,6 @@ class LockAcquisitionTimeoutError(RuntimeError):
     @satisfies REQ-066
     """
 
-    pass
 
 
 def _ensure_app_config_dir() -> None:
@@ -502,15 +501,15 @@ def resolve_currency_symbol(raw: dict[str, Any] | None, provider_name: str) -> s
         mapped = _CURRENCY_CODE_TO_SYMBOL.get(raw_currency.upper())
         if mapped is not None:
             return mapped
-    try:
+    with suppress(Exception):
+        # Currency lookup is best-effort configuration fallback (REQ-050):
+        # any load/validation failure resolves to the default symbol.
         runtime_config = load_runtime_config()
         symbol = runtime_config.currency_symbols.get(
             provider_name, DEFAULT_CURRENCY_SYMBOL
         )
         if symbol in VALID_CURRENCY_SYMBOLS:
             return symbol
-    except Exception:  # noqa: BLE001
-        pass
     return DEFAULT_CURRENCY_SYMBOL
 
 
@@ -554,8 +553,8 @@ def build_idle_time_state(
     @return {IdleTimeState} Normalized provider idle-time entry.
     @satisfies CTN-009
     """
-    last_success_utc = last_success_at.astimezone(timezone.utc)
-    idle_until_utc = idle_until.astimezone(timezone.utc)
+    last_success_utc = last_success_at.astimezone(UTC)
+    idle_until_utc = idle_until.astimezone(UTC)
     last_success_timestamp = int(last_success_utc.timestamp())
     idle_until_timestamp = int(idle_until_utc.timestamp())
     local_timezone = datetime.now().astimezone().tzinfo
@@ -742,7 +741,7 @@ class Config:
     """
 
     # Environment variable mappings
-    ENV_VARS = {
+    ENV_VARS: ClassVar[dict[ProviderName, str]] = {
         ProviderName.OPENAI: "OPENAI_ADMIN_KEY",
         ProviderName.OPENROUTER: "OPENROUTER_API_KEY",
         ProviderName.COPILOT: "GITHUB_TOKEN",
@@ -752,7 +751,7 @@ class Config:
     }
 
     # Provider descriptions
-    PROVIDER_INFO = {
+    PROVIDER_INFO: ClassVar[dict[ProviderName, dict[str, object]]] = {
         ProviderName.AGY: {
             "name": "Antigravity",
             "description": "Antigravity CLI quota usage via local agy CLI",
@@ -848,13 +847,13 @@ class Config:
         # Import providers lazily to avoid circular imports
         from aibar.providers import (
             AntigravityProvider,
+            CodexProvider,
+            CopilotProvider,
+            DeepSeekProvider,
+            GeminiAIProvider,
             OpenAIUsageProvider,
             OpenRouterUsageProvider,
-            CopilotProvider,
-            CodexProvider,
-            GeminiAIProvider,
             ZaiProvider,
-            DeepSeekProvider,
         )
 
         provider_map = {
