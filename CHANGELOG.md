@@ -1,7 +1,33 @@
 # Changelog
 
-## [0.61.5](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.5) - 2026-12-01
+## [0.61.6](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.6) - 2026-12-02
 ### 🐛  Bug Fixes
+- remove self-reported shellcheck warnings [useReq] *(pre-release-check)*
+  The pipeline validates every scripts/*.sh with shellcheck --severity=warning,
+  including itself, so its own findings aborted Stage 1 with exit 1: SC2034
+  unused PYTEST_CACHE_DIR variable and SC2043 single-item loop in
+  verify_repository_integrity.
+  Remove the unused PYTEST_CACHE_DIR declaration; cleanup and integrity
+  checks keep the equivalent repository-root-relative .pytest_cache path.
+  Replace the single-item residual-artifact loop with a direct conditional
+  preserving the identical diagnostic message.
+  Add test_script_passes_shellcheck_warning_severity reproducer covering the
+  PRJ-028 shell-syntax gate under PRJ-020/PRJ-022.
+  Verification: scripts/pre-release-check.sh --allow-dirty exits 0 (5/5 stages
+  OK), pytest 366 passed / 1 skipped, pyright/bandit/ruff/eslint clean.
+- resolve all ruff and eslint static-check findings [useReq] *(core)*
+  Resolve 197 ruff findings across src/ and tests/: sorted imports,
+  datetime.UTC aliasing, contextlib.suppress for try-except-pass blocks,
+  narrowed exception tuples, combined nested if statements, explicit
+  subprocess check=False, ClassVar annotations, and round()/fromisoformat
+  modernization. Requirement-mandated broad catches keep noqa evidence
+  (REQ-015, REQ-175) and the GeminiAI ValueError contract is preserved
+  (REQ-257, REQ-266). AntigravityProvider subprocess execution now runs in
+  a worker thread through asyncio.to_thread (ASYNC221). Add eslint.config.mjs
+  flat config for ESLint v10 and a tests/gnome_extension_module_contract.mjs
+  import-contract anchor so the eslint src tests invocation resolves. Align
+  gnome-install subprocess mock assertions with explicit check=False.
+  Update WORKFLOW.md agy call-trace node and regenerate REFERENCES.md.
 - Remove .pi-usereq.json file.
 - derive total_available when credits API omits it [useReq] *(openrouter)*
   The live /api/v1/credits payload returns only total_credits and total_usage, so the Pay-as-you-go balance row never rendered (REQ-273 gate requires raw.openrouter_credits.total_available).
@@ -1638,7 +1664,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.5\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.5
+- \[0.61.6\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.6
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1701,4 +1727,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.5]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.5
+[0.61.6]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.6
