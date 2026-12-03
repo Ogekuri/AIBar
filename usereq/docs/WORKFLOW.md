@@ -391,11 +391,15 @@
       - `_resolve_extension_target_dir(...)`: target-directory resolution honoring the `AIBAR_EXT_TARGET_DIR` override root and falling back to `~/.local/share/gnome-shell/extensions/aibar@aibar.panel` read at call time [`src/aibar/aibar/cli.py`]
       - install/update branch resolution using target-directory presence:
         - install path: create target when missing -> copy files -> enable extension.
-        - update path: disable extension -> copy files -> enable extension.
+        - update path: disable extension -> settle Shell-side disable transition -> copy files -> enable extension.
         - update disable failures caused by missing extension are masked as non-fatal status and flow continues.
+        - update path waits, after a zero disable exit status, for GNOME Shell to report the extension state as non-ACTIVE before copying and enabling, so the immediate re-enable cannot arrive while the asynchronous disable transition is still in flight; settlement polling is bounded by `_EXTENSION_SETTLE_TIMEOUT_SECONDS` with `_EXTENSION_SETTLE_POLL_INTERVAL_SECONDS` spacing and a timeout degrades to one `[WARN]` status line without aborting the update.
+      - `_wait_for_extension_state_inactive(...)`: bounded poll of the Shell extension state between update-path disable and enable, returning settled True on non-ACTIVE state, absent `gnome-extensions` binary, non-zero info probe, or probe spawn failure, and False on timeout [`src/aibar/aibar/cli.py`]
+        - `_read_extension_state_token(...)`: parse the uppercase `State:` token from one `gnome-extensions info` stdout, returning None when the label is absent [`src/aibar/aibar/cli.py`]
       - External boundary: `os.makedirs` for target directory creation.
       - External boundary: `shutil.copy2` for file copy.
       - External boundary: `gnome-extensions disable` for update-path pre-copy deactivation.
+      - External boundary: `gnome-extensions info` for update-path state-settlement probes.
       - External boundary: `gnome-extensions enable` for post-copy activation.
     - `gnome_uninstall(...)`: GNOME extension removal route [`src/aibar/aibar/cli.py`]
       - `_resolve_extension_target_dir(...)`: target-directory resolution honoring the `AIBAR_EXT_TARGET_DIR` override root [`src/aibar/aibar/cli.py`]

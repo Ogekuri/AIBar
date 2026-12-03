@@ -156,6 +156,18 @@ _EXT_TARGET_DIR_ENV_VAR = "AIBAR_EXT_TARGET_DIR"
 # non-empty `uuid` string or a non-empty `shell-version` string array, so the
 # installer validates both before any target-directory mutation (REQ-027).
 _EXT_REQUIRED_METADATA_FIELDS = ("uuid", "shell-version")
+# @brief Sleep between GNOME Shell extension state probes during update settle.
+# @details Interval consumed by `_wait_for_extension_state_inactive` between
+# consecutive `gnome-extensions info` probes while waiting for the
+# asynchronous Shell-side disable transition to complete (REQ-032).
+# @satisfies REQ-032
+_EXTENSION_SETTLE_POLL_INTERVAL_SECONDS: float = 0.25
+# @brief Upper bound for the GNOME Shell disable-settlement wait.
+# @details Maximum wall-clock duration `_wait_for_extension_state_inactive`
+# polls before returning False so the update flow can warn and continue
+# without blocking indefinitely (REQ-032).
+# @satisfies REQ-032
+_EXTENSION_SETTLE_TIMEOUT_SECONDS: float = 5.0
 _UPGRADE_LIFECYCLE_COMMAND: list[str] = [
     "uv",
     "tool",
@@ -5413,6 +5425,75 @@ def _resolve_extension_source_dir() -> Path:
     return Path(__file__).resolve().parent / "gnome-extension" / _EXT_UUID
 
 
+def _read_extension_state_token(info_stdout: str) -> str | None:
+    """
+    @brief Extract the uppercase state token from `gnome-extensions info` output.
+    @details Scans the decoded stdout lines of one `gnome-extensions info <uuid>`
+    probe for the first `State:` label and returns its uppercase normalized
+    value (for example `ACTIVE`, `INACTIVE`, `ERROR`); returns None when no
+    `State:` line exists. Complexity O(L) over stdout lines L; space O(1).
+    @param info_stdout {str} Decoded stdout of one `gnome-extensions info` probe.
+    @return {str | None} Uppercase state token, or None when the label is absent.
+    @satisfies REQ-032
+    """
+    for line in info_stdout.splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith("state:"):
+            token = stripped.split(":", 1)[1].strip().upper()
+            return token or None
+    return None
+
+
+def _wait_for_extension_state_inactive(
+    timeout_seconds: float, poll_interval_seconds: float
+) -> bool:
+    """
+    @brief Block until GNOME Shell reports the AIBar extension no longer ACTIVE.
+    @details `gnome-extensions disable` returns before GNOME Shell finishes the
+    asynchronous disable transition (Shell 45+ unloads the extension after the
+    CLI reply), so an immediate re-enable request can arrive while the extension
+    is still DISABLING and be dropped, leaving the extension unloaded after
+    `--upgrade`. This poller executes `gnome-extensions info <uuid>` probes
+    every `poll_interval_seconds` until the probed state token differs from
+    `ACTIVE` (for example `INACTIVE`), or until `timeout_seconds` elapse.
+    Returns True (settled, nothing to wait for) when the `gnome-extensions`
+    binary is absent, when the info probe exits non-zero (extension unknown to
+    Shell), or when a probe process cannot be spawned; returns False on timeout
+    so the caller can emit a warning and continue the update flow. Complexity
+    O(T/P * L) over timeout T, poll interval P, and stdout lines L; space O(1).
+    @param timeout_seconds {float} Upper bound for the settlement wait.
+    @param poll_interval_seconds {float} Sleep between consecutive state probes.
+    @return {bool} True when the extension state is settled (non-ACTIVE,
+    unknown to Shell, or unsynchronizable); False when ACTIVE persisted until
+    timeout.
+    @note Uses `time.monotonic()` so wall-clock adjustments cannot extend the wait.
+    @satisfies REQ-032
+    @satisfies REQ-099
+    @see _read_extension_state_token
+    """
+    if shutil.which("gnome-extensions") is None:
+        return True
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        try:
+            probe = subprocess.run(  # nosec B603 B607
+                ["gnome-extensions", "info", _EXT_UUID],
+                check=False,
+                capture_output=True,
+            )
+        except OSError:
+            return True
+        if probe.returncode != 0:
+            return True
+        decoded_stdout = probe.stdout.decode("utf-8", "replace")
+        state_token = _read_extension_state_token(decoded_stdout)
+        if state_token is not None and not state_token.startswith("ACTIVE"):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(poll_interval_seconds)
+
+
 @main.command(
     name="gnome-install",
     short_help="Install or update the GNOME Shell extension.",
@@ -5431,7 +5512,9 @@ def gnome_install() -> None:
     Shell load contract (`uuid`, `shell-version`) before any target mutation, then executes one of
     two flows:
     install flow (`target` absent) creates target and copies files before enabling extension;
-    update flow (`target` present) disables extension, copies files, then enables extension.
+    update flow (`target` present) disables extension, waits for the
+    asynchronous Shell-side disable transition to settle before copying files,
+    then enables extension.
     The target directory resolves through `_resolve_extension_target_dir`, so an
     `AIBAR_EXT_TARGET_DIR` override keeps isolated executions away from the real user extension
     directory.
@@ -5501,6 +5584,14 @@ def gnome_install() -> None:
                     click.style("  [  OK] ", fg="green")
                     + f"Extension disabled: {_EXT_UUID}"
                 )
+                if not _wait_for_extension_state_inactive(
+                    timeout_seconds=_EXTENSION_SETTLE_TIMEOUT_SECONDS,
+                    poll_interval_seconds=_EXTENSION_SETTLE_POLL_INTERVAL_SECONDS,
+                ):
+                    click.echo(
+                        click.style("  [WARN] ", fg="yellow")
+                        + "Extension still ACTIVE before re-enable; continuing update"
+                    )
             else:
                 click.echo(
                     click.style("  [INFO] ", fg="cyan")

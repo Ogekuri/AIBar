@@ -388,6 +388,63 @@ class TestGnomeInstallComposed:
             assert operation_sequence[-1] == "enable"  # nosec B101
             assert "copy" in operation_sequence[1:-1]  # nosec B101
 
+    def test_update_mode_waits_for_state_settlement_before_enable(self) -> None:
+        """
+        @brief Verify update-mode gnome-install probes Shell state before enable.
+        @details `gnome-extensions disable` completes asynchronously inside GNOME Shell
+        (the CLI reply precedes the Shell-side unload), so an immediate enable can
+        arrive while the extension is still DISABLING and be dropped, leaving the
+        extension unloaded after `--upgrade`. Reproducer: with a successful disable,
+        the update flow MUST poll `gnome-extensions info` and MUST issue `enable`
+        only after the state probe reports a non-ACTIVE state.
+        expected_output: exit code 0 and subprocess argv sequence exactly
+        `["disable", "info", "enable"]`.
+        @satisfies REQ-032
+        @satisfies REQ-099
+        @satisfies TST-009
+        """
+        runner = CliRunner()
+        operation_sequence: list[str] = []
+
+        def sequencing_run(
+            args: list[str], check: bool, capture_output: bool
+        ) -> mock.MagicMock:
+            operation_sequence.append(args[1])
+            if args[1] == "disable":
+                return mock.MagicMock(returncode=0)
+            if args[1] == "info":
+                return mock.MagicMock(returncode=0, stdout=b"  State: INACTIVE\n")
+            return mock.MagicMock(returncode=0)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src_dir = Path(tmpdir) / "ext_src"
+            src_dir.mkdir()
+            (src_dir / "metadata.json").write_text(
+                '{"uuid": "test", "shell-version": ["50"]}'
+            )
+            (src_dir / "extension.js").write_text("// ext")
+
+            target_dir = Path(tmpdir) / "target"
+            target_dir.mkdir()
+            (target_dir / "metadata.json").write_text('{"uuid": "old"}')
+
+            with (
+                mock.patch(
+                    "aibar.cli._resolve_extension_source_dir",
+                    return_value=src_dir,
+                ),
+                mock.patch(
+                    "aibar.cli._resolve_extension_target_dir", return_value=target_dir
+                ),
+                mock.patch("shutil.which", return_value="/usr/bin/gnome-extensions"),
+                mock.patch("subprocess.run", side_effect=sequencing_run),
+                mock.patch("aibar.cli.time.sleep"),
+            ):
+                result = runner.invoke(main, ["gnome-install"])
+
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
+            assert operation_sequence == ["disable", "info", "enable"]  # nosec B101
+
     def test_update_mode_masks_missing_extension_disable_error_and_continues(self) -> None:
         """
         @brief Verify update-mode gnome-install masks missing-extension disable failures.
