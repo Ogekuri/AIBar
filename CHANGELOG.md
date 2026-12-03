@@ -1,7 +1,21 @@
 # Changelog
 
-## [0.61.7](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.7) - 2026-12-03
+## [0.61.8](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.8) - 2026-12-03
 ### 🐛  Bug Fixes
+- wait for Shell disable settlement before enable on update [useReq] *(gnome-install)*
+  The update flow of gnome-install issued gnome-extensions enable immediately
+  after disable, but GNOME Shell processes the disable transition
+  asynchronously (Shell 45+ unloads the extension after the CLI reply), so the
+  enable request could arrive while the extension was still DISABLING and be
+  dropped; after --upgrade the extension stayed removed from the toolbar until
+  gnome-install was run manually. Add _wait_for_extension_state_inactive
+  polling gnome-extensions info (bounded by _EXTENSION_SETTLE_TIMEOUT_SECONDS
+  with _EXTENSION_SETTLE_POLL_INTERVAL_SECONDS spacing) between disable and
+  copy/enable, degrading to one WARN line on timeout. REQ-032/REQ-099 behavior
+  preserved; add failing-first reproducer
+  test_update_mode_waits_for_state_settlement_before_enable. Full suite: 368
+  passed, 1 skipped; cli-usereq static-check exits 0. Update WORKFLOW.md
+  gnome_install call trace and regenerate REFERENCES.md.
 - eliminate all bandit findings behind static-check gate [useReq] *(core)*
   Make the cli-usereq static-check preflight gate (PRJ-058/PRJ-059)
   exit 0 without changing documented behavior. Convert the GeminiAI
@@ -1683,7 +1697,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.7\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.7
+- \[0.61.8\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.8
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1746,4 +1760,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.7]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.7
+[0.61.8]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.8
