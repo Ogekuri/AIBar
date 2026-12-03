@@ -1,7 +1,11 @@
 # Changelog
 
-## [0.61.8](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.8) - 2026-12-03
+## [0.61.9](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.9) - 2026-12-03
 ### 🐛  Bug Fixes
+- force fresh uv resolution on lifecycle upgrades via UV_NO_CACHE [useReq] *(cli)*
+  Plain `aibar --upgrade` could finish successfully without upgrading: the CTN-015 argv `uv tool install aibar --force` carries no uv cached-data refresh directive, so a uv cache hit resolved the previously installed release and reinstalled it instead of the latest PyPI release.
+  spawn every lifecycle subprocess with a UV_NO_CACHE=1 environment copy, keeping the argv byte-identical to CTN-015/REQ-076/REQ-077; add _resolve_lifecycle_subprocess_env helper with Doxygen documentation; add defect reproducer test asserting the exact CTN-015 argv plus UV_NO_CACHE=1 and extend the invoked lifecycle subprocess mocks with the env kwarg; update WORKFLOW.md call traces and regenerate REFERENCES.md
+  Tests: uv run pytest tests/ -> 369 passed, 1 skipped; req-static-check OK.
 - wait for Shell disable settlement before enable on update [useReq] *(gnome-install)*
   The update flow of gnome-install issued gnome-extensions enable immediately
   after disable, but GNOME Shell processes the disable transition
@@ -1697,7 +1701,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.8\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.8
+- \[0.61.9\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.9
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1760,4 +1764,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.8]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.8
+[0.61.9]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.9
