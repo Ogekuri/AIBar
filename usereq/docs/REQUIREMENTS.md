@@ -118,6 +118,8 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **PRJ-056**: `scripts/pre-release-check.sh` MUST behave identically regardless of the presence, absence, or content of the repository `dist/` directory.
 - **PRJ-031**: `scripts/build.sh` MUST remove, before building, every artifact-destination entry whose name matches the project sdist, project wheel, or GNOME extension zip pattern for any version number, regardless of entry type.
 - **PRJ-057**: `scripts/build.sh` MUST verify after the pre-build cleanup that no artifact-destination entry whose name matches a generated artifact pattern remains, and MUST exit non-zero otherwise.
+- **PRJ-058**: `scripts/pre-release-check.sh` MUST run `cli-usereq static-check --prj-base <PROJECT BASE> >/dev/null` with `<PROJECT BASE>` equal to the repository root during the initial preflight stage before any build stage.
+- **PRJ-059**: `scripts/pre-release-check.sh` MUST exit non-zero when `cli-usereq` is unavailable in `PATH` or when the static check command exits non-zero.
 - **PRJ-032**: `scripts/build.sh` MUST preserve every non-generated file inside the artifact destination directory and MUST NOT delete it.
 - **PRJ-033**: `scripts/build.sh` MUST verify that the artifact destination directory contains a non-empty sdist, wheel, and GNOME extension zip and MUST exit non-zero otherwise.
 - **PRJ-034**: `scripts/build.sh` MUST leave the generated release artifacts in the artifact destination directory and MUST print a summary listing every produced artifact path.
@@ -811,6 +813,8 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | PRJ-055 | `scripts/build.sh` + argument parser + `--dist-dir <Path>` override assigning `DIST_DIR` from the absolute argument value, with the default `DIST_DIR="$REPO_ROOT/dist"`. |
 | PRJ-031 | `scripts/build.sh` + `remove_generated_dist_artifacts`/`is_generated_dist_entry` + removal of every artifact-destination entry matching `${PROJECT_NAME}-*.tar.gz`, `${PROJECT_NAME}-*.whl`, or the extension zip name for every version number, removing regular files with `rm -f` and matching directories or symbolic links with `rm -rf`, so obsolete artifacts from every version number are deleted before the build. |
 | PRJ-057 | `scripts/build.sh` + `verify_generated_dist_artifacts_removed` + post-cleanup probe over every top-level artifact-destination entry that emits one diagnostic per residual generated artifact and returns non-zero before the distribution build stage. |
+| PRJ-058 | `scripts/pre-release-check.sh` + `validate_static_code_check` + `cli-usereq static-check --prj-base "$REPO_ROOT" >/dev/null` invoked from `check_clean_working_tree` before any build stage. |
+| PRJ-059 | `scripts/pre-release-check.sh` + `validate_static_code_check` + `command -v cli-usereq` PATH availability gate aborting non-zero before command execution and on static-check failure. |
 | PRJ-032 | `scripts/build.sh` + `assert_dist_safe_to_clean` + abort when the artifact destination directory contains files outside generated patterns, so non-generated content is never deleted. |
 | PRJ-033 | `scripts/build.sh` + `verify_artifacts` + non-empty sdist, wheel, and extension zip checks inside `$DIST_DIR` with archive-integrity validation through `zipfile` and `tarfile`. |
 | PRJ-034 | `scripts/build.sh` + `print_artifact_summary` + artifact path and byte-size listing emitted after successful verification, artifacts retained in the resolved artifact destination directory. |

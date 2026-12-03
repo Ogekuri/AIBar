@@ -43,7 +43,7 @@
 - `id: PROC:pre-release-check`
   - `type: Process`
   - `parent_process: null`
-  - `role: Local pre-release verification pipeline process (preflight validation group, tree gate, locked dependency sync, pytest, delegated artifact build into a temporary artifact directory, artifact checks, trap cleanup, repository integrity verification)`
+  - `role: Local pre-release verification pipeline process (preflight validation group with cli-usereq static source check, tree gate, locked dependency sync, pytest, delegated artifact build into a temporary artifact directory, artifact checks, trap cleanup, repository integrity verification)`
   - `entrypoint_symbols: main script body`
   - `defining_files: scripts/pre-release-check.sh`
   - `thread_model: no explicit threads detected`
@@ -508,7 +508,7 @@
   - Accepts the optional `--allow-dirty` flag; `-h`/`--help` prints usage and exits; unknown arguments exit with code 2.
   - Executes five labeled stages in order and aborts at the first failing stage with a non-zero exit status: (1) repository preflight group plus clean git working-tree gate (gate skipped only with `--allow-dirty`), (2) dependency sync locked to `uv.lock`, (3) full pytest unit-test suite, (4) artifact generation delegated to `PROC:build` with `--dist-dir <temporary-artifact-directory>`, (5) verification of those temporary artifacts.
   - Performs no read, deletion, cleanup, or verification operation on the repository `dist/` directory, so pipeline behavior is invariant under any `dist/` content.
-  - Stage 1 also performs every read-only preflight check before any artifact mutation: pre-run baseline capture, project-structure validation, toolchain validation, `bash -n` validation of every `scripts/*.sh` file with optional `shellcheck`, Python syntax compilation, `pyright` type checking, and `.gitignore` source-visibility validation.
+  - Stage 1 also performs every read-only preflight check before any artifact mutation: pre-run baseline capture, project-structure validation, toolchain validation, `bash -n` validation of every `scripts/*.sh` file with optional `shellcheck`, Python syntax compilation, `pyright` type checking, `cli-usereq` static source-code check, and `.gitignore` source-visibility validation.
   - On exit (success, failure, help, unknown arguments, dirty-tree abort, SIGINT, SIGTERM), traps remove the pipeline artifacts `build/`, `.pytest_cache/`, `__pycache__` trees under `src/` and `tests/`, a `.venv` created by the run, and the pipeline-created temporary artifact directory, then run `verify_repository_integrity(...)`; the captured exit status is preserved and cleanup or integrity failure turns a successful run into exit 1.
 - `Internal Call-Trace Tree`
   - No internal functions defined under `src/`; orchestration occurs at external process boundaries.
@@ -522,6 +522,7 @@
         - `validate_shell_syntax(...)`: `bash -n` over every `scripts/*.sh` file plus optional `shellcheck` at warning severity [`scripts/pre-release-check.sh`]
         - `validate_python_syntax(...)`: `compileall` pass over `src/` through the project interpreter [`scripts/pre-release-check.sh`]
         - `validate_type_checking(...)`: `pyright --project pyrightconfig.json` with the checker provisioned as an ephemeral `--with pyright` tool [`scripts/pre-release-check.sh`]
+        - `validate_static_code_check(...)`: static source-code check executing `cli-usereq static-check --prj-base <repository-root> >/dev/null`; aborts the pipeline when `cli-usereq` is absent from `PATH` or the static check exits non-zero [`scripts/pre-release-check.sh`]
         - `validate_gitignore_rules(...)`: source-visible assertions over the effective `.gitignore` [`scripts/pre-release-check.sh`]
           - `assert_path_ignored(...)`: `git check-ignore --no-index` positive assertion [`scripts/pre-release-check.sh`]
           - `assert_path_visible_to_git(...)`: `git check-ignore --no-index` negative assertion limited to repository source paths [`scripts/pre-release-check.sh`]
@@ -539,6 +540,7 @@
   - `bash -n` and optional `shellcheck`: shell syntax and lint validation of `scripts/*.sh`.
   - `uv run --locked --project <root> python -m compileall -q src`: Python syntax validation.
   - `uv run --locked --project <root> --with pyright pyright --project pyrightconfig.json`: type checking.
+  - `cli-usereq static-check --prj-base <repository-root>`: external static source-code checker resolved from `PATH` with stdout redirected to /dev/null; a missing executable or a non-zero static-check result aborts the pipeline before any build stage.
   - `uv sync --locked`: dependency synchronization validated against the tracked `uv.lock` (CTN-018, REQ-087).
   - `uv run pytest tests/`: pytest suite execution resolving the project environment.
   - `scripts/build.sh --dist-dir <temporary-artifact-directory>`: subprocess invocation delegating all verification-artifact generation to `PROC:build`.

@@ -3164,7 +3164,7 @@ carrying remaining percentages normalized to used percentages.
 
 ### fn `def _parse_response(` `priv` (L269-270)
 
-### fn `def _max_percentage(quotas: list[dict]) -> float` `priv` `@staticmethod` (L307-322)
+### fn `def _max_percentage(quotas: list[dict]) -> float` `priv` `@staticmethod` (L307-321)
 - @brief Compute the maximum quota used percentage for aggregation.
 - @param quotas {list[dict]} Normalized AGY quota records.
 - @return {float} Maximum used percentage clamped to `>= 0`.
@@ -3183,7 +3183,7 @@ carrying remaining percentages normalized to used percentages.
 |`_find_remaining_percent`|fn|priv|208-209|def _find_remaining_percent(|
 |`_extract_quotas`|fn|priv|235-268|def _extract_quotas(cls, output: str) -> list[dict]|
 |`_parse_response`|fn|priv|269-270|def _parse_response(|
-|`_max_percentage`|fn|priv|307-322|def _max_percentage(quotas: list[dict]) -> float|
+|`_max_percentage`|fn|priv|307-321|def _max_percentage(quotas: list[dict]) -> float|
 
 
 ---
@@ -3265,7 +3265,7 @@ from pydantic import BaseModel, Field
 - @brief Define rate limit error component.
 - @details Encapsulates rate limit error state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
 
-### class `class BaseProvider(ABC)` : ABC (L139-190)
+### class `class BaseProvider(ABC)` : ABC (L139-189)
 - @brief Define base provider component.
 - @details Encapsulates base provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
 - fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L148-155)
@@ -3307,7 +3307,7 @@ from pydantic import BaseModel, Field
 |`ProviderError`|class|pub|115-122|class ProviderError(Exception)|
 |`AuthenticationError`|class|pub|123-130|class AuthenticationError(ProviderError)|
 |`RateLimitError`|class|pub|131-138|class RateLimitError(ProviderError)|
-|`BaseProvider`|class|pub|139-190|class BaseProvider(ABC)|
+|`BaseProvider`|class|pub|139-189|class BaseProvider(ABC)|
 |`BaseProvider.fetch`|fn|pub|148-155|async def fetch(self, window: WindowPeriod = WindowPeriod...|
 |`BaseProvider.is_configured`|fn|pub|157-163|def is_configured(self) -> bool|
 |`BaseProvider.get_config_help`|fn|pub|165-171|def get_config_help(self) -> str|
@@ -3430,7 +3430,7 @@ from aibar.config import get_api_call_timeout_seconds
 - @return {ProviderResult} Function return value.
 - @throws {Exception} Propagates explicit raised error states from internal validation or provider operations.
 
-### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L400-452)
+### fn `def _parse_response(self, data: dict, window: WindowPeriod) -> ProviderResult` `priv` (L400-451)
 - @brief Execute parse response.
 - @details Applies parse response logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param data {dict} Input parameter `data`.
@@ -3461,7 +3461,7 @@ from aibar.config import get_api_call_timeout_seconds
 |`CodexProvider.is_configured`|fn|pub|284-291|def is_configured(self) -> bool|
 |`CodexProvider.get_config_help`|fn|pub|292-299|def get_config_help(self) -> str|
 |`fetch`|fn|pub|311-399|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_parse_response`|fn|priv|400-452|def _parse_response(self, data: dict, window: WindowPerio...|
+|`_parse_response`|fn|priv|400-451|def _parse_response(self, data: dict, window: WindowPerio...|
 
 
 ---
@@ -3620,7 +3620,7 @@ and persists normalized premium-overage fields in `raw` for CLI and GNOME render
 
 ### fn `def _extract_premium_request_dimensions(` `priv` (L393-394)
 
-### fn `async def login(self) -> str` (L572-603)
+### fn `async def login(self) -> str` (L572-602)
 - @brief Execute login.
 - @details Applies login logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {str} Function return value.
@@ -3657,7 +3657,7 @@ and persists normalized premium-overage fields in `raw` for CLI and GNOME render
 |`_get_snapshot`|fn|priv|359-367|def _get_snapshot(key_camel: str, key_snake: str) -> dict|
 |`_extract_quota_data`|fn|priv|368-392|def _extract_quota_data(snapshot: dict) -> tuple[float | ...|
 |`_extract_premium_request_dimensions`|fn|priv|393-394|def _extract_premium_request_dimensions(|
-|`login`|fn|pub|572-603|async def login(self) -> str|
+|`login`|fn|pub|572-602|async def login(self) -> str|
 
 
 ---
@@ -3741,7 +3741,7 @@ monetary value while leaving every usage counter unset.
 
 ### fn `def _normalize_balance_infos(` `priv` (L223-224)
 
-### fn `def _to_optional_float(value: object) -> float | None` `priv` `@staticmethod` (L264-281)
+### fn `def _to_optional_float(value: object) -> float | None` `priv` `@staticmethod` (L264-280)
 - @brief Convert one API numeric field to float preserving missing values.
 - @details Accepts numbers and numeric strings because the DeepSeek balance endpoint serializes balances as decimal strings. Returns None for absent, non-numeric, and non-finite values.
 - @param value {object} Raw candidate value from the balance payload.
@@ -3760,7 +3760,7 @@ monetary value while leaving every usage counter unset.
 |`fetch`|fn|pub|90-177|async def fetch(self, window: WindowPeriod = WindowPeriod...|
 |`_parse_response`|fn|priv|178-222|def _parse_response(self, data: dict, window: WindowPerio...|
 |`_normalize_balance_infos`|fn|priv|223-224|def _normalize_balance_infos(|
-|`_to_optional_float`|fn|priv|264-281|def _to_optional_float(value: object) -> float | None|
+|`_to_optional_float`|fn|priv|264-280|def _to_optional_float(value: object) -> float | None|
 
 
 ---
@@ -4244,7 +4244,7 @@ from aibar.config import resolve_currency_symbol
 - @param value {float | int | None} Input parameter `value`.
 - @return {float} Function return value.
 
-### fn `def _to_optional_float(self, value: object) -> float | None` `priv` (L291-311)
+### fn `def _to_optional_float(self, value: object) -> float | None` `priv` (L291-310)
 - @brief Convert one API numeric field to float preserving missing values as None.
 - @details Extracts `data.usage` (all-time API usage total) into a normalized `UsageMetrics.total_cost` value. Returns `None` for absent, non-numeric, and non-finite payload values so renderers can distinguish unavailable totals from exact zero usage.
 - @param value {object} Raw candidate value from the OpenRouter key payload.
@@ -4267,7 +4267,7 @@ from aibar.config import resolve_currency_symbol
 |`_get_usage`|fn|priv|249-262|def _get_usage(self, payload: dict, window: WindowPeriod)...|
 |`_get_byok_usage`|fn|priv|263-276|def _get_byok_usage(self, payload: dict, window: WindowPe...|
 |`_to_float`|fn|priv|277-290|def _to_float(self, value: float | None) -> float|
-|`_to_optional_float`|fn|priv|291-311|def _to_optional_float(self, value: object) -> float | None|
+|`_to_optional_float`|fn|priv|291-310|def _to_optional_float(self, value: object) -> float | None|
 
 
 ---
@@ -4373,7 +4373,7 @@ monthly web-search quota) usage/limit/remaining counters.
 - @param value {float | int | None} Numeric or None value.
 - @return {float} Coerced float value.
 
-### fn `def _to_int(value: float | None) -> int | None` `priv` `@staticmethod` (L389-401)
+### fn `def _to_int(value: float | None) -> int | None` `priv` `@staticmethod` (L389-400)
 - @brief Coerce a numeric value to int preserving None.
 - @param value {int | float | None} Numeric or None value.
 - @return {int | None} Coerced int value or None.
@@ -4395,5 +4395,5 @@ monthly web-search quota) usage/limit/remaining counters.
 |`_derive_five_hour_reset_epoch_ms`|fn|priv|324-325|def _derive_five_hour_reset_epoch_ms(|
 |`_epoch_ms_to_datetime`|fn|priv|356-373|def _epoch_ms_to_datetime(value: object) -> datetime | None|
 |`_to_float`|fn|priv|375-387|def _to_float(value: float | None) -> float|
-|`_to_int`|fn|priv|389-401|def _to_int(value: float | None) -> int | None|
+|`_to_int`|fn|priv|389-400|def _to_int(value: float | None) -> int | None|
 
