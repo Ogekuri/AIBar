@@ -107,7 +107,7 @@ def test_show_force_bypasses_idle_time_and_recreates_state(
         ],
     )
 
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
     provider.fetch.assert_awaited_once_with(WindowPeriod.DAY_30)
     output_payload = json.loads(result.output)
     persisted_cache = json.loads(config_module.CACHE_FILE_PATH.read_text(encoding="utf-8"))
@@ -116,23 +116,23 @@ def test_show_force_bypasses_idle_time_and_recreates_state(
         for k, v in output_payload.items()
         if k not in {"extension", "idle_time", "freshness", "enabled_providers"}
     }
-    assert output_without_extension == persisted_cache
-    assert "extension" in output_payload
-    assert "idle_time" in output_payload
-    assert "freshness" in output_payload
-    assert output_payload["payload"]["openrouter"]["raw"]["source"] == "live"
+    assert output_without_extension == persisted_cache  # nosec B101
+    assert "extension" in output_payload  # nosec B101
+    assert "idle_time" in output_payload  # nosec B101
+    assert "freshness" in output_payload  # nosec B101
+    assert output_payload["payload"]["openrouter"]["raw"]["source"] == "live"  # nosec B101
 
     refreshed_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
     openrouter_state = refreshed_state[ProviderName.OPENROUTER.value]
-    assert openrouter_state["last_success_timestamp"] >= stale_state.last_success_timestamp
-    assert openrouter_state["idle_until_timestamp"] > openrouter_state["last_success_timestamp"]
-    assert (
+    assert openrouter_state["last_success_timestamp"] >= stale_state.last_success_timestamp  # nosec B101
+    assert openrouter_state["idle_until_timestamp"] > openrouter_state["last_success_timestamp"]  # nosec B101
+    assert (  # nosec B101
         openrouter_state["last_success_human"]
         == datetime.fromtimestamp(
             openrouter_state["last_success_timestamp"]
         ).astimezone().isoformat()
     )
-    assert (
+    assert (  # nosec B101
         openrouter_state["idle_until_human"]
         == datetime.fromtimestamp(
             openrouter_state["idle_until_timestamp"]
@@ -189,7 +189,7 @@ def test_show_geminiai_forces_30d_even_when_window_is_explicitly_7d(
         ],
     )
 
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
     provider.fetch.assert_awaited_once_with(WindowPeriod.DAY_30)
     output_payload = json.loads(result.output)
-    assert output_payload["payload"]["geminiai"]["window"] == "30d"
+    assert output_payload["payload"]["geminiai"]["window"] == "30d"  # nosec B101

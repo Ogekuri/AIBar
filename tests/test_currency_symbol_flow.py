@@ -32,7 +32,7 @@ class TestUsageMetricsDefaults:
         @satisfies CTN-002
         """
         m = UsageMetrics()
-        assert m.currency_symbol == "$"
+        assert m.currency_symbol == "$"  # nosec B101
 
     def test_currency_symbol_can_be_set_on_construction(self) -> None:
         """
@@ -42,7 +42,7 @@ class TestUsageMetricsDefaults:
         """
         for symbol in VALID_CURRENCY_SYMBOLS:
             m = UsageMetrics(currency_symbol=symbol)
-            assert m.currency_symbol == symbol
+            assert m.currency_symbol == symbol  # nosec B101
 
 
 class TestDefaultCurrencySymbolConstant:
@@ -57,7 +57,7 @@ class TestDefaultCurrencySymbolConstant:
         @return {None} Function return value.
         @satisfies REQ-049
         """
-        assert DEFAULT_CURRENCY_SYMBOL == "$"
+        assert DEFAULT_CURRENCY_SYMBOL == "$"  # nosec B101
 
     def test_valid_currency_symbols_contains_expected_set(self) -> None:
         """
@@ -65,9 +65,9 @@ class TestDefaultCurrencySymbolConstant:
         @return {None} Function return value.
         @satisfies REQ-049
         """
-        assert "$" in VALID_CURRENCY_SYMBOLS
-        assert "£" in VALID_CURRENCY_SYMBOLS
-        assert "€" in VALID_CURRENCY_SYMBOLS
+        assert "$" in VALID_CURRENCY_SYMBOLS  # nosec B101
+        assert "£" in VALID_CURRENCY_SYMBOLS  # nosec B101
+        assert "€" in VALID_CURRENCY_SYMBOLS  # nosec B101
 
 
 class TestResolveCurrencySymbol:
@@ -83,7 +83,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol({"currency": "USD"}, "codex")
-        assert result == "$"
+        assert result == "$"  # nosec B101
 
     def test_iso_gbp_maps_to_pound(self) -> None:
         """
@@ -92,7 +92,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol({"currency": "GBP"}, "codex")
-        assert result == "£"
+        assert result == "£"  # nosec B101
 
     def test_iso_eur_maps_to_euro(self) -> None:
         """
@@ -101,7 +101,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol({"currency": "EUR"}, "openrouter")
-        assert result == "€"
+        assert result == "€"  # nosec B101
 
     def test_symbol_passthrough_dollar(self) -> None:
         """
@@ -110,7 +110,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol({"currency": "$"}, "openai")
-        assert result == "$"
+        assert result == "$"  # nosec B101
 
     def test_symbol_passthrough_pound(self) -> None:
         """
@@ -119,7 +119,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol({"currency": "£"}, "openai")
-        assert result == "£"
+        assert result == "£"  # nosec B101
 
     def test_symbol_passthrough_euro(self) -> None:
         """
@@ -128,7 +128,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol({"currency": "€"}, "openai")
-        assert result == "€"
+        assert result == "€"  # nosec B101
 
     def test_missing_currency_key_falls_back_to_config(self) -> None:
         """
@@ -143,7 +143,7 @@ class TestResolveCurrencySymbol:
         fake_config = RuntimeConfig(currency_symbols={"copilot": "£"})
         with patch("aibar.config.load_runtime_config", return_value=fake_config):
             result = resolve_currency_symbol({}, "copilot")
-        assert result == "£"
+        assert result == "£"  # nosec B101
 
     def test_unknown_currency_value_falls_back_to_config_then_default(self) -> None:
         """
@@ -152,7 +152,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol({"currency": "UNKNOWN"}, "codex")
-        assert result == "$"
+        assert result == "$"  # nosec B101
 
     def test_none_raw_falls_back_to_default(self) -> None:
         """
@@ -161,7 +161,7 @@ class TestResolveCurrencySymbol:
         @satisfies REQ-050
         """
         result = resolve_currency_symbol(None, "codex")
-        assert result == "$"
+        assert result == "$"  # nosec B101
 
 
 class TestCliPrintResultUsesCurrencySymbol:
@@ -194,8 +194,8 @@ class TestCliPrintResultUsesCurrencySymbol:
         _print_result(ProviderName.CODEX, result)
 
         captured = capsys.readouterr()
-        assert "£1.2345" in captured.out
-        assert "$1.2345" not in captured.out
+        assert "£1.2345" in captured.out  # nosec B101
+        assert "$1.2345" not in captured.out  # nosec B101
 
     def test_print_result_dollar_symbol_still_works(self, capsys) -> None:
         """
@@ -221,7 +221,7 @@ class TestCliPrintResultUsesCurrencySymbol:
         _print_result(ProviderName.OPENAI, result)
 
         captured = capsys.readouterr()
-        assert "$0.5000" in captured.out
+        assert "$0.5000" in captured.out  # nosec B101
 
     def test_print_result_uses_provider_colored_panel_and_progress_bar(self, capsys) -> None:
         """
@@ -257,9 +257,9 @@ class TestCliPrintResultUsesCurrencySymbol:
         _print_result(ProviderName.AGY, result)
         captured = capsys.readouterr()
 
-        assert "╭" in captured.out
-        assert "╰" in captured.out
-        assert "Usage:" in captured.out
-        assert "█" in captured.out
-        assert "Updated:" in captured.out
-        assert "Next:" in captured.out
+        assert "╭" in captured.out  # nosec B101
+        assert "╰" in captured.out  # nosec B101
+        assert "Usage:" in captured.out  # nosec B101
+        assert "█" in captured.out  # nosec B101
+        assert "Updated:" in captured.out  # nosec B101
+        assert "Next:" in captured.out  # nosec B101

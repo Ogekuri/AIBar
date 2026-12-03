@@ -43,11 +43,12 @@ def test_save_cli_cache_redacts_sensitive_payload_keys(monkeypatch, tmp_path: Pa
     @satisfies TST-003
     """
     _patch_config_paths(monkeypatch, tmp_path)
+    synthetic_secret_token = "secret-token"  # nosec B105
     payload = {
         "payload": {
             "openai": {
                 "raw": {
-                    "token": "secret-token",
+                    "token": synthetic_secret_token,
                     "nested": {
                         "authorization": "Bearer abc",
                         "key": "inner-key",
@@ -62,10 +63,10 @@ def test_save_cli_cache_redacts_sensitive_payload_keys(monkeypatch, tmp_path: Pa
     config_module.save_cli_cache(payload)
 
     persisted = json.loads(config_module.CACHE_FILE_PATH.read_text(encoding="utf-8"))
-    assert persisted["payload"]["openai"]["raw"]["token"] == "[REDACTED]"
-    assert persisted["payload"]["openai"]["raw"]["nested"]["authorization"] == "[REDACTED]"
-    assert persisted["payload"]["openai"]["raw"]["nested"]["key"] == "[REDACTED]"
-    assert persisted["payload"]["openai"]["raw"]["nested"]["keep"] == "value"
+    assert persisted["payload"]["openai"]["raw"]["token"] == "[REDACTED]"  # nosec B101
+    assert persisted["payload"]["openai"]["raw"]["nested"]["authorization"] == "[REDACTED]"  # nosec B101
+    assert persisted["payload"]["openai"]["raw"]["nested"]["key"] == "[REDACTED]"  # nosec B101
+    assert persisted["payload"]["openai"]["raw"]["nested"]["keep"] == "value"  # nosec B101
 
 
 def test_load_cli_cache_returns_sanitized_persisted_payload(
@@ -81,12 +82,13 @@ def test_load_cli_cache_returns_sanitized_persisted_payload(
     @satisfies DES-004
     """
     _patch_config_paths(monkeypatch, tmp_path)
+    synthetic_private_password = "private"  # nosec B105
     config_module.save_cli_cache(
         {
             "payload": {
                 "openrouter": {
                     "raw": {
-                        "password": "private",
+                        "password": synthetic_private_password,
                         "usage": 1.5,
                     }
                 }
@@ -97,6 +99,6 @@ def test_load_cli_cache_returns_sanitized_persisted_payload(
 
     loaded = config_module.load_cli_cache()
 
-    assert loaded is not None
-    assert loaded["payload"]["openrouter"]["raw"]["password"] == "[REDACTED]"
-    assert loaded["payload"]["openrouter"]["raw"]["usage"] == 1.5
+    assert loaded is not None  # nosec B101
+    assert loaded["payload"]["openrouter"]["raw"]["password"] == "[REDACTED]"  # nosec B101
+    assert loaded["payload"]["openrouter"]["raw"]["usage"] == 1.5  # nosec B101

@@ -111,7 +111,7 @@ def test_429_idle_time_normalizes_epoch_retry_after_timestamp(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json", "--force"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     idle_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
     openrouter_state = idle_state[ProviderName.OPENROUTER.value]
@@ -119,7 +119,7 @@ def test_429_idle_time_normalizes_epoch_retry_after_timestamp(
         openrouter_state["idle_until_timestamp"]
         - openrouter_state["last_success_timestamp"]
     )
-    assert 899 <= openrouter_delta <= 901
+    assert 899 <= openrouter_delta <= 901  # nosec B101
 
 
 def _make_success_provider_result(provider_name: ProviderName) -> ProviderResult:
@@ -196,7 +196,7 @@ def test_429_idle_time_uses_idle_delay_when_retry_after_is_lower(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json", "--force"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     idle_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
     openrouter_state = idle_state[ProviderName.OPENROUTER.value]
@@ -208,8 +208,8 @@ def test_429_idle_time_uses_idle_delay_when_retry_after_is_lower(
     codex_delta = (
         codex_state["idle_until_timestamp"] - codex_state["last_success_timestamp"]
     )
-    assert 299 <= openrouter_delta <= 301
-    assert 299 <= codex_delta <= 301
+    assert 299 <= openrouter_delta <= 301  # nosec B101
+    assert 299 <= codex_delta <= 301  # nosec B101
 
 
 def test_429_only_affects_rate_limited_provider_idle_time(
@@ -259,7 +259,7 @@ def test_429_only_affects_rate_limited_provider_idle_time(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json", "--force"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     idle_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
     openrouter_state = idle_state[ProviderName.OPENROUTER.value]
@@ -271,8 +271,8 @@ def test_429_only_affects_rate_limited_provider_idle_time(
     codex_delta = (
         codex_state["idle_until_timestamp"] - codex_state["last_success_timestamp"]
     )
-    assert 899 <= openrouter_delta <= 901
-    assert 299 <= codex_delta <= 301
+    assert 899 <= openrouter_delta <= 901  # nosec B101
+    assert 299 <= codex_delta <= 301  # nosec B101
 
 
 def test_auth_failure_updates_idle_time_with_idle_delay_floor(
@@ -311,14 +311,14 @@ def test_auth_failure_updates_idle_time_with_idle_delay_floor(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json", "--force"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     idle_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
     codex_state = idle_state[ProviderName.CODEX.value]
     codex_delta = (
         codex_state["idle_until_timestamp"] - codex_state["last_success_timestamp"]
     )
-    assert 299 <= codex_delta <= 301
+    assert 299 <= codex_delta <= 301  # nosec B101
 
 
 def test_429_without_retry_after_uses_configured_default_retry_after(
@@ -363,7 +363,7 @@ def test_429_without_retry_after_uses_configured_default_retry_after(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json", "--force"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     idle_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
     openrouter_state = idle_state[ProviderName.OPENROUTER.value]
@@ -371,5 +371,5 @@ def test_429_without_retry_after_uses_configured_default_retry_after(
         openrouter_state["idle_until_timestamp"]
         - openrouter_state["last_success_timestamp"]
     )
-    assert 3599 <= openrouter_delta <= 3601
+    assert 3599 <= openrouter_delta <= 3601  # nosec B101
 

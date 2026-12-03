@@ -151,16 +151,16 @@ def test_failed_refresh_preserves_previous_payload_and_records_fail_status(
         main,
         ["show", "--provider", "openrouter", "--window", "7d", "--json", "--force"],
     )
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     output = json.loads(result.output)
-    assert output["payload"]["openrouter"]["raw"]["source"] == "cached-success"
-    assert output["status"]["openrouter"]["30d"]["result"] == "FAIL"
-    assert (
+    assert output["payload"]["openrouter"]["raw"]["source"] == "cached-success"  # nosec B101
+    assert output["status"]["openrouter"]["30d"]["result"] == "FAIL"  # nosec B101
+    assert (  # nosec B101
         output["status"]["openrouter"]["30d"]["error"]
         == "Rate limited. Try again later."
     )
-    assert isinstance(output["status"]["openrouter"]["30d"]["updated_at"], str)
+    assert isinstance(output["status"]["openrouter"]["30d"]["updated_at"], str)  # nosec B101
 
 
 def test_partial_multi_provider_refresh_records_mixed_statuses(
@@ -209,13 +209,13 @@ def test_partial_multi_provider_refresh_records_mixed_statuses(
     monkeypatch.setattr("aibar.cli._apply_api_call_delay", lambda state: None)
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json", "--force"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     output = json.loads(result.output)
-    assert output["status"]["openrouter"]["30d"]["result"] == "FAIL"
-    assert output["status"]["geminiai"]["30d"]["result"] == "OK"
-    assert output["payload"]["openrouter"]["raw"]["source"] == "cached-openrouter"
-    assert output["payload"]["geminiai"]["error"] is None
+    assert output["status"]["openrouter"]["30d"]["result"] == "FAIL"  # nosec B101
+    assert output["status"]["geminiai"]["30d"]["result"] == "OK"  # nosec B101
+    assert output["payload"]["openrouter"]["raw"]["source"] == "cached-openrouter"  # nosec B101
+    assert output["payload"]["geminiai"]["error"] is None  # nosec B101
 
 
 def test_refresh_flow_does_not_create_legacy_snapshot_files(
@@ -249,9 +249,9 @@ def test_refresh_flow_does_not_create_legacy_snapshot_files(
         main,
         ["show", "--provider", "openrouter", "--window", "7d", "--json", "--force"],
     )
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
     cache_dir = tmp_path / ".cache" / "aibar"
-    assert not list(cache_dir.glob("*last_success*"))
+    assert not list(cache_dir.glob("*last_success*"))  # nosec B101
 
 
 def test_geminiai_cached_fail_status_is_rendered_in_show_output(
@@ -320,14 +320,14 @@ def test_geminiai_cached_fail_status_is_rendered_in_show_output(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--provider", "geminiai", "--window", "7d"])
-    assert result.exit_code == 0
-    assert "Window 30d:" not in result.output
-    assert "Status: FAIL" in result.output
-    assert (
+    assert result.exit_code == 0  # nosec B101
+    assert "Window 30d:" not in result.output  # nosec B101
+    assert "Status: FAIL" in result.output  # nosec B101
+    assert (  # nosec B101
         "Reason: GeminiAI billing export table was not found in dataset 'billing_data'."
         in result.output
     )
-    assert (
+    assert (  # nosec B101
         "Error: GeminiAI billing export table was not found in dataset 'billing_data'."
         not in result.output
     )
@@ -384,12 +384,12 @@ def test_geminiai_rate_limit_preserves_payload_and_updates_only_its_idle_state(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json", "--force"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     output = json.loads(result.output)
-    assert output["payload"]["geminiai"]["raw"]["source"] == "cached-geminiai"
-    assert output["status"]["geminiai"]["30d"]["result"] == "FAIL"
-    assert output["status"]["geminiai"]["30d"]["status_code"] == 429
+    assert output["payload"]["geminiai"]["raw"]["source"] == "cached-geminiai"  # nosec B101
+    assert output["status"]["geminiai"]["30d"]["result"] == "FAIL"  # nosec B101
+    assert output["status"]["geminiai"]["30d"]["status_code"] == 429  # nosec B101
 
     idle_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
     geminiai_state = idle_state[ProviderName.GEMINIAI.value]
@@ -402,5 +402,5 @@ def test_geminiai_rate_limit_preserves_payload_and_updates_only_its_idle_state(
         openrouter_state["idle_until_timestamp"]
         - openrouter_state["last_success_timestamp"]
     )
-    assert 899 <= geminiai_delta <= 901
-    assert 299 <= openrouter_delta <= 301
+    assert 899 <= geminiai_delta <= 901  # nosec B101
+    assert 299 <= openrouter_delta <= 301  # nosec B101

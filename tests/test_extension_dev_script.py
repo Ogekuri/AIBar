@@ -8,7 +8,7 @@ No desktop, network, installed extension or user configuration is modified.
 """
 
 import os
-import subprocess
+import subprocess  # nosec B404
 from pathlib import Path
 
 import pytest
@@ -83,12 +83,12 @@ def test_launch_installs_before_windowed_shared_bus(launcher) -> None:
     @satisfies TST-076, REQ-031, REQ-178, REQ-185
     """
     script, env, events = launcher
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603
         ["/bin/bash", str(script)], check=False, env=env, capture_output=True,
         text=True, timeout=10,
     )
-    assert result.returncode == 0, result.stderr
-    assert events.read_text().splitlines() == [
+    assert result.returncode == 0, result.stderr  # nosec B101
+    assert events.read_text().splitlines() == [  # nosec B101
         "install:gnome-install",
         (
             "bus:-- scripts/aibar-nested-debug-session.sh "
@@ -121,13 +121,13 @@ def test_prerequisite_failure_precedes_install(
     @satisfies REQ-033, REQ-186, TST-076
     """
     script, env, events = launcher
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603
         ["/bin/bash", str(script), *arguments], check=False, env={**env, **overrides},
         capture_output=True, text=True, timeout=10,
     )
-    assert result.returncode != 0
-    assert diagnostic in result.stderr
-    assert not events.exists()
+    assert result.returncode != 0  # nosec B101
+    assert diagnostic in result.stderr  # nosec B101
+    assert not events.exists()  # nosec B101
 
 
 @pytest.mark.parametrize("boundary", ["INSTALL_STATUS", "LAUNCH_STATUS"])
@@ -141,10 +141,10 @@ def test_subprocess_failure_is_propagated(launcher, boundary: str) -> None:
     @satisfies REQ-031, REQ-185, TST-076
     """
     script, env, events = launcher
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603
         ["/bin/bash", str(script)], check=False, env={**env, boundary: "7"},
         capture_output=True, text=True, timeout=10,
     )
-    assert result.returncode == 7
+    assert result.returncode == 7  # nosec B101
     if boundary == "INSTALL_STATUS":
-        assert events.read_text().splitlines() == ["install:gnome-install"]
+        assert events.read_text().splitlines() == ["install:gnome-install"]  # nosec B101

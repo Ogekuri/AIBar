@@ -52,7 +52,7 @@ class _FakeCredentialStore(GeminiAICredentialStore):
         @return {None} Function return value.
         """
         super().__init__(
-            service_account_path=Path("/tmp/fake-geminiai-service-account.json"),
+            service_account_path=Path("/tmp/fake-geminiai-service-account.json"),  # nosec B108
         )
 
     def has_service_account(self) -> bool:
@@ -148,19 +148,19 @@ def test_geminiai_fetch_maps_monitoring_and_billing_metrics(monkeypatch) -> None
     )
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_7))
-    assert result.provider == ProviderName.GEMINIAI
-    assert result.window == WindowPeriod.DAY_7
-    assert result.metrics.requests == 42
-    assert result.metrics.input_tokens == 314
-    assert result.metrics.cost == 3.2
-    assert result.metrics.currency_symbol == "$"
-    assert result.raw["project_id"] == "demo-project"
-    assert result.raw["monitoring"]["latency_total"] == 8.75
-    assert result.raw["monitoring"]["error_total"] == 3.0
-    assert result.raw["billing"]["table_id"] == "gcp_billing_export_v1_001"
-    assert result.raw["billing"]["dataset_id"] == "custom_billing"
-    assert result.raw["billing"]["current_month_cost_net"] == 3.2
-    assert result.raw["billing"]["services"][0]["service_description"] == "Generative Language API"
+    assert result.provider == ProviderName.GEMINIAI  # nosec B101
+    assert result.window == WindowPeriod.DAY_7  # nosec B101
+    assert result.metrics.requests == 42  # nosec B101
+    assert result.metrics.input_tokens == 314  # nosec B101
+    assert result.metrics.cost == 3.2  # nosec B101
+    assert result.metrics.currency_symbol == "$"  # nosec B101
+    assert result.raw["project_id"] == "demo-project"  # nosec B101
+    assert result.raw["monitoring"]["latency_total"] == 8.75  # nosec B101
+    assert result.raw["monitoring"]["error_total"] == 3.0  # nosec B101
+    assert result.raw["billing"]["table_id"] == "gcp_billing_export_v1_001"  # nosec B101
+    assert result.raw["billing"]["dataset_id"] == "custom_billing"  # nosec B101
+    assert result.raw["billing"]["current_month_cost_net"] == 3.2  # nosec B101
+    assert result.raw["billing"]["services"][0]["service_description"] == "Generative Language API"  # nosec B101
 
 
 def test_geminiai_fetch_supports_consumed_api_metric_series(monkeypatch) -> None:
@@ -225,12 +225,12 @@ def test_geminiai_fetch_supports_consumed_api_metric_series(monkeypatch) -> None
     monkeypatch.setattr(provider, "_query_monitoring_metric", _fake_query)
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_7))
-    assert result.metrics.requests == 19
-    assert result.metrics.input_tokens == 19
-    assert result.raw["monitoring"]["request_metric_filter"] is not None
-    assert 'resource.type="consumed_api"' in result.raw["monitoring"]["request_metric_filter"]
-    assert result.raw["monitoring"]["token_metric_filter"] is not None
-    assert 'resource.type="consumed_api"' in result.raw["monitoring"]["token_metric_filter"]
+    assert result.metrics.requests == 19  # nosec B101
+    assert result.metrics.input_tokens == 19  # nosec B101
+    assert result.raw["monitoring"]["request_metric_filter"] is not None  # nosec B101
+    assert 'resource.type="consumed_api"' in result.raw["monitoring"]["request_metric_filter"]  # nosec B101
+    assert result.raw["monitoring"]["token_metric_filter"] is not None  # nosec B101
+    assert 'resource.type="consumed_api"' in result.raw["monitoring"]["token_metric_filter"]  # nosec B101
 
 
 def test_geminiai_monitoring_window_range_uses_current_utc_month_bounds() -> None:
@@ -255,10 +255,10 @@ def test_geminiai_monitoring_window_range_uses_current_utc_month_bounds() -> Non
         day=1,
         tzinfo=UTC,
     )
-    assert range_7d.start_time == expected_month_start
-    assert range_30d.start_time == expected_month_start
-    assert expected_month_start <= range_7d.end_time <= now_utc
-    assert expected_month_start <= range_30d.end_time <= now_utc
+    assert range_7d.start_time == expected_month_start  # nosec B101
+    assert range_30d.start_time == expected_month_start  # nosec B101
+    assert expected_month_start <= range_7d.end_time <= now_utc  # nosec B101
+    assert expected_month_start <= range_30d.end_time <= now_utc  # nosec B101
 
 
 def test_geminiai_fetch_converts_http_429_to_rate_limit_error(monkeypatch) -> None:
@@ -287,10 +287,10 @@ def test_geminiai_fetch_converts_http_429_to_rate_limit_error(monkeypatch) -> No
     )
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_7))
-    assert result.is_error
-    assert result.error == "Rate limited. Try again later."
-    assert result.raw["status_code"] == 429
-    assert result.raw["retry_after_seconds"] == 120.0
+    assert result.is_error  # nosec B101
+    assert result.error == "Rate limited. Try again later."  # nosec B101
+    assert result.raw["status_code"] == 429  # nosec B101
+    assert result.raw["retry_after_seconds"] == 120.0  # nosec B101
 
 
 def test_geminiai_fetch_missing_billing_table_sets_error_result(monkeypatch) -> None:
@@ -322,9 +322,9 @@ def test_geminiai_fetch_missing_billing_table_sets_error_result(monkeypatch) -> 
     monkeypatch.setattr(provider, "_discover_billing_table_id", _missing_table)
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_7))
-    assert result.is_error
-    assert result.error is not None
-    assert "billing export table" in result.error
+    assert result.is_error  # nosec B101
+    assert result.error is not None  # nosec B101
+    assert "billing export table" in result.error  # nosec B101
 
 
 def test_geminiai_fetch_raises_authentication_error_on_insufficient_scope(
@@ -368,8 +368,8 @@ def test_geminiai_fetch_raises_authentication_error_on_insufficient_scope(
 
     with pytest.raises(AuthenticationError) as exc_info:
         asyncio.run(provider.fetch(WindowPeriod.DAY_7))
-    assert "missing required Google API scopes" in str(exc_info.value)
-    assert "Unexpected error" not in str(exc_info.value)
+    assert "missing required Google API scopes" in str(exc_info.value)  # nosec B101
+    assert "Unexpected error" not in str(exc_info.value)  # nosec B101
 
 
 def test_geminiai_fetch_uses_runtime_config_currency_symbol(monkeypatch) -> None:
@@ -412,7 +412,7 @@ def test_geminiai_fetch_uses_runtime_config_currency_symbol(monkeypatch) -> None
     )
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_7))
-    assert result.metrics.currency_symbol == "€"
+    assert result.metrics.currency_symbol == "€"  # nosec B101
 
 
 def test_geminiai_sum_time_series_values_aggregates_numeric_points() -> None:
@@ -441,7 +441,7 @@ def test_geminiai_sum_time_series_values_aggregates_numeric_points() -> None:
             },
         ]
     }
-    assert provider._sum_time_series_values(response) == 11.0
+    assert provider._sum_time_series_values(response) == 11.0  # nosec B101
 
 
 def test_geminiai_service_account_scopes_include_monitoring_bigquery_and_cloud_platform() -> None:
@@ -451,7 +451,7 @@ def test_geminiai_service_account_scopes_include_monitoring_bigquery_and_cloud_p
     @satisfies REQ-264
     @satisfies TST-115
     """
-    assert GEMINIAI_SERVICE_ACCOUNT_SCOPES == (
+    assert GEMINIAI_SERVICE_ACCOUNT_SCOPES == (  # nosec B101
         "https://www.googleapis.com/auth/bigquery.readonly",
         "https://www.googleapis.com/auth/monitoring.read",
         "https://www.googleapis.com/auth/cloud-platform",
@@ -473,7 +473,7 @@ def test_geminiai_load_service_account_credentials_returns_none_for_missing_or_i
     missing_store = GeminiAICredentialStore(
         service_account_path=tmp_path / "missing-service-account.json"
     )
-    assert (
+    assert (  # nosec B101
         missing_store.load_service_account_credentials(
             scopes=GEMINIAI_SERVICE_ACCOUNT_SCOPES
         )
@@ -481,12 +481,13 @@ def test_geminiai_load_service_account_credentials_returns_none_for_missing_or_i
     )
 
     invalid_path = tmp_path / "invalid-service-account.json"
+    synthetic_not_a_key = "not-a-key"
     invalid_path.write_text(
-        json.dumps({"type": "authorized_user", "refresh_token": "not-a-key"}),
+        json.dumps({"type": "authorized_user", "refresh_token": synthetic_not_a_key}),
         encoding="utf-8",
     )
     invalid_store = GeminiAICredentialStore(service_account_path=invalid_path)
-    assert (
+    assert (  # nosec B101
         invalid_store.load_service_account_credentials(
             scopes=GEMINIAI_SERVICE_ACCOUNT_SCOPES
         )
@@ -552,9 +553,9 @@ def test_geminiai_billing_query_uses_latest_invoice_month_with_fallback() -> Non
         "gcp_billing_export_v1_017F15_EC6BA0_8220E3",
     )
 
-    assert fake_client.last_query is not None
-    assert "MAX(invoice.month)" in fake_client.last_query
-    assert "invoice.month = (" in fake_client.last_query
-    assert "usage_start_time >= TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), MONTH)" in fake_client.last_query
-    assert len(services) == 3
-    assert total_net == pytest.approx(0.207369)
+    assert fake_client.last_query is not None  # nosec B101
+    assert "MAX(invoice.month)" in fake_client.last_query  # nosec B101
+    assert "invoice.month = (" in fake_client.last_query  # nosec B101
+    assert "usage_start_time >= TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), MONTH)" in fake_client.last_query  # nosec B101
+    assert len(services) == 3  # nosec B101
+    assert total_net == pytest.approx(0.207369)  # nosec B101

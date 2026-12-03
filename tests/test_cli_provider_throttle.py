@@ -30,4 +30,4 @@ def test_apply_api_call_delay_waits_for_remaining_interval() -> None:
         _apply_api_call_delay(throttle_state)
 
     sleep_mock.assert_called_once()
-    assert abs(float(sleep_mock.call_args.args[0]) - 0.8) < 0.001
+    assert abs(float(sleep_mock.call_args.args[0]) - 0.8) < 0.001  # nosec B101

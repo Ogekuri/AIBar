@@ -21,7 +21,7 @@ option behavior for `--version`.
 """
 
 import json
-import subprocess
+import subprocess  # nosec B404
 import time
 import urllib.request
 from pathlib import Path
@@ -62,9 +62,9 @@ def test_preflight_runs_before_invalid_argument_diagnostics(
     runner = CliRunner()
     result = runner.invoke(main, ["--invalid-option"])
 
-    assert result.exit_code != 0
-    assert result.output.startswith(f"{marker_text}\n")
-    assert "No such option" in result.output
+    assert result.exit_code != 0  # nosec B101
+    assert result.output.startswith(f"{marker_text}\n")  # nosec B101
+    assert "No such option" in result.output  # nosec B101
 
 
 def test_startup_idle_gating_skips_http_until_expired(
@@ -104,14 +104,14 @@ def test_startup_idle_gating_skips_http_until_expired(
         idle_until_epoch=now_epoch + 120,
     )
     _REAL_STARTUP_PREFLIGHT()
-    assert fetch_calls == []
+    assert fetch_calls == []  # nosec B101
 
     cli_module._save_startup_idle_state(
         last_success_epoch=now_epoch - 10,
         idle_until_epoch=now_epoch - 1,
     )
     _REAL_STARTUP_PREFLIGHT()
-    assert fetch_calls == ["called"]
+    assert fetch_calls == ["called"]  # nosec B101
 
 
 def test_successful_startup_check_writes_idle_state_schema(
@@ -142,21 +142,21 @@ def test_successful_startup_check_writes_idle_state_schema(
 
     _REAL_STARTUP_PREFLIGHT()
     state_path = cli_module._startup_idle_state_path()
-    assert state_path.exists()
-    assert state_path.name == "check_version_idle-time.json"
-    assert state_path.parent == tmp_path / ".cache" / "aibar"
-    assert state_path.parent.exists()
+    assert state_path.exists()  # nosec B101
+    assert state_path.name == "check_version_idle-time.json"  # nosec B101
+    assert state_path.parent == tmp_path / ".cache" / "aibar"  # nosec B101
+    assert state_path.parent.exists()  # nosec B101
 
     payload = json.loads(state_path.read_text(encoding="utf-8"))
-    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_EPOCH_KEY], int)
-    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_HUMAN_KEY], str)
-    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_EPOCH_KEY], int)
-    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_HUMAN_KEY], str)
+    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_EPOCH_KEY], int)  # nosec B101
+    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_HUMAN_KEY], str)  # nosec B101
+    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_EPOCH_KEY], int)  # nosec B101
+    assert isinstance(payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_HUMAN_KEY], str)  # nosec B101
     delta = (
         payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_EPOCH_KEY]
         - payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_EPOCH_KEY]
     )
-    assert delta == cli_module._STARTUP_IDLE_DELAY_SECONDS
+    assert delta == cli_module._STARTUP_IDLE_DELAY_SECONDS  # nosec B101
 
 
 def test_http_429_uses_max_retry_after_and_idle_delay_floor(
@@ -208,14 +208,14 @@ def test_http_429_uses_max_retry_after_and_idle_delay_floor(
     cli_module._save_startup_idle_state(last_success_epoch=9_000, idle_until_epoch=0)
     _REAL_STARTUP_PREFLIGHT()
     first_payload = json.loads(cli_module._startup_idle_state_path().read_text(encoding="utf-8"))
-    assert first_payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_EPOCH_KEY] == 10_300
-    assert first_payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_EPOCH_KEY] == 9_000
+    assert first_payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_EPOCH_KEY] == 10_300  # nosec B101
+    assert first_payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_EPOCH_KEY] == 9_000  # nosec B101
 
     current_time["value"] = 10_600.0
     _REAL_STARTUP_PREFLIGHT()
     second_payload = json.loads(cli_module._startup_idle_state_path().read_text(encoding="utf-8"))
-    assert second_payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_EPOCH_KEY] == 11_500
-    assert second_payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_EPOCH_KEY] == 9_000
+    assert second_payload[cli_module._STARTUP_IDLE_STATE_IDLE_UNTIL_EPOCH_KEY] == 11_500  # nosec B101
+    assert second_payload[cli_module._STARTUP_IDLE_STATE_LAST_SUCCESS_EPOCH_KEY] == 9_000  # nosec B101
 
 
 @pytest.mark.parametrize(
@@ -264,7 +264,7 @@ def test_lifecycle_flags_execute_uv_commands_and_propagate_exit_code(
         @param check {bool} Subprocess check argument.
         @return {subprocess.CompletedProcess[str]} Completed process stub.
         """
-        assert check is False
+        assert check is False  # nosec B101
         observed_commands.append(command)
         return subprocess.CompletedProcess(command, returncode=7)
 
@@ -279,14 +279,14 @@ def test_lifecycle_flags_execute_uv_commands_and_propagate_exit_code(
     runner = CliRunner()
     result = runner.invoke(main, [flag])
 
-    assert result.exit_code == 7
-    assert observed_commands == [expected_command]
+    assert result.exit_code == 7  # nosec B101
+    assert observed_commands == [expected_command]  # nosec B101
     if flag == "--uninstall":
-        assert not startup_state_path.exists()
-        assert not startup_state_path.parent.exists()
+        assert not startup_state_path.exists()  # nosec B101
+        assert not startup_state_path.parent.exists()  # nosec B101
     else:
-        assert startup_state_path.exists()
-        assert startup_cache_sentinel_path.exists()
+        assert startup_state_path.exists()  # nosec B101
+        assert startup_cache_sentinel_path.exists()  # nosec B101
 
 
 @pytest.mark.parametrize(
@@ -354,13 +354,13 @@ def test_lifecycle_flags_on_non_linux_emit_manual_guidance_without_subprocess(
     runner = CliRunner()
     result = runner.invoke(main, [flag])
 
-    assert result.exit_code == 1
-    assert observed_commands == []
-    assert f"{flag} is supported only on Linux." in result.output
-    assert f"Detected OS: {detected_os}." in result.output
-    assert f"Run manually: {' '.join(expected_command)}" in result.output
-    assert startup_state_path.exists()
-    assert startup_cache_sentinel_path.exists()
+    assert result.exit_code == 1  # nosec B101
+    assert observed_commands == []  # nosec B101
+    assert f"{flag} is supported only on Linux." in result.output  # nosec B101
+    assert f"Detected OS: {detected_os}." in result.output  # nosec B101
+    assert f"Run manually: {' '.join(expected_command)}" in result.output  # nosec B101
+    assert startup_state_path.exists()  # nosec B101
+    assert startup_cache_sentinel_path.exists()  # nosec B101
 
 
 def test_upgrade_force_flag_executes_forced_pypi_command_and_propagates_exit_code(
@@ -389,7 +389,7 @@ def test_upgrade_force_flag_executes_forced_pypi_command_and_propagates_exit_cod
         @param check {bool} Subprocess check argument.
         @return {subprocess.CompletedProcess[str]} Completed process stub.
         """
-        assert check is False
+        assert check is False  # nosec B101
         observed_commands.append(command)
         return subprocess.CompletedProcess(command, returncode=7)
 
@@ -423,8 +423,8 @@ def test_upgrade_force_flag_executes_forced_pypi_command_and_propagates_exit_cod
         "--reinstall",
         "--refresh",
     ]
-    assert result.exit_code == 7
-    assert observed_commands == [expected_command]
+    assert result.exit_code == 7  # nosec B101
+    assert observed_commands == [expected_command]  # nosec B101
 
 
 def test_upgrade_develop_force_executes_forced_github_command_and_propagates_exit_code(
@@ -454,7 +454,7 @@ def test_upgrade_develop_force_executes_forced_github_command_and_propagates_exi
         @param check {bool} Subprocess check argument.
         @return {subprocess.CompletedProcess[str]} Completed process stub.
         """
-        assert check is False
+        assert check is False  # nosec B101
         observed_commands.append(command)
         return subprocess.CompletedProcess(command, returncode=5)
 
@@ -489,8 +489,8 @@ def test_upgrade_develop_force_executes_forced_github_command_and_propagates_exi
         "--refresh",
         "git+https://github.com/Ogekuri/aibar@v1.2.3",
     ]
-    assert result.exit_code == 5
-    assert observed_commands == [expected_command]
+    assert result.exit_code == 5  # nosec B101
+    assert observed_commands == [expected_command]  # nosec B101
 
 
 def test_upgrade_force_flag_on_non_linux_emits_forced_manual_guidance(
@@ -545,10 +545,10 @@ def test_upgrade_force_flag_on_non_linux_emits_forced_manual_guidance(
     runner = CliRunner()
     result = runner.invoke(main, ["--upgrade", "--force"])
 
-    assert result.exit_code == 1
-    assert observed_commands == []
-    assert "--upgrade is supported only on Linux." in result.output
-    assert (
+    assert result.exit_code == 1  # nosec B101
+    assert observed_commands == []  # nosec B101
+    assert "--upgrade is supported only on Linux." in result.output  # nosec B101
+    assert (  # nosec B101
         "Run manually: uv tool install aibar --force --reinstall --refresh"
         in result.output
     )
@@ -599,8 +599,8 @@ def test_force_flag_without_upgrade_does_not_execute_lifecycle(
     runner = CliRunner()
     result = runner.invoke(main, ["--force"])
 
-    assert result.exit_code == 0
-    assert observed_commands == []
+    assert result.exit_code == 0  # nosec B101
+    assert observed_commands == []  # nosec B101
 
 
 def test_version_prints_installed_version_without_dispatch(
@@ -642,10 +642,10 @@ def test_version_prints_installed_version_without_dispatch(
     bypass_result = runner.invoke(main, ["--version", "show"])
 
     for result in (version_result, bypass_result):
-        assert result.exit_code == 0
-        assert result.output.splitlines()[0] == f"Current Installed : {__version__}"
-        assert "Latest @ PyPI     : 9.9.9" in result.output
-        assert "Latest @ GitHub   : 9.9.9" in result.output
+        assert result.exit_code == 0  # nosec B101
+        assert result.output.splitlines()[0] == f"Current Installed : {__version__}"  # nosec B101
+        assert "Latest @ PyPI     : 9.9.9" in result.output  # nosec B101
+        assert "Latest @ GitHub   : 9.9.9" in result.output  # nosec B101
 
 
 def test_ver_alias_prints_installed_version_without_dispatch(
@@ -687,12 +687,12 @@ def test_ver_alias_prints_installed_version_without_dispatch(
     ver_result = runner.invoke(main, ["--ver"])
     ver_bypass_result = runner.invoke(main, ["--ver", "show"])
 
-    assert ver_result.exit_code == 0
-    assert ver_bypass_result.exit_code == 0
-    assert ver_result.output == version_result.output
-    assert ver_bypass_result.output.splitlines()[0] == f"Current Installed : {__version__}"
-    assert "Latest @ PyPI     : 9.9.9" in ver_bypass_result.output
-    assert "Latest @ GitHub   : 9.9.9" in ver_bypass_result.output
+    assert ver_result.exit_code == 0  # nosec B101
+    assert ver_bypass_result.exit_code == 0  # nosec B101
+    assert ver_result.output == version_result.output  # nosec B101
+    assert ver_bypass_result.output.splitlines()[0] == f"Current Installed : {__version__}"  # nosec B101
+    assert "Latest @ PyPI     : 9.9.9" in ver_bypass_result.output  # nosec B101
+    assert "Latest @ GitHub   : 9.9.9" in ver_bypass_result.output  # nosec B101
 
 
 def test_version_flags_force_startup_online_check_bypassing_idle_gate(
@@ -761,8 +761,8 @@ def test_version_flags_force_startup_online_check_bypassing_idle_gate(
     runner = CliRunner()
     version_result = runner.invoke(main, ["--version"])
 
-    assert version_result.exit_code == 0
-    assert fetch_calls == ["called"]
+    assert version_result.exit_code == 0  # nosec B101
+    assert fetch_calls == ["called"]  # nosec B101
 
 
 def test_startup_fetch_queries_pypi_json_and_parses_info_version(
@@ -822,7 +822,7 @@ def test_startup_fetch_queries_pypi_json_and_parses_info_version(
 
     response = cli_module._fetch_startup_latest_release()
 
-    assert observed_urls == ["https://pypi.org/pypi/aibar/json"]
-    assert response.latest_version == "9.9.9"
-    assert response.status_code == 200
-    assert response.error_message is None
+    assert observed_urls == ["https://pypi.org/pypi/aibar/json"]  # nosec B101
+    assert response.latest_version == "9.9.9"  # nosec B101
+    assert response.status_code == 200  # nosec B101
+    assert response.error_message is None  # nosec B101

@@ -13,7 +13,7 @@ screenshot capture logic.
 
 import os
 import signal
-import subprocess
+import subprocess  # nosec B404
 import time
 from pathlib import Path
 
@@ -52,11 +52,11 @@ def test_wrapper_launches_argv_in_background_and_traps_signals() -> None:
     @satisfies REQ-179
     """
     source = read_debug_wrapper_source()
-    assert '"$@" &' in source
-    assert "trap 'terminate_session 130' INT" in source
-    assert "trap 'terminate_session 143' TERM" in source
-    assert "trap cleanup EXIT" in source
-    assert 'kill "$shell_pid"' in source
+    assert '"$@" &' in source  # nosec B101
+    assert "trap 'terminate_session 130' INT" in source  # nosec B101
+    assert "trap 'terminate_session 143' TERM" in source  # nosec B101
+    assert "trap cleanup EXIT" in source  # nosec B101
+    assert 'kill "$shell_pid"' in source  # nosec B101
 
 
 def test_wrapper_starts_interactive_debug_shell_after_settle() -> None:
@@ -69,8 +69,8 @@ def test_wrapper_starts_interactive_debug_shell_after_settle() -> None:
     @satisfies REQ-180
     """
     source = read_debug_wrapper_source()
-    assert "AIBAR_NESTED_SETTLE_SECONDS:-3" in source
-    assert "bash --noprofile --norc -i" in source
+    assert "AIBAR_NESTED_SETTLE_SECONDS:-3" in source  # nosec B101
+    assert "bash --noprofile --norc -i" in source  # nosec B101
 
 
 def test_wrapper_prints_extension_inspection_guidance() -> None:
@@ -82,10 +82,10 @@ def test_wrapper_prints_extension_inspection_guidance() -> None:
     @satisfies REQ-181
     """
     source = read_debug_wrapper_source()
-    assert "gnome-extensions info aibar@aibar.panel" in source
-    assert "gnome-extensions list --enabled" in source
-    assert "aibar show --json --force" in source
-    assert "aibar doctor" in source
+    assert "gnome-extensions info aibar@aibar.panel" in source  # nosec B101
+    assert "gnome-extensions list --enabled" in source  # nosec B101
+    assert "aibar show --json --force" in source  # nosec B101
+    assert "aibar doctor" in source  # nosec B101
 
 
 def test_wrapper_terminates_nested_shell_on_debug_shell_exit() -> None:
@@ -97,9 +97,9 @@ def test_wrapper_terminates_nested_shell_on_debug_shell_exit() -> None:
     @satisfies REQ-182
     """
     source = read_debug_wrapper_source()
-    assert "reaped_status=$?" in source
-    assert 'exit "$reaped_status"' in source
-    assert "wait -n" in source
+    assert "reaped_status=$?" in source  # nosec B101
+    assert 'exit "$reaped_status"' in source  # nosec B101
+    assert "wait -n" in source  # nosec B101
 
 
 def test_debug_surface_contains_no_screenshot_logic() -> None:
@@ -114,11 +114,11 @@ def test_debug_surface_contains_no_screenshot_logic() -> None:
     dev_source = DEV_SCRIPT_PATH.read_text(encoding="utf-8")
     wrapper_source = read_debug_wrapper_source()
     for source in (dev_source, wrapper_source):
-        assert "Shell.Screenshot" not in source
-        assert "gdbus" not in source
-        assert "nested-shell-snapshot" not in source
-        assert "observe-nested-session" not in source
-    assert not OBSERVER_REMNANT_PATH.exists()
+        assert "Shell.Screenshot" not in source  # nosec B101
+        assert "gdbus" not in source  # nosec B101
+        assert "nested-shell-snapshot" not in source  # nosec B101
+        assert "observe-nested-session" not in source  # nosec B101
+    assert not OBSERVER_REMNANT_PATH.exists()  # nosec B101
 
 
 def _write_executable(path: Path, body: str) -> None:
@@ -212,7 +212,7 @@ def _start_wrapper(
     @param stdin {int} Stdin fileno for the wrapper (DEVNULL or PIPE).
     @return {subprocess.Popen} Wrapper process handle.
     """
-    return subprocess.Popen(
+    return subprocess.Popen(  # nosec B603
         ["/bin/bash", str(DEBUG_WRAPPER_PATH), str(nested)],
         env={**env, "AIBAR_NESTED_SETTLE_SECONDS": str(settle)},
         stdin=stdin,
@@ -256,14 +256,14 @@ def test_sigint_during_settle_exits_wrapper_without_debug_shell(
     proc = _start_wrapper(env, nested, settle=4)
     try:
         _wait_for_event(events, "nested-start")
-        assert proc.poll() is None
+        assert proc.poll() is None  # nosec B101
         time.sleep(1.0)
         proc.send_signal(signal.SIGINT)
         returncode = proc.wait(timeout=EVENT_TIMEOUT_SECONDS)
     finally:
         _stop_wrapper(proc)
-    assert returncode == 130
-    assert events.read_text(encoding="utf-8").splitlines() == ["nested-start"]
+    assert returncode == 130  # nosec B101
+    assert events.read_text(encoding="utf-8").splitlines() == ["nested-start"]  # nosec B101
 
 
 def test_sigint_during_debug_shell_terminates_whole_session(
@@ -291,8 +291,8 @@ def test_sigint_during_debug_shell_terminates_whole_session(
     finally:
         _stop_wrapper(proc)
     observed = events.read_text(encoding="utf-8").splitlines()
-    assert returncode == 130
-    assert observed == ["nested-start", "debug-start"]
+    assert returncode == 130  # nosec B101
+    assert observed == ["nested-start", "debug-start"]  # nosec B101
 
 
 def test_nested_shell_exit_terminates_debug_shell(
@@ -324,10 +324,10 @@ def test_nested_shell_exit_terminates_debug_shell(
     finally:
         _stop_wrapper(proc)
     observed = events.read_text(encoding="utf-8").splitlines()
-    assert returncode == 5
-    assert "nested-start" in observed
-    assert "nested-end" not in observed
-    assert "debug-end" not in observed
+    assert returncode == 5  # nosec B101
+    assert "nested-start" in observed  # nosec B101
+    assert "nested-end" not in observed  # nosec B101
+    assert "debug-end" not in observed  # nosec B101
 
 
 def test_debug_shell_exit_status_propagates_and_nested_shell_stops(
@@ -351,8 +351,8 @@ def test_debug_shell_exit_status_propagates_and_nested_shell_stops(
     finally:
         _stop_wrapper(proc)
     observed = events.read_text(encoding="utf-8").splitlines()
-    assert returncode == 7
-    assert observed == ["nested-start", "debug-start"]
+    assert returncode == 7  # nosec B101
+    assert observed == ["nested-start", "debug-start"]  # nosec B101
 
 
 def test_debug_shell_receives_wrapper_stdin(
@@ -381,7 +381,7 @@ def test_debug_shell_receives_wrapper_stdin(
     )
     try:
         _wait_for_event(events, "debug-start")
-        assert proc.stdin is not None
+        assert proc.stdin is not None  # nosec B101
         proc.stdin.write(b"hello-debug\n")
         proc.stdin.flush()
         _wait_for_event(events, "debug-input:hello-debug")
@@ -390,8 +390,8 @@ def test_debug_shell_receives_wrapper_stdin(
     finally:
         _stop_wrapper(proc)
     observed = events.read_text(encoding="utf-8").splitlines()
-    assert returncode == 130
-    assert observed == [
+    assert returncode == 130  # nosec B101
+    assert observed == [  # nosec B101
         "nested-start",
         "debug-start",
         "debug-input:hello-debug",

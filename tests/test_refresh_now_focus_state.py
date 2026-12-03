@@ -27,8 +27,8 @@ def test_refresh_now_button_restores_original_color_after_focus_loss() -> None:
     @return {None} Function return value.
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "function _resetMenuItemFocusVisualState(menuItem)" in source
-    assert "refreshItem.connect('key-focus-out', () => {" in source
-    assert "_resetMenuItemFocusVisualState(refreshItem);" in source
-    assert "menuItem.remove_style_pseudo_class('focus');" in source
-    assert "menuItem.remove_style_pseudo_class('active');" in source
+    assert "function _resetMenuItemFocusVisualState(menuItem)" in source  # nosec B101
+    assert "refreshItem.connect('key-focus-out', () => {" in source  # nosec B101
+    assert "_resetMenuItemFocusVisualState(refreshItem);" in source  # nosec B101
+    assert "menuItem.remove_style_pseudo_class('focus');" in source  # nosec B101
+    assert "menuItem.remove_style_pseudo_class('active');" in source  # nosec B101

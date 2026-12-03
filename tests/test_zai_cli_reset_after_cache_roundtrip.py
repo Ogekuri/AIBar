@@ -90,7 +90,7 @@ def test_zai_resets_in_renders_after_cache_roundtrip() -> None:
 
     lines = _build_zai_quota_lines(result)
     reset_lines = [line for line in lines if line.startswith("Resets in:")]
-    assert len(reset_lines) == 3, f"expected 3 reset lines, got {reset_lines!r}"
+    assert len(reset_lines) == 3, f"expected 3 reset lines, got {reset_lines!r}"  # nosec B101
 
 
 def test_zai_panel_renders_resets_in_after_cache_roundtrip() -> None:
@@ -108,7 +108,7 @@ def test_zai_panel_renders_resets_in_after_cache_roundtrip() -> None:
     panel_reset_lines = [
         line for line in panel_lines if line.startswith("Resets in:")
     ]
-    assert len(panel_reset_lines) == 3, (
+    assert len(panel_reset_lines) == 3, (  # nosec B101
         f"expected 3 panel reset lines, got {panel_reset_lines!r}"
     )
 
@@ -127,4 +127,4 @@ def test_zai_resets_in_renders_in_memory_fresh_fetch() -> None:
 
     lines = _build_zai_quota_lines(result)
     reset_lines = [line for line in lines if line.startswith("Resets in:")]
-    assert len(reset_lines) == 3, f"expected 3 reset lines, got {reset_lines!r}"
+    assert len(reset_lines) == 3, f"expected 3 reset lines, got {reset_lines!r}"  # nosec B101

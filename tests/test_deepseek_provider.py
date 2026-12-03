@@ -13,7 +13,7 @@ provider ordering with rose style classes.
 
 import asyncio
 import json
-import subprocess
+import subprocess  # nosec B404
 from pathlib import Path
 from typing import Any, Self
 
@@ -160,20 +160,20 @@ def test_balance_mapping_preserves_fixed_window_and_null_counters() -> None:
     provider = DeepSeekProvider(api_key="deepseek-key")
     result = provider._parse_response(dict(BALANCE_PAYLOAD), WindowPeriod.DAY_30)
 
-    assert result.provider == ProviderName.DEEPSEEK
-    assert result.window == WindowPeriod.DAY_30
-    assert result.is_error is False
-    assert result.metrics.remaining == 12.5
-    assert result.metrics.limit is None
-    assert result.metrics.cost is None
-    assert result.metrics.total_cost is None
-    assert result.metrics.requests is None
-    assert result.metrics.input_tokens is None
-    assert result.metrics.output_tokens is None
-    assert result.metrics.usage_percent is None
-    assert result.metrics.currency_symbol == "$"
-    assert result.raw["is_available"] is True
-    assert result.raw["deepseek_balance_infos"] == [
+    assert result.provider == ProviderName.DEEPSEEK  # nosec B101
+    assert result.window == WindowPeriod.DAY_30  # nosec B101
+    assert result.is_error is False  # nosec B101
+    assert result.metrics.remaining == 12.5  # nosec B101
+    assert result.metrics.limit is None  # nosec B101
+    assert result.metrics.cost is None  # nosec B101
+    assert result.metrics.total_cost is None  # nosec B101
+    assert result.metrics.requests is None  # nosec B101
+    assert result.metrics.input_tokens is None  # nosec B101
+    assert result.metrics.output_tokens is None  # nosec B101
+    assert result.metrics.usage_percent is None  # nosec B101
+    assert result.metrics.currency_symbol == "$"  # nosec B101
+    assert result.raw["is_available"] is True  # nosec B101
+    assert result.raw["deepseek_balance_infos"] == [  # nosec B101
         {
             "currency": "USD",
             "currency_symbol": "$",
@@ -202,10 +202,10 @@ def test_fetch_ignores_requested_window_and_uses_bearer_headers(
 
     result = asyncio.run(provider.fetch(WindowPeriod.HOUR_5))
 
-    assert recorder["url"] == "https://api.deepseek.com/user/balance"
-    assert recorder["headers"]["Authorization"] == "Bearer deepseek-key"
-    assert recorder["headers"]["Accept"] == "application/json"
-    assert result.window == WindowPeriod.DAY_30
+    assert recorder["url"] == "https://api.deepseek.com/user/balance"  # nosec B101
+    assert recorder["headers"]["Authorization"] == "Bearer deepseek-key"  # nosec B101
+    assert recorder["headers"]["Accept"] == "application/json"  # nosec B101
+    assert result.window == WindowPeriod.DAY_30  # nosec B101
 
 
 def test_fetch_maps_authentication_and_rate_limit_failures(
@@ -229,10 +229,10 @@ def test_fetch_maps_authentication_and_rate_limit_failures(
         _FakeResponse(status_code=429, headers={"retry-after": "42"}),
     )
     rate_limited = asyncio.run(provider.fetch())
-    assert rate_limited.is_error is True
-    assert rate_limited.raw["status_code"] == 429
-    assert rate_limited.raw["retry_after_seconds"] == 42.0
-    assert rate_limited.raw["retry_after_unavailable"] is False
+    assert rate_limited.is_error is True  # nosec B101
+    assert rate_limited.raw["status_code"] == 429  # nosec B101
+    assert rate_limited.raw["retry_after_seconds"] == 42.0  # nosec B101
+    assert rate_limited.raw["retry_after_unavailable"] is False  # nosec B101
 
 
 def test_cli_panel_renders_balance_without_usage_counters() -> None:
@@ -255,21 +255,21 @@ def test_cli_panel_renders_balance_without_usage_counters() -> None:
     title, body_lines = _build_result_panel(ProviderName.DEEPSEEK, result)
     rendered = "\n".join(body_lines)
 
-    assert title == "DEEPSEEK"
-    assert "Status: OK" in body_lines
-    assert "Balance: " in rendered
-    assert "12.50" in rendered
-    assert "Topped up: " in rendered
-    assert "10.00" in rendered
-    assert "Granted: " in rendered
-    assert "2.50" in rendered
-    assert "Usage:" not in rendered
-    assert "Requests:" not in rendered
-    assert "Tokens:" not in rendered
-    assert "Spent:" not in rendered
-    assert "Cost:" not in rendered
-    assert "█" not in rendered
-    assert "░" not in rendered
+    assert title == "DEEPSEEK"  # nosec B101
+    assert "Status: OK" in body_lines  # nosec B101
+    assert "Balance: " in rendered  # nosec B101
+    assert "12.50" in rendered  # nosec B101
+    assert "Topped up: " in rendered  # nosec B101
+    assert "10.00" in rendered  # nosec B101
+    assert "Granted: " in rendered  # nosec B101
+    assert "2.50" in rendered  # nosec B101
+    assert "Usage:" not in rendered  # nosec B101
+    assert "Requests:" not in rendered  # nosec B101
+    assert "Tokens:" not in rendered  # nosec B101
+    assert "Spent:" not in rendered  # nosec B101
+    assert "Cost:" not in rendered  # nosec B101
+    assert "█" not in rendered  # nosec B101
+    assert "░" not in rendered  # nosec B101
 
 
 def test_gnome_extension_orders_deepseek_last_with_rose_surfaces() -> None:
@@ -289,32 +289,32 @@ def test_gnome_extension_orders_deepseek_last_with_rose_surfaces() -> None:
     stylesheet = STYLESHEET_PATH.read_text(encoding="utf-8")
     cli_source = CLI_PATH.read_text(encoding="utf-8")
 
-    assert (
+    assert (  # nosec B101
         "this._providerOrder = ['agy', 'openrouter', 'copilot', 'codex', 'openai', 'geminiai', 'zai', 'deepseek'];"
         in source
     )
-    assert "'zai',\n    'deepseek',\n]);" in source
-    assert "deepseek: true," in source
-    assert "deepseek: '30d'," in source
-    assert "deepseek: 'aibar-progress-provider-deepseek'," in source
-    assert "_panelDeepSeekBalanceLabel" in source
-    assert "aibar-tab-label-deepseek" in source
-    assert "this._panelDeepSeekBalanceLabel.set_text('');" in source
-    assert "this._panelDeepSeekBalanceLabel.hide();" in source
-    assert "['Balance', Number(metrics.remaining)]" in source
-    assert "['Topped up', deepseekRecord.topped_up_balance]" in source
-    assert "deepseekRows = [" in source
-    assert "['Granted', deepseekRecord.granted_balance]" in source
-    assert "`${deepseekRowLabel}: ${_boldWhiteMarkup(deepseekValueText)}`" in source
-    assert "deepseekMarkup.join('\\n')" in source
-    assert 'ProviderName.DEEPSEEK: "\\033[38;5;204m",' in cli_source
-    assert "const PROGRESS_BAR_PROVIDERS = new Set(['agy', 'openrouter', 'copilot', 'codex', 'zai']);" in source
-    assert "const API_COUNTER_PROVIDERS = new Set(['openai', 'codex', 'geminiai']);" in source
-    assert "const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);" in source
-    assert ".aibar-tab-label-deepseek {" in stylesheet
-    assert "#FF375F" in stylesheet
-    assert "#4D6BFE" not in stylesheet
-    assert "#FF375F" in stylesheet
+    assert "'zai',\n    'deepseek',\n]);" in source  # nosec B101
+    assert "deepseek: true," in source  # nosec B101
+    assert "deepseek: '30d'," in source  # nosec B101
+    assert "deepseek: 'aibar-progress-provider-deepseek'," in source  # nosec B101
+    assert "_panelDeepSeekBalanceLabel" in source  # nosec B101
+    assert "aibar-tab-label-deepseek" in source  # nosec B101
+    assert "this._panelDeepSeekBalanceLabel.set_text('');" in source  # nosec B101
+    assert "this._panelDeepSeekBalanceLabel.hide();" in source  # nosec B101
+    assert "['Balance', Number(metrics.remaining)]" in source  # nosec B101
+    assert "['Topped up', deepseekRecord.topped_up_balance]" in source  # nosec B101
+    assert "deepseekRows = [" in source  # nosec B101
+    assert "['Granted', deepseekRecord.granted_balance]" in source  # nosec B101
+    assert "`${deepseekRowLabel}: ${_boldWhiteMarkup(deepseekValueText)}`" in source  # nosec B101
+    assert "deepseekMarkup.join('\\n')" in source  # nosec B101
+    assert 'ProviderName.DEEPSEEK: "\\033[38;5;204m",' in cli_source  # nosec B101
+    assert "const PROGRESS_BAR_PROVIDERS = new Set(['agy', 'openrouter', 'copilot', 'codex', 'zai']);" in source  # nosec B101
+    assert "const API_COUNTER_PROVIDERS = new Set(['openai', 'codex', 'geminiai']);" in source  # nosec B101
+    assert "const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);" in source  # nosec B101
+    assert ".aibar-tab-label-deepseek {" in stylesheet  # nosec B101
+    assert "#FF375F" in stylesheet  # nosec B101
+    assert "#4D6BFE" not in stylesheet  # nosec B101
+    assert "#FF375F" in stylesheet  # nosec B101
 
 
 def test_gnome_extension_deepseek_card_omits_unavailable_cost_row() -> None:
@@ -330,12 +330,12 @@ def test_gnome_extension_deepseek_card_omits_unavailable_cost_row() -> None:
     @satisfies REQ-252
     @satisfies TST-112
     """
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603 B607
         ["node", "tests/fixtures/deepseek-card-cost.cjs", str(EXTENSION_PATH)],
         capture_output=True,
         text=True,
         timeout=30,
         check=False,
     )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "DeepSeek card cost suppression" in result.stdout
+    assert result.returncode == 0, result.stdout + result.stderr  # nosec B101
+    assert "DeepSeek card cost suppression" in result.stdout  # nosec B101

@@ -77,7 +77,7 @@ import os
 import platform
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 import textwrap
 import time
@@ -3094,7 +3094,7 @@ used-percentage metrics covering `G 7d`, `G 5h`, `CG 7d`, `CG 5h`, and `A 7d`.
 import asyncio
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 from typing import ClassVar
 from aibar.providers.base import (
 from aibar.config import get_api_call_timeout_seconds
@@ -3348,7 +3348,7 @@ from aibar.config import get_api_call_timeout_seconds
 ### class `class CodexCredentials` (L39-104)
 - @brief Define codex credentials component.
 - @details Encapsulates codex credentials state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- fn `def __init__(` `priv` (L45-51)
+- fn `def __init__(  # nosec B107` `priv` (L45-51)
   - @brief Define codex credentials component.
   - @details Encapsulates codex credentials state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
 - fn `def needs_refresh(self) -> bool` (L69-79)
@@ -3442,7 +3442,7 @@ from aibar.config import get_api_call_timeout_seconds
 |---|---|---|---|---|
 |`_resolve_provider_currency`|fn|priv|26-38|def _resolve_provider_currency(raw: dict, provider_name: ...|
 |`CodexCredentials`|class|pub|39-104|class CodexCredentials|
-|`CodexCredentials.__init__`|fn|priv|45-51|def __init__(|
+|`CodexCredentials.__init__`|fn|priv|45-51|def __init__(  # nosec B107|
 |`CodexCredentials.needs_refresh`|fn|pub|69-79|def needs_refresh(self) -> bool|
 |`CodexCredentials.from_auth_json`|fn|pub|81-104|def from_auth_json(cls, data: dict) -> "CodexCredentials"|
 |`CodexCredentialStore`|class|pub|105-194|class CodexCredentialStore|
@@ -3506,7 +3506,7 @@ from aibar.config import (
 - var `CLIENT_ID = "Iv1.b507a08c87ecfe98"` (L48)
 - var `SCOPES = "read:user"` (L49)
 - var `DEVICE_CODE_URL = "https://github.com/login/device/code"` (L51)
-- var `TOKEN_URL = "https://github.com/login/oauth/access_token"` (L52)
+- var `TOKEN_URL = "https://github.com/login/oauth/access_token"  # nosec B105` (L52)
 - fn `async def request_device_code(self) -> dict[str, Any]` (L54-80)
   - @brief Execute request device code.
   - @details Applies request device code logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
@@ -3701,7 +3701,7 @@ monetary value while leaving every usage counter unset.
   - @satisfies REQ-239
   - @satisfies REQ-243
   - @satisfies REQ-250
-- var `TOKEN_ENV_VAR = "DEEPSEEK_API_KEY"` (L43)
+- var `TOKEN_ENV_VAR = "DEEPSEEK_API_KEY"  # nosec B105` (L43)
 - fn `def __init__(self, api_key: str | None = None) -> None` `priv` (L45-62)
   - @brief Initialize DeepSeek provider with optional explicit API key.
   - @details When `api_key` is provided it takes precedence; otherwise the key is resolved from `Config.get_token(ProviderName.DEEPSEEK)` using the `DEEPSEEK_API_KEY` environment variable -> `~/.config/aibar/env` precedence chain.
@@ -3765,7 +3765,7 @@ monetary value while leaving every usage counter unset.
 
 ---
 
-# geminiai.py | Python | 946L | 41 symbols | 19 imports | 38 comments
+# geminiai.py | Python | 957L | 41 symbols | 19 imports | 48 comments
 > Path: `src/aibar/aibar/providers/geminiai.py`
 - @brief GeminiAI provider with Google service-account authentication, Cloud Monitoring, and BigQuery billing integration.
 - @details Implements service-account key credential persistence and validation,
@@ -3801,96 +3801,98 @@ from aibar.config import resolve_currency_symbol
 - var `GEMINIAI_PROJECT_ID_ENV_VAR = "GEMINIAI_PROJECT_ID"` (L43)
 - var `DEFAULT_BILLING_DATASET_ID = "billing_data"` (L44)
 - var `BILLING_TABLE_PREFIX = "gcp_billing_export_v1_"` (L45)
-### fn `def _to_rfc3339_utc(value: datetime) -> str` `priv` (L48-59)
+### fn `def _to_rfc3339_utc(value: datetime) -> str` `priv` (L92-103)
 - @brief Convert datetime to RFC3339 UTC string accepted by Google APIs.
 - @details Normalizes timezone awareness and strips microseconds to produce stable API query timestamps.
 - @param value {datetime} Input datetime value.
 - @return {str} RFC3339 UTC timestamp (e.g. `2026-03-08T11:00:00Z`).
+- @satisfies REQ-064
+- @satisfies REQ-065
 
-### fn `def _extract_http_status(error: HttpError) -> int` `priv` (L60-80)
+### fn `def _extract_http_status(error: HttpError) -> int` `priv` (L104-124)
 - @brief Extract integer HTTP status from Google API HttpError.
 - @details Returns `0` when status is unavailable to preserve deterministic error payload shape.
 - @param error {HttpError} Google API exception.
 - @return {int} HTTP status code or `0`.
 
-### fn `def _extract_retry_after_seconds(error: HttpError) -> float` `priv` (L81-104)
+### fn `def _extract_retry_after_seconds(error: HttpError) -> float` `priv` (L125-148)
 - @brief Extract retry-after seconds from HttpError response headers.
 - @details Reads `retry-after` case-insensitively and normalizes invalid values to `0.0`.
 - @param error {HttpError} Google API exception.
 - @return {float} Non-negative retry-after delay in seconds.
 
-### fn `def _has_retry_after_header(error: HttpError) -> bool` `priv` (L105-121)
+### fn `def _has_retry_after_header(error: HttpError) -> bool` `priv` (L149-165)
 - @brief Detect Retry-After header presence in Google HttpError response.
 - @details Evaluates case-insensitive `retry-after` header availability using `HttpError.resp.get(...)` access without parsing numeric values.
 - @param error {HttpError} Google API exception.
 - @return {bool} True when Retry-After header exists.
 
-### fn `def _extract_google_api_status(error: GoogleAPICallError) -> int` `priv` (L122-142)
+### fn `def _extract_google_api_status(error: GoogleAPICallError) -> int` `priv` (L166-186)
 - @brief Extract HTTP-like status code from Google API Core exceptions.
 - @details Normalizes exception `code` payloads to integer status values and returns `0` when status is unavailable.
 - @param error {GoogleAPICallError} Google API Core exception.
 - @return {int} Status code or `0`.
 
-### fn `def _is_scope_insufficient_error(error: Exception) -> bool` `priv` (L143-166)
+### fn `def _is_scope_insufficient_error(error: Exception) -> bool` `priv` (L187-210)
 - @brief Determine whether exception payload indicates authentication scope insufficiency.
 - @details Matches Google API error reason `ACCESS_TOKEN_SCOPE_INSUFFICIENT` and equivalent human-readable messages.
 - @param error {Exception} Exception to inspect.
 - @return {bool} True when the error indicates insufficient authentication scopes.
 
-### class `class GeminiAIWindowRange` `@dataclass(frozen=True)` (L168-177)
+### class `class GeminiAIWindowRange` `@dataclass(frozen=True)` (L212-221)
 - @brief Immutable time-range descriptor for one GeminiAI fetch window.
 - @details Encodes start and end UTC timestamps used for Monitoring API queries.
 
-### class `class GeminiAICredentialStore` (L178-294)
+### class `class GeminiAICredentialStore` (L222-338)
 - @brief Service-account credential persistence and validation helper for GeminiAI.
 - @details Manages service-account key JSON validation, verbatim key-file persistence, project-id extraction, and scoped Google credential construction.
-- fn `def __init__(` `priv` (L185-187)
+- fn `def __init__(` `priv` (L229-231)
   - @brief Service-account credential persistence and validation helper for GeminiAI.
   - @details Manages service-account key JSON validation, verbatim key-file
 persistence, project-id extraction, and scoped Google credential construction.
-- fn `def _ensure_config_dir(self) -> None` `priv` (L196-202)
+- fn `def _ensure_config_dir(self) -> None` `priv` (L240-246)
   - @brief Initialize credential store with optional custom file path.
   - @brief Create parent directories for the service-account key file when missing.
   - @param service_account_path {Path | None} Optional service-account key path.
   - @return {None} Function return value.
   - @return {None} Function return value.
-- fn `def has_service_account(self) -> bool` (L203-211)
+- fn `def has_service_account(self) -> bool` (L247-255)
   - @brief Check whether a persisted service-account key document exists.
   - @return {bool} True when the service-account key file exists.
   - @satisfies REQ-258
   - @satisfies REQ-263
-- fn `def validate_service_account_payload(self, payload: dict[str, Any]) -> dict[str, Any]` (L212-236)
+- fn `def validate_service_account_payload(self, payload: dict[str, Any]) -> dict[str, Any]` (L256-280)
   - @brief Validate a Google service-account key payload.
   - @details Enforces the `type=service_account` marker and the non-empty `project_id`, `private_key`, and `client_email` fields required to build `google.oauth2.service_account.Credentials`.
   - @param payload {dict[str, Any]} Decoded JSON payload to validate.
   - @return {dict[str, Any]} Normalized payload.
   - @throws {ValueError} When the payload is not a JSON object or required fields are missing or malformed.
   - @satisfies REQ-257
-- fn `def save_service_account(self, payload: dict[str, Any]) -> None` (L237-251)
+- fn `def save_service_account(self, payload: dict[str, Any]) -> None` (L281-295)
   - @brief Persist validated service-account key JSON to disk.
   - @param payload {dict[str, Any]} Decoded service-account key payload.
   - @return {None} Function return value.
   - @throws {ValueError} When the payload fails service-account validation.
   - @satisfies REQ-257
-- fn `def load_service_account_project_id(self) -> str | None` (L252-270)
+- fn `def load_service_account_project_id(self) -> str | None` (L296-314)
   - @brief Read the `project_id` field from the persisted service-account key.
   - @return {str | None} Project identifier or None when absent or unreadable.
   - @satisfies REQ-260
-- fn `def load_service_account_credentials(` (L271-273)
+- fn `def load_service_account_credentials(` (L315-317)
 
-### class `class GeminiAIProvider(BaseProvider)` : BaseProvider (L295-374)
+### class `class GeminiAIProvider(BaseProvider)` : BaseProvider (L339-418)
 - @brief GeminiAI usage provider backed by Monitoring and BigQuery APIs.
 - @details Retrieves Generative Language API usage counters and status telemetry from Cloud Monitoring, retrieves latest-available billing-period costs from BigQuery export, then maps data into AIBar `ProviderResult` models.
-- var `SERVICE_FILTER = 'resource.labels.service="generativelanguage.googleapis.com"'` (L305)
+- var `SERVICE_FILTER = 'resource.labels.service="generativelanguage.googleapis.com"'` (L349)
   - @brief GeminiAI usage provider backed by Monitoring and BigQuery APIs.
   - @details Retrieves Generative Language API usage counters and status telemetry
 from Cloud Monitoring, retrieves latest-available billing-period costs from BigQuery export,
 then maps data into AIBar `ProviderResult` models.
-- var `REQUEST_COUNT_FILTER = REQUEST_COUNT_FILTERS[0]` (L315)
-- var `LATENCY_FILTER = (` (L331)
-- var `ERROR_FILTER = (` (L334)
-- fn `def __init__(` `priv` (L340-343)
-- fn `def is_configured(self) -> bool` (L354-366)
+- var `REQUEST_COUNT_FILTER = REQUEST_COUNT_FILTERS[0]` (L359)
+- var `LATENCY_FILTER = (` (L375)
+- var `ERROR_FILTER = (` (L378)
+- fn `def __init__(` `priv` (L384-387)
+- fn `def is_configured(self) -> bool` (L398-410)
   - @brief Initialize GeminiAI provider with optional overrides.
   - @brief Check whether GeminiAI provider has required auth and project metadata.
   - @details Reports configured only when the project id resolves and the persisted service-account key document exists.
@@ -3899,58 +3901,58 @@ then maps data into AIBar `ProviderResult` models.
   - @return {None} Function return value.
   - @return {bool} True when project id and service-account credentials are available.
   - @satisfies REQ-263
-- fn `def get_config_help(self) -> str` (L367-374)
+- fn `def get_config_help(self) -> str` (L411-418)
   - @brief Return setup guidance for GeminiAI service-account configuration.
   - @return {str} Provider-specific setup instructions.
 
-### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L386-413)
+### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L430-457)
 - @brief Fetch GeminiAI monitoring usage metrics for one window.
 - @details Executes synchronous Google API calls in a worker thread and returns normalized provider metrics. HTTP 429 responses are normalized as rate-limit provider error payloads with retry-after metadata.
 - @param window {WindowPeriod} Requested window period.
 - @return {ProviderResult} Provider result payload.
 - @throws {AuthenticationError} When service-account credentials are invalid.
 
-### fn `def _load_fetch_credentials(self) -> AuthCredentials | None` `priv` (L414-424)
+### fn `def _load_fetch_credentials(self) -> AuthCredentials | None` `priv` (L458-468)
 - @brief Resolve fetch credentials from the persisted service-account key.
 - @details Service-account credentials are the single supported GeminiAI authentication source; no user OAuth fallback exists.
 - @return {Credentials | None} Service-account credentials or None when unavailable.
 - @satisfies REQ-258
 - @satisfies REQ-264
 
-### fn `def _fetch_sync(self, window: WindowPeriod) -> ProviderResult` `priv` (L425-599)
+### fn `def _fetch_sync(self, window: WindowPeriod) -> ProviderResult` `priv` (L469-643)
 - @brief Execute blocking Google API retrieval flow for GeminiAI metrics.
 - @param window {WindowPeriod} Requested window period.
 - @return {ProviderResult} Normalized provider result.
 - @throws {AuthenticationError} When credentials are missing/invalid.
 - @throws {ProviderError} On non-auth API failures.
 
-### fn `def _build_window_range(self, window: WindowPeriod) -> GeminiAIWindowRange` `priv` (L600-618)
+### fn `def _build_window_range(self, window: WindowPeriod) -> GeminiAIWindowRange` `priv` (L644-662)
 - @brief Build current-month UTC interval used for Monitoring queries.
 - @details Uses `[UTC month start, current UTC time]` to align Monitoring usage aggregation with current-month GeminiAI billing semantics.
 - @param window {WindowPeriod} Requested window period (ignored by interval policy).
 - @return {GeminiAIWindowRange} Start/end UTC timestamps.
 - @satisfies REQ-098
 
-### fn `def _resolve_project_id(self) -> str | None` `priv` (L619-639)
+### fn `def _resolve_project_id(self) -> str | None` `priv` (L663-683)
 - @brief Resolve project id from override, env, runtime config, or service-account key.
 - @return {str | None} Project id or None when unresolved.
 - @satisfies REQ-260
 
-### fn `def _resolve_billing_dataset(self) -> str` `priv` (L640-656)
+### fn `def _resolve_billing_dataset(self) -> str` `priv` (L684-700)
 - @brief Resolve billing dataset id from runtime configuration.
 - @details Uses `RuntimeConfig.billing_data` and falls back to `DEFAULT_BILLING_DATASET_ID` when configuration is empty.
 - @return {str} BigQuery billing dataset id.
 - @satisfies REQ-005
 - @satisfies REQ-064
 
-### fn `def _build_monitoring_service(self, credentials: AuthCredentials) -> Any` `priv` (L657-664)
+### fn `def _build_monitoring_service(self, credentials: AuthCredentials) -> Any` `priv` (L701-708)
 - @brief Build Google Cloud Monitoring API client.
 - @param credentials {AuthCredentials} Service-account credentials.
 - @return {Any} Monitoring service client.
 
-### fn `def _build_bigquery_client(` `priv` (L665-668)
+### fn `def _build_bigquery_client(` `priv` (L709-712)
 
-### fn `def _discover_billing_table_id(` `priv` (L681-685)
+### fn `def _discover_billing_table_id(` `priv` (L725-729)
 - @brief Build BigQuery client for GeminiAI billing export queries.
 - @param credentials {AuthCredentials} Service-account credentials with
 BigQuery read scope.
@@ -3959,7 +3961,7 @@ BigQuery read scope.
 - @satisfies REQ-056
 - @satisfies REQ-065
 
-### fn `def _query_current_month_billing_cost(` `priv` (L711-716)
+### fn `def _query_current_month_billing_cost(` `priv` (L755-760)
 - @brief Discover billing export table id in configured billing dataset.
 - @details Lists dataset tables and selects the first lexicographically sorted
 id that starts with `gcp_billing_export_v1_`.
@@ -3970,7 +3972,7 @@ id that starts with `gcp_billing_export_v1_`.
 - @throws {ProviderError} When billing export table is unavailable.
 - @satisfies REQ-064
 
-### fn `def _coerce_float(self, value: Any) -> float` `priv` (L792-811)
+### fn `def _coerce_float(self, value: Any) -> float` `priv` (L803-822)
 - @brief Query latest-available invoice-month billing costs grouped by service.
 - @brief Convert numeric BigQuery row field values to float.
 - @details Uses explicit projection and latest invoice-month selection
@@ -3987,9 +3989,9 @@ total net monthly cost.
 - @satisfies REQ-057
 - @satisfies REQ-065
 
-### fn `def _query_monitoring_metric(` `priv` (L812-819)
+### fn `def _query_monitoring_metric(` `priv` (L823-830)
 
-### fn `def _sum_time_series_values(self, response: dict[str, Any]) -> float | None` `priv` (L858-910)
+### fn `def _sum_time_series_values(self, response: dict[str, Any]) -> float | None` `priv` (L869-921)
 - @brief Query Monitoring time-series metric and aggregate point values.
 - @brief Sum numeric point values in Monitoring `timeSeries` payload.
 - @details Returns None when metric is unavailable and `allow_missing=True`.
@@ -4004,7 +4006,7 @@ total net monthly cost.
 - @return {float | None} Aggregated numeric value or None when no points exist.
 - @throws {HttpError} For non-missing API errors.
 
-### fn `def _build_metrics(` `priv` (L911-916)
+### fn `def _build_metrics(` `priv` (L922-927)
 
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
@@ -4013,43 +4015,43 @@ total net monthly cost.
 |`GEMINIAI_PROJECT_ID_ENV_VAR`|var|pub|43||
 |`DEFAULT_BILLING_DATASET_ID`|var|pub|44||
 |`BILLING_TABLE_PREFIX`|var|pub|45||
-|`_to_rfc3339_utc`|fn|priv|48-59|def _to_rfc3339_utc(value: datetime) -> str|
-|`_extract_http_status`|fn|priv|60-80|def _extract_http_status(error: HttpError) -> int|
-|`_extract_retry_after_seconds`|fn|priv|81-104|def _extract_retry_after_seconds(error: HttpError) -> float|
-|`_has_retry_after_header`|fn|priv|105-121|def _has_retry_after_header(error: HttpError) -> bool|
-|`_extract_google_api_status`|fn|priv|122-142|def _extract_google_api_status(error: GoogleAPICallError)...|
-|`_is_scope_insufficient_error`|fn|priv|143-166|def _is_scope_insufficient_error(error: Exception) -> bool|
-|`GeminiAIWindowRange`|class|pub|168-177|class GeminiAIWindowRange|
-|`GeminiAICredentialStore`|class|pub|178-294|class GeminiAICredentialStore|
-|`GeminiAICredentialStore.__init__`|fn|priv|185-187|def __init__(|
-|`GeminiAICredentialStore._ensure_config_dir`|fn|priv|196-202|def _ensure_config_dir(self) -> None|
-|`GeminiAICredentialStore.has_service_account`|fn|pub|203-211|def has_service_account(self) -> bool|
-|`GeminiAICredentialStore.validate_service_account_payload`|fn|pub|212-236|def validate_service_account_payload(self, payload: dict[...|
-|`GeminiAICredentialStore.save_service_account`|fn|pub|237-251|def save_service_account(self, payload: dict[str, Any]) -...|
-|`GeminiAICredentialStore.load_service_account_project_id`|fn|pub|252-270|def load_service_account_project_id(self) -> str | None|
-|`GeminiAICredentialStore.load_service_account_credentials`|fn|pub|271-273|def load_service_account_credentials(|
-|`GeminiAIProvider`|class|pub|295-374|class GeminiAIProvider(BaseProvider)|
-|`GeminiAIProvider.SERVICE_FILTER`|var|pub|305||
-|`GeminiAIProvider.REQUEST_COUNT_FILTER`|var|pub|315||
-|`GeminiAIProvider.LATENCY_FILTER`|var|pub|331||
-|`GeminiAIProvider.ERROR_FILTER`|var|pub|334||
-|`GeminiAIProvider.__init__`|fn|priv|340-343|def __init__(|
-|`GeminiAIProvider.is_configured`|fn|pub|354-366|def is_configured(self) -> bool|
-|`GeminiAIProvider.get_config_help`|fn|pub|367-374|def get_config_help(self) -> str|
-|`fetch`|fn|pub|386-413|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_load_fetch_credentials`|fn|priv|414-424|def _load_fetch_credentials(self) -> AuthCredentials | None|
-|`_fetch_sync`|fn|priv|425-599|def _fetch_sync(self, window: WindowPeriod) -> ProviderRe...|
-|`_build_window_range`|fn|priv|600-618|def _build_window_range(self, window: WindowPeriod) -> Ge...|
-|`_resolve_project_id`|fn|priv|619-639|def _resolve_project_id(self) -> str | None|
-|`_resolve_billing_dataset`|fn|priv|640-656|def _resolve_billing_dataset(self) -> str|
-|`_build_monitoring_service`|fn|priv|657-664|def _build_monitoring_service(self, credentials: AuthCred...|
-|`_build_bigquery_client`|fn|priv|665-668|def _build_bigquery_client(|
-|`_discover_billing_table_id`|fn|priv|681-685|def _discover_billing_table_id(|
-|`_query_current_month_billing_cost`|fn|priv|711-716|def _query_current_month_billing_cost(|
-|`_coerce_float`|fn|priv|792-811|def _coerce_float(self, value: Any) -> float|
-|`_query_monitoring_metric`|fn|priv|812-819|def _query_monitoring_metric(|
-|`_sum_time_series_values`|fn|priv|858-910|def _sum_time_series_values(self, response: dict[str, Any...|
-|`_build_metrics`|fn|priv|911-916|def _build_metrics(|
+|`_to_rfc3339_utc`|fn|priv|92-103|def _to_rfc3339_utc(value: datetime) -> str|
+|`_extract_http_status`|fn|priv|104-124|def _extract_http_status(error: HttpError) -> int|
+|`_extract_retry_after_seconds`|fn|priv|125-148|def _extract_retry_after_seconds(error: HttpError) -> float|
+|`_has_retry_after_header`|fn|priv|149-165|def _has_retry_after_header(error: HttpError) -> bool|
+|`_extract_google_api_status`|fn|priv|166-186|def _extract_google_api_status(error: GoogleAPICallError)...|
+|`_is_scope_insufficient_error`|fn|priv|187-210|def _is_scope_insufficient_error(error: Exception) -> bool|
+|`GeminiAIWindowRange`|class|pub|212-221|class GeminiAIWindowRange|
+|`GeminiAICredentialStore`|class|pub|222-338|class GeminiAICredentialStore|
+|`GeminiAICredentialStore.__init__`|fn|priv|229-231|def __init__(|
+|`GeminiAICredentialStore._ensure_config_dir`|fn|priv|240-246|def _ensure_config_dir(self) -> None|
+|`GeminiAICredentialStore.has_service_account`|fn|pub|247-255|def has_service_account(self) -> bool|
+|`GeminiAICredentialStore.validate_service_account_payload`|fn|pub|256-280|def validate_service_account_payload(self, payload: dict[...|
+|`GeminiAICredentialStore.save_service_account`|fn|pub|281-295|def save_service_account(self, payload: dict[str, Any]) -...|
+|`GeminiAICredentialStore.load_service_account_project_id`|fn|pub|296-314|def load_service_account_project_id(self) -> str | None|
+|`GeminiAICredentialStore.load_service_account_credentials`|fn|pub|315-317|def load_service_account_credentials(|
+|`GeminiAIProvider`|class|pub|339-418|class GeminiAIProvider(BaseProvider)|
+|`GeminiAIProvider.SERVICE_FILTER`|var|pub|349||
+|`GeminiAIProvider.REQUEST_COUNT_FILTER`|var|pub|359||
+|`GeminiAIProvider.LATENCY_FILTER`|var|pub|375||
+|`GeminiAIProvider.ERROR_FILTER`|var|pub|378||
+|`GeminiAIProvider.__init__`|fn|priv|384-387|def __init__(|
+|`GeminiAIProvider.is_configured`|fn|pub|398-410|def is_configured(self) -> bool|
+|`GeminiAIProvider.get_config_help`|fn|pub|411-418|def get_config_help(self) -> str|
+|`fetch`|fn|pub|430-457|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`_load_fetch_credentials`|fn|priv|458-468|def _load_fetch_credentials(self) -> AuthCredentials | None|
+|`_fetch_sync`|fn|priv|469-643|def _fetch_sync(self, window: WindowPeriod) -> ProviderRe...|
+|`_build_window_range`|fn|priv|644-662|def _build_window_range(self, window: WindowPeriod) -> Ge...|
+|`_resolve_project_id`|fn|priv|663-683|def _resolve_project_id(self) -> str | None|
+|`_resolve_billing_dataset`|fn|priv|684-700|def _resolve_billing_dataset(self) -> str|
+|`_build_monitoring_service`|fn|priv|701-708|def _build_monitoring_service(self, credentials: AuthCred...|
+|`_build_bigquery_client`|fn|priv|709-712|def _build_bigquery_client(|
+|`_discover_billing_table_id`|fn|priv|725-729|def _discover_billing_table_id(|
+|`_query_current_month_billing_cost`|fn|priv|755-760|def _query_current_month_billing_cost(|
+|`_coerce_float`|fn|priv|803-822|def _coerce_float(self, value: Any) -> float|
+|`_query_monitoring_metric`|fn|priv|823-830|def _query_monitoring_metric(|
+|`_sum_time_series_values`|fn|priv|869-921|def _sum_time_series_values(self, response: dict[str, Any...|
+|`_build_metrics`|fn|priv|922-927|def _build_metrics(|
 
 
 ---
@@ -4079,7 +4081,7 @@ from aibar.config import resolve_currency_symbol
 - var `BASE_URL = "https://api.openai.com/v1/organization"` (L30)
   - @brief Define open a i usage provider component.
   - @details Encapsulates open a i usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
-- var `TOKEN_ENV_VAR = "OPENAI_ADMIN_KEY"` (L31)
+- var `TOKEN_ENV_VAR = "OPENAI_ADMIN_KEY"  # nosec B105` (L31)
 - fn `def __init__(self, api_key: str | None = None) -> None` `priv` (L33-45)
   - @brief Execute init.
   - @details Applies init logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
@@ -4177,7 +4179,7 @@ from aibar.config import resolve_currency_symbol
   - @brief Define open router usage provider component.
   - @details Encapsulates open router usage provider state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces. The provider issues one key-usage GET to `USAGE_URL` plus one non-fatal account-credits GET to `CREDITS_URL` whose `total_credits`/`total_usage`/`total_available` fields are normalized into `raw.openrouter_credits`.
 - var `CREDITS_URL = "https://openrouter.ai/api/v1/credits"` (L30)
-- var `TOKEN_ENV_VAR = "OPENROUTER_API_KEY"` (L31)
+- var `TOKEN_ENV_VAR = "OPENROUTER_API_KEY"  # nosec B105` (L31)
 - fn `def __init__(self, api_key: str | None = None) -> None` `priv` (L33-45)
   - @brief Execute init.
   - @details Applies init logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
@@ -4307,7 +4309,7 @@ monthly web-search quota) usage/limit/remaining counters.
   - @satisfies REQ-134
   - @satisfies REQ-136
   - @satisfies REQ-141
-- var `TOKEN_ENV_VAR = "ZAI_API_KEY"` (L42)
+- var `TOKEN_ENV_VAR = "ZAI_API_KEY"  # nosec B105` (L42)
 - fn `def __init__(self, api_key: str | None = None) -> None` `priv` (L47-63)
   - @brief Initialize Z.ai provider with optional explicit API key.
   - @details When `api_key` is provided it takes precedence; otherwise the key is resolved from `Config.get_token(ProviderName.ZAI)` using the `ZAI_API_KEY` env var -> `~/.config/aibar/env` precedence chain.

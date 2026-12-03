@@ -18,21 +18,21 @@ def test_main_invocation_without_subcommand_prints_human_usage() -> None:
     """
     runner = CliRunner()
     result = runner.invoke(main, [])
-    assert result.exit_code == 0
-    assert "Usage:" in result.output
-    assert "show --json" in result.output
-    assert "show --force" in result.output
-    assert "gnome-install" in result.output
-    assert "gnome-uninstall" in result.output
-    assert "--version" in result.output
-    assert "--upgrade" in result.output
-    assert "--uninstall" in result.output
-    assert "--enable-log" in result.output
-    assert "--disable-log" in result.output
-    assert "--enable-debug" in result.output
-    assert "--disable-debug" in result.output
-    assert "@brief" not in result.output
-    assert "@details" not in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert "Usage:" in result.output  # nosec B101
+    assert "show --json" in result.output  # nosec B101
+    assert "show --force" in result.output  # nosec B101
+    assert "gnome-install" in result.output  # nosec B101
+    assert "gnome-uninstall" in result.output  # nosec B101
+    assert "--version" in result.output  # nosec B101
+    assert "--upgrade" in result.output  # nosec B101
+    assert "--uninstall" in result.output  # nosec B101
+    assert "--enable-log" in result.output  # nosec B101
+    assert "--disable-log" in result.output  # nosec B101
+    assert "--enable-debug" in result.output  # nosec B101
+    assert "--disable-debug" in result.output  # nosec B101
+    assert "@brief" not in result.output  # nosec B101
+    assert "@details" not in result.output  # nosec B101
 
 
 def test_top_level_help_lists_commands_without_doxygen_fragments() -> None:
@@ -43,21 +43,21 @@ def test_top_level_help_lists_commands_without_doxygen_fragments() -> None:
     """
     runner = CliRunner()
     result = runner.invoke(main, ["--help"])
-    assert result.exit_code == 0
-    assert "Commands:" in result.output
-    assert "doctor" in result.output
-    assert "show" in result.output
-    assert "setup" in result.output
-    assert "gnome-install" in result.output
-    assert "gnome-uninstall" in result.output
-    assert "--version" in result.output
-    assert "--upgrade" in result.output
-    assert "--uninstall" in result.output
-    assert "--enable-log" in result.output
-    assert "--disable-log" in result.output
-    assert "--enable-debug" in result.output
-    assert "--disable-debug" in result.output
-    assert "@return" not in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert "Commands:" in result.output  # nosec B101
+    assert "doctor" in result.output  # nosec B101
+    assert "show" in result.output  # nosec B101
+    assert "setup" in result.output  # nosec B101
+    assert "gnome-install" in result.output  # nosec B101
+    assert "gnome-uninstall" in result.output  # nosec B101
+    assert "--version" in result.output  # nosec B101
+    assert "--upgrade" in result.output  # nosec B101
+    assert "--uninstall" in result.output  # nosec B101
+    assert "--enable-log" in result.output  # nosec B101
+    assert "--disable-log" in result.output  # nosec B101
+    assert "--enable-debug" in result.output  # nosec B101
+    assert "--disable-debug" in result.output  # nosec B101
+    assert "@return" not in result.output  # nosec B101
 
 
 def test_show_help_lists_force_and_json_options() -> None:
@@ -68,8 +68,8 @@ def test_show_help_lists_force_and_json_options() -> None:
     """
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--help"])
-    assert result.exit_code == 0
-    assert "--json" in result.output
-    assert "--force" in result.output
-    assert "--provider" in result.output
-    assert "--window" in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert "--json" in result.output  # nosec B101
+    assert "--force" in result.output  # nosec B101
+    assert "--provider" in result.output  # nosec B101
+    assert "--window" in result.output  # nosec B101

@@ -19,14 +19,14 @@ def test_pyright_config_declares_first_party_source_path() -> None:
     `src/` and `tests/` resolve during static-check execution.
     @return {None} Function return value.
     """
-    assert PYRIGHT_CONFIG_PATH.exists(), "pyrightconfig.json must exist"
+    assert PYRIGHT_CONFIG_PATH.exists(), "pyrightconfig.json must exist"  # nosec B101
     payload = json.loads(PYRIGHT_CONFIG_PATH.read_text(encoding="utf-8"))
 
     include_entries = payload.get("include", [])
-    assert isinstance(include_entries, list)
-    assert "src/aibar" in include_entries
-    assert "tests" in include_entries
+    assert isinstance(include_entries, list)  # nosec B101
+    assert "src/aibar" in include_entries  # nosec B101
+    assert "tests" in include_entries  # nosec B101
 
     extra_paths = payload.get("extraPaths", [])
-    assert isinstance(extra_paths, list)
-    assert "src/aibar" in extra_paths
+    assert isinstance(extra_paths, list)  # nosec B101
+    assert "src/aibar" in extra_paths  # nosec B101

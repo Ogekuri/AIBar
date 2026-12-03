@@ -10,7 +10,7 @@ used-percentage metrics covering `G 7d`, `G 5h`, `CG 7d`, `CG 5h`, and `A 7d`.
 import asyncio
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 from typing import ClassVar
 
 from aibar.providers.base import (

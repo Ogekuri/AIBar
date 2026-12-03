@@ -75,7 +75,7 @@ def _root(*children: ConfigTreeNode) -> ConfigTreeNode:
     @return {ConfigTreeNode} Synthetic display root.
     """
     return ConfigTreeNode(
-        token="Application_Configuration",
+        token="Application_Configuration",  # nosec B106
         canonical_path="",
         kind=ConfigNodeKind.SECTION,
         heading="Application_Configuration - Current configuration",
@@ -102,7 +102,7 @@ def test_render_single_root_child() -> None:
         "Application_Configuration - Current configuration\n"
         "└── idle_delay_seconds = 300 (default)\n"
     )
-    assert _render(_root(_param("a", "idle_delay_seconds = 300 (default)"))) == (
+    assert _render(_root(_param("a", "idle_delay_seconds = 300 (default)"))) == (  # nosec B101
         expected_output
     )
 
@@ -122,7 +122,7 @@ def test_render_two_root_siblings() -> None:
         _param("a", "idle_delay_seconds = 300 (default)"),
         _param("b", "log_enabled = false (default)"),
     )
-    assert _render(root) == expected_output
+    assert _render(root) == expected_output  # nosec B101
 
 
 def test_render_nested_first_middle_last_siblings() -> None:
@@ -152,7 +152,7 @@ def test_render_nested_first_middle_last_siblings() -> None:
             _param("a3", "a3 = 3 (default)", ("d3",)),
         ),
     )
-    assert _render(_root(branch, _param("b", "b = 4 (default)"))) == expected_output
+    assert _render(_root(branch, _param("b", "b = 4 (default)"))) == expected_output  # nosec B101
 
 
 def test_render_non_last_parameter_with_several_details() -> None:
@@ -172,7 +172,7 @@ def test_render_non_last_parameter_with_several_details() -> None:
         _param("p1", "p1 = 1 (default)", ("d1", "d2")),
         _param("p2", "p2 = 2 (default)"),
     )
-    assert _render(root) == expected_output
+    assert _render(root) == expected_output  # nosec B101
 
 
 def test_render_last_parameter_with_several_details() -> None:
@@ -192,7 +192,7 @@ def test_render_last_parameter_with_several_details() -> None:
         _param("p1", "p1 = 1 (default)"),
         _param("p2", "p2 = 2 (default)", ("d1", "d2")),
     )
-    assert _render(root) == expected_output
+    assert _render(root) == expected_output  # nosec B101
 
 
 def test_render_branch_with_details_and_real_children() -> None:
@@ -224,7 +224,7 @@ def test_render_branch_with_details_and_real_children() -> None:
             _param("d", "d = 4 (default)"),
         ),
     )
-    assert _render(_root(branch)) == expected_output
+    assert _render(_root(branch)) == expected_output  # nosec B101
 
 
 def test_selection_table_marks_exactly_one_active_row() -> None:
@@ -247,8 +247,8 @@ def test_selection_table_marks_exactly_one_active_row() -> None:
         "╰─────┴───────╯",
     )
     lines = format_selection_state_table(spec, "$")
-    assert lines == expected_lines
-    assert sum(line.count("[*]") for line in lines) == 1
+    assert lines == expected_lines  # nosec B101
+    assert sum(line.count("[*]") for line in lines) == 1  # nosec B101
 
 
 def test_object_table_columns_match_schema_fields() -> None:
@@ -268,7 +268,7 @@ def test_object_table_columns_match_schema_fields() -> None:
         "╰─────────┴───────╯",
     )
     lines = format_config_table(("Key", "Value"), (('"codex"', "false"),))
-    assert lines == expected_lines
+    assert lines == expected_lines  # nosec B101
 
 
 def test_table_measures_wide_and_escaped_cells() -> None:
@@ -279,8 +279,8 @@ def test_table_measures_wide_and_escaped_cells() -> None:
     @satisfies REQ-267
     @satisfies REQ-268
     """
-    assert display_width("漢字") == 4
-    assert display_width("a\\nb") == 4
+    assert display_width("漢字") == 4  # nosec B101
+    assert display_width("a\\nb") == 4  # nosec B101
     expected_lines = (
         "╭─────────┬────────────────╮",
         "│ Pattern │ Value          │",
@@ -289,7 +289,7 @@ def test_table_measures_wide_and_escaped_cells() -> None:
         "╰─────────┴────────────────╯",
     )
     lines = format_config_table(("Pattern", "Value"), (('"漢字"', '"line1\\nline2"'),))
-    assert lines == expected_lines
+    assert lines == expected_lines  # nosec B101
 
 
 def test_empty_map_renders_hint_without_table() -> None:
@@ -300,8 +300,8 @@ def test_empty_map_renders_hint_without_table() -> None:
     """
     spec = CONFIG_PARAM_SPECS_BY_KEY["enabled_providers"]
     node = format_print_parameter({"enabled_providers": {}}, spec)
-    assert node.details == ()
-    assert node.heading == (
+    assert node.details == ()  # nosec B101
+    assert node.heading == (  # nosec B101
         "enabled_providers = (empty map | set key: "
         "--set enabled_providers:openai false)"
     )
@@ -317,11 +317,11 @@ def test_populated_map_attaches_key_value_table() -> None:
     node = format_print_parameter(
         {"enabled_providers": {"codex": False, "openai": True}}, spec
     )
-    assert node.heading == (
+    assert node.heading == (  # nosec B101
         "enabled_providers = (2 entries | key target: enabled_providers:<Key>)"
     )
-    assert node.details[0] == "╭──────────┬───────╮"
-    assert node.details[-1] == "╰──────────┴───────╯"
+    assert node.details[0] == "╭──────────┬───────╮"  # nosec B101
+    assert node.details[-1] == "╰──────────┴───────╯"  # nosec B101
 
 
 def test_requested_subtree_root_has_no_marker_and_four_space_details() -> None:
@@ -341,7 +341,7 @@ def test_requested_subtree_root_has_no_marker_and_four_space_details() -> None:
         '    │ [ ] │ "€"   │\n'
         "    ╰─────┴───────╯\n"
     )
-    assert _render(build_print_tree(document, "currency_symbols:openai")) == (
+    assert _render(build_print_tree(document, "currency_symbols:openai")) == (  # nosec B101
         expected_output
     )
 
@@ -355,7 +355,7 @@ def test_tree_node_rejects_embedded_line_breaks() -> None:
     for forbidden_text in ("a\nb", "a\tb", "a\x1b[0mb"):
         try:
             ConfigTreeNode(
-                token="p",
+                token="p",  # nosec B106
                 canonical_path="p",
                 kind=ConfigNodeKind.PARAMETER,
                 heading=forbidden_text,

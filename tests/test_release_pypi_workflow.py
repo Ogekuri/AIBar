@@ -36,7 +36,7 @@ def workflow_text() -> str:
     root and fails fast when the renamed workflow file is missing.
     @return {str} Raw workflow file content.
     """
-    assert WORKFLOW_PATH.exists(), f"release workflow not found at {WORKFLOW_PATH}"
+    assert WORKFLOW_PATH.exists(), f"release workflow not found at {WORKFLOW_PATH}"  # nosec B101
     return WORKFLOW_PATH.read_text(encoding="utf-8")
 
 
@@ -48,7 +48,7 @@ def readme_text() -> str:
     command assertions.
     @return {str} Raw README content.
     """
-    assert README_PATH.exists(), f"README not found at {README_PATH}"
+    assert README_PATH.exists(), f"README not found at {README_PATH}"  # nosec B101
     return README_PATH.read_text(encoding="utf-8")
 
 
@@ -69,7 +69,7 @@ class TestWorkflowRename:
         @satisfies TST-068
         @satisfies PRJ-012
         """
-        assert not LEGACY_WORKFLOW_PATH.exists(), (
+        assert not LEGACY_WORKFLOW_PATH.exists(), (  # nosec B101
             "legacy workflow release-uvx+extension.yml must be removed"
         )
 
@@ -82,9 +82,9 @@ class TestWorkflowRename:
         @return {None} Function return value.
         @satisfies PRJ-012
         """
-        assert "push:" in workflow_text
-        assert "tags:" in workflow_text
-        assert "'v[0-9]+.[0-9]+.[0-9]+'" in workflow_text
+        assert "push:" in workflow_text  # nosec B101
+        assert "tags:" in workflow_text  # nosec B101
+        assert "'v[0-9]+.[0-9]+.[0-9]+'" in workflow_text  # nosec B101
 
 
 class TestTrustedPublishing:
@@ -105,7 +105,7 @@ class TestTrustedPublishing:
         @satisfies TST-068
         @satisfies PRJ-013
         """
-        assert "id-token: write" in workflow_text, (
+        assert "id-token: write" in workflow_text, (  # nosec B101
             "workflow must grant id-token: write for Trusted Publishing"
         )
 
@@ -120,7 +120,7 @@ class TestTrustedPublishing:
         @satisfies TST-068
         @satisfies PRJ-013
         """
-        assert "pypa/gh-action-pypi-publish@release/v1" in workflow_text, (
+        assert "pypa/gh-action-pypi-publish@release/v1" in workflow_text, (  # nosec B101
             "workflow must publish via pypa/gh-action-pypi-publish"
         )
 
@@ -135,9 +135,9 @@ class TestTrustedPublishing:
         @satisfies PRJ-013
         @satisfies TST-073
         """
-        assert "publish-pypi:" in workflow_text
-        assert "needs: release-assets" in workflow_text
-        assert "needs.release-assets.outputs.is_master == 'true'" in workflow_text
+        assert "publish-pypi:" in workflow_text  # nosec B101
+        assert "needs: release-assets" in workflow_text  # nosec B101
+        assert "needs.release-assets.outputs.is_master == 'true'" in workflow_text  # nosec B101
 
 
 class TestPythonVersionPins:
@@ -156,8 +156,8 @@ class TestPythonVersionPins:
         @return {None} Function return value.
         @satisfies TST-065
         """
-        assert PYTHON_VERSION_PATH.exists(), ".python-version must be tracked"
-        assert PYTHON_VERSION_PATH.read_text(encoding="utf-8").strip() == "3.12"
+        assert PYTHON_VERSION_PATH.exists(), ".python-version must be tracked"  # nosec B101
+        assert PYTHON_VERSION_PATH.read_text(encoding="utf-8").strip() == "3.12"  # nosec B101
 
 
 class TestReadmePyPIInstallDocs:
@@ -177,10 +177,10 @@ class TestReadmePyPIInstallDocs:
         @satisfies TST-069
         @satisfies PRJ-015
         """
-        assert "uv tool install aibar" in readme_text, (
+        assert "uv tool install aibar" in readme_text, (  # nosec B101
             "README must document uv tool install aibar from PyPI"
         )
-        assert "uvx aibar" in readme_text, (
+        assert "uvx aibar" in readme_text, (  # nosec B101
             "README must document uvx aibar live execution from PyPI"
         )
 
@@ -207,13 +207,13 @@ class TestReadmePipxPrimaryInstallDocs:
         @satisfies TST-071
         @satisfies PRJ-016
         """
-        assert "sudo apt install pipx" in readme_text, (
+        assert "sudo apt install pipx" in readme_text, (  # nosec B101
             "README must document sudo apt install pipx"
         )
-        assert "pipx ensurepath" in readme_text, (
+        assert "pipx ensurepath" in readme_text, (  # nosec B101
             "README must document pipx ensurepath"
         )
-        assert "pipx install aibar" in readme_text, (
+        assert "pipx install aibar" in readme_text, (  # nosec B101
             "README must document pipx install aibar as primary method"
         )
 
@@ -233,9 +233,9 @@ class TestReadmePipxPrimaryInstallDocs:
         pipx_index = readme_text.index("pipx install aibar")
         pip_index = readme_text.index("pip install aibar")
         uv_index = readme_text.index("uv tool install aibar")
-        assert pipx_index < pip_index, (
+        assert pipx_index < pip_index, (  # nosec B101
             "pipx install must be documented before the pip alternative"
         )
-        assert pipx_index < uv_index, (
+        assert pipx_index < uv_index, (  # nosec B101
             "pipx install must be documented before the uv alternative"
         )

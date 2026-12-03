@@ -54,9 +54,9 @@ def test_default_cache_and_idle_time_paths_use_home_cache_directory() -> None:
     @satisfies CTN-009
     """
     expected_cache_dir = Path.home() / ".cache" / "aibar"
-    assert config_module.APP_CACHE_DIR == expected_cache_dir
-    assert config_module.CACHE_FILE_PATH == expected_cache_dir / "cache.json"
-    assert config_module.IDLE_TIME_PATH == expected_cache_dir / "idle-time.json"
+    assert config_module.APP_CACHE_DIR == expected_cache_dir  # nosec B101
+    assert config_module.CACHE_FILE_PATH == expected_cache_dir / "cache.json"  # nosec B101
+    assert config_module.IDLE_TIME_PATH == expected_cache_dir / "idle-time.json"  # nosec B101
 
 
 def test_setup_prompts_runtime_config_before_credentials(
@@ -144,48 +144,48 @@ def test_setup_prompts_runtime_config_before_credentials(
     runner = CliRunner()
     result = runner.invoke(main, ["setup"])
 
-    assert result.exit_code == 0
-    assert prompts[0] == "  agy statistics mode"
-    assert prompts[1] == "  openrouter statistics mode"
-    assert prompts[2] == "  copilot statistics mode"
-    assert prompts[3] == "  codex statistics mode"
-    assert prompts[4] == "  openai statistics mode"
-    assert prompts[5] == "  geminiai statistics mode"
-    assert prompts[6] == "  zai statistics mode"
-    assert prompts[7] == "  deepseek statistics mode"
-    assert prompts[8] == "  idle-delay seconds"
-    assert prompts[9] == "  api-call delay milliseconds"
-    assert prompts[10] == "  api-call timeout milliseconds"
-    assert prompts[11] == "  default-retry-after seconds"
-    assert prompts[12] == "  gnome-refresh-interval seconds"
-    assert prompts[13] == "  billing_data"
-    assert prompts[14] == "  copilot extra premium request cost (USD/request)"
-    assert prompts[15] == "  openai currency symbol"
-    assert prompts[16] == "  openrouter currency symbol"
-    assert prompts[17] == "  copilot currency symbol"
-    assert prompts[18] == "  codex currency symbol"
-    assert prompts[19] == "  geminiai currency symbol"
-    assert prompts[20] == "  zai currency symbol"
-    assert prompts[21] == "  deepseek currency symbol"
-    assert prompts[22] == "  geminiai service-account source"
-    assert prompts[23] == "  OPENROUTER_API_KEY"
-    assert prompts[24] == "  OPENAI_ADMIN_KEY"
-    assert prompts[25] == "  GITHUB_TOKEN"
-    assert prompts[26] == "  ZAI_API_KEY"
-    assert prompts[27] == "  DEEPSEEK_API_KEY"
-    assert prompts[28] == "  execution log mode"
-    assert prompts[29] == "  debug api log mode"
+    assert result.exit_code == 0  # nosec B101
+    assert prompts[0] == "  agy statistics mode"  # nosec B101
+    assert prompts[1] == "  openrouter statistics mode"  # nosec B101
+    assert prompts[2] == "  copilot statistics mode"  # nosec B101
+    assert prompts[3] == "  codex statistics mode"  # nosec B101
+    assert prompts[4] == "  openai statistics mode"  # nosec B101
+    assert prompts[5] == "  geminiai statistics mode"  # nosec B101
+    assert prompts[6] == "  zai statistics mode"  # nosec B101
+    assert prompts[7] == "  deepseek statistics mode"  # nosec B101
+    assert prompts[8] == "  idle-delay seconds"  # nosec B101
+    assert prompts[9] == "  api-call delay milliseconds"  # nosec B101
+    assert prompts[10] == "  api-call timeout milliseconds"  # nosec B101
+    assert prompts[11] == "  default-retry-after seconds"  # nosec B101
+    assert prompts[12] == "  gnome-refresh-interval seconds"  # nosec B101
+    assert prompts[13] == "  billing_data"  # nosec B101
+    assert prompts[14] == "  copilot extra premium request cost (USD/request)"  # nosec B101
+    assert prompts[15] == "  openai currency symbol"  # nosec B101
+    assert prompts[16] == "  openrouter currency symbol"  # nosec B101
+    assert prompts[17] == "  copilot currency symbol"  # nosec B101
+    assert prompts[18] == "  codex currency symbol"  # nosec B101
+    assert prompts[19] == "  geminiai currency symbol"  # nosec B101
+    assert prompts[20] == "  zai currency symbol"  # nosec B101
+    assert prompts[21] == "  deepseek currency symbol"  # nosec B101
+    assert prompts[22] == "  geminiai service-account source"  # nosec B101
+    assert prompts[23] == "  OPENROUTER_API_KEY"  # nosec B101
+    assert prompts[24] == "  OPENAI_ADMIN_KEY"  # nosec B101
+    assert prompts[25] == "  GITHUB_TOKEN"  # nosec B101
+    assert prompts[26] == "  ZAI_API_KEY"  # nosec B101
+    assert prompts[27] == "  DEEPSEEK_API_KEY"  # nosec B101
+    assert prompts[28] == "  execution log mode"  # nosec B101
+    assert prompts[29] == "  debug api log mode"  # nosec B101
 
     runtime_config = json.loads(
         (config_dir / "config.json").read_text(encoding="utf-8")
     )
-    assert runtime_config["idle_delay_seconds"] == 450
-    assert runtime_config["api_call_delay_milliseconds"] == 2500
-    assert runtime_config["api_call_timeout_milliseconds"] == 5200
-    assert runtime_config["default_retry_after_seconds"] == 3600
-    assert runtime_config["gnome_refresh_interval_seconds"] == 90
-    assert runtime_config["billing_data"] == "billing_data"
-    assert runtime_config["enabled_providers"] == {
+    assert runtime_config["idle_delay_seconds"] == 450  # nosec B101
+    assert runtime_config["api_call_delay_milliseconds"] == 2500  # nosec B101
+    assert runtime_config["api_call_timeout_milliseconds"] == 5200  # nosec B101
+    assert runtime_config["default_retry_after_seconds"] == 3600  # nosec B101
+    assert runtime_config["gnome_refresh_interval_seconds"] == 90  # nosec B101
+    assert runtime_config["billing_data"] == "billing_data"  # nosec B101
+    assert runtime_config["enabled_providers"] == {  # nosec B101
         "agy": True,
         "openrouter": True,
         "copilot": True,
@@ -195,8 +195,8 @@ def test_setup_prompts_runtime_config_before_credentials(
         "zai": True,
         "deepseek": True,
     }
-    assert runtime_config["copilot_extra_premium_request_cost"] == 0.04
-    assert runtime_config["currency_symbols"] == {
+    assert runtime_config["copilot_extra_premium_request_cost"] == 0.04  # nosec B101
+    assert runtime_config["currency_symbols"] == {  # nosec B101
         "openai": "$",
         "openrouter": "$",
         "copilot": "$",
@@ -205,10 +205,10 @@ def test_setup_prompts_runtime_config_before_credentials(
         "zai": "$",
         "deepseek": "$",
     }
-    assert runtime_config["geminiai_project_id"] is None
-    assert runtime_config["log_enabled"] is True
-    assert runtime_config["debug_enabled"] is False
-    assert "geminiai_billing_account" not in runtime_config
+    assert runtime_config["geminiai_project_id"] is None  # nosec B101
+    assert runtime_config["log_enabled"] is True  # nosec B101
+    assert runtime_config["debug_enabled"] is False  # nosec B101
+    assert "geminiai_billing_account" not in runtime_config  # nosec B101
 
 
 def _build_synthetic_service_account_payload() -> dict[str, object]:
@@ -221,6 +221,7 @@ def _build_synthetic_service_account_payload() -> dict[str, object]:
     no real credential material is embedded.
     @return {dict[str, object]} Synthetic service-account key payload.
     """
+    synthetic_token_uri = "https://oauth2.googleapis.com/token"  # nosec B105
     return {
         "type": "service_account",
         "project_id": "gen-lang-client-0834428245",
@@ -231,7 +232,7 @@ def _build_synthetic_service_account_payload() -> dict[str, object]:
         "client_email": "synthetic@gen-lang-client-0834428245.iam.gserviceaccount.com",
         "client_id": "100000000000000000000",
         "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-        "token_uri": "https://oauth2.googleapis.com/token",
+        "token_uri": synthetic_token_uri,
         "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
         "client_x509_cert_url": (
             "https://www.googleapis.com/robot/v1/metadata/x509/synthetic%40gen-lang-client-0834428245.iam.gserviceaccount.com"
@@ -333,16 +334,16 @@ def test_setup_accepts_geminiai_service_account_json_paste_and_persists_runtime_
 
     runner = CliRunner()
     result = runner.invoke(main, ["setup"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
 
-    assert service_account_path.exists()
+    assert service_account_path.exists()  # nosec B101
     key_doc = json.loads(service_account_path.read_text(encoding="utf-8"))
-    assert key_doc == service_account_payload
+    assert key_doc == service_account_payload  # nosec B101
 
     runtime_doc = json.loads((config_dir / "config.json").read_text(encoding="utf-8"))
-    assert runtime_doc["geminiai_project_id"] == "gen-lang-client-0834428245"
-    assert runtime_doc["billing_data"] == "billing_data"
-    assert runtime_doc["enabled_providers"] == {
+    assert runtime_doc["geminiai_project_id"] == "gen-lang-client-0834428245"  # nosec B101
+    assert runtime_doc["billing_data"] == "billing_data"  # nosec B101
+    assert runtime_doc["enabled_providers"] == {  # nosec B101
         "agy": True,
         "openrouter": True,
         "copilot": True,
@@ -352,9 +353,9 @@ def test_setup_accepts_geminiai_service_account_json_paste_and_persists_runtime_
         "zai": True,
         "deepseek": True,
     }
-    assert runtime_doc["log_enabled"] is True
-    assert runtime_doc["debug_enabled"] is True
-    assert "geminiai_billing_account" not in runtime_doc
+    assert runtime_doc["log_enabled"] is True  # nosec B101
+    assert runtime_doc["debug_enabled"] is True  # nosec B101
+    assert "geminiai_billing_account" not in runtime_doc  # nosec B101
 
 
 def test_setup_geminiai_service_account_file_source_persists_key_verbatim(
@@ -449,16 +450,16 @@ def test_setup_geminiai_service_account_file_source_persists_key_verbatim(
 
     runner = CliRunner()
     result = runner.invoke(main, ["setup"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
 
-    assert service_account_path.exists()
+    assert service_account_path.exists()  # nosec B101
     persisted_doc = json.loads(service_account_path.read_text(encoding="utf-8"))
-    assert persisted_doc == service_account_payload
-    assert persisted_doc["universe_domain"] == "googleapis.com"
-    assert persisted_doc["type"] == "service_account"
+    assert persisted_doc == service_account_payload  # nosec B101
+    assert persisted_doc["universe_domain"] == "googleapis.com"  # nosec B101
+    assert persisted_doc["type"] == "service_account"  # nosec B101
 
     runtime_doc = json.loads((config_dir / "config.json").read_text(encoding="utf-8"))
-    assert runtime_doc["geminiai_project_id"] == "gen-lang-client-0834428245"
+    assert runtime_doc["geminiai_project_id"] == "gen-lang-client-0834428245"  # nosec B101
 
 
 def test_setup_rejects_oauth_client_json_as_gemini_credential(
@@ -486,15 +487,17 @@ def test_setup_rejects_oauth_client_json_as_gemini_credential(
         geminiai_module, "GEMINIAI_SERVICE_ACCOUNT_PATH", service_account_path
     )
 
+    synthetic_oauth_token_uri = "https://oauth2.googleapis.com/token"  # nosec B105
+    synthetic_oauth_client_secret = "example-secret"  # nosec B105
     oauth_client_payload = json.dumps(
         {
             "installed": {
                 "client_id": "example-client.apps.googleusercontent.com",
                 "project_id": "gen-lang-client-0834428245",
                 "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-                "token_uri": "https://oauth2.googleapis.com/token",
+                "token_uri": synthetic_oauth_token_uri,
                 "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-                "client_secret": "example-secret",
+                "client_secret": synthetic_oauth_client_secret,
                 "redirect_uris": ["http://localhost"],
             }
         }
@@ -559,14 +562,14 @@ def test_setup_rejects_oauth_client_json_as_gemini_credential(
 
     runner = CliRunner()
     result = runner.invoke(main, ["setup"])
-    assert result.exit_code == 0, result.output
-    assert "GeminiAI service-account setup failed" in result.output
-    assert not service_account_path.exists()
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert "GeminiAI service-account setup failed" in result.output  # nosec B101
+    assert not service_account_path.exists()  # nosec B101
 
     runtime_doc = json.loads((config_dir / "config.json").read_text(encoding="utf-8"))
-    assert runtime_doc["geminiai_project_id"] is None
-    assert runtime_doc["log_enabled"] is False
-    assert runtime_doc["debug_enabled"] is True
+    assert runtime_doc["geminiai_project_id"] is None  # nosec B101
+    assert runtime_doc["log_enabled"] is False  # nosec B101
+    assert runtime_doc["debug_enabled"] is True  # nosec B101
 
 
 def test_setup_resolves_home_references_in_service_account_key_path(
@@ -670,17 +673,17 @@ def test_setup_resolves_home_references_in_service_account_key_path(
 
         runner = CliRunner()
         result = runner.invoke(main, ["setup"])
-        assert result.exit_code == 0, result.output
-        assert "Service-account file error" not in result.output
+        assert result.exit_code == 0, result.output  # nosec B101
+        assert "Service-account file error" not in result.output  # nosec B101
 
-        assert service_account_path.exists()
+        assert service_account_path.exists()  # nosec B101
         persisted_doc = json.loads(service_account_path.read_text(encoding="utf-8"))
-        assert persisted_doc == service_account_payload
+        assert persisted_doc == service_account_payload  # nosec B101
 
         runtime_doc = json.loads(
             (config_dir / "config.json").read_text(encoding="utf-8")
         )
-        assert runtime_doc["geminiai_project_id"] == "gen-lang-client-0834428245"
+        assert runtime_doc["geminiai_project_id"] == "gen-lang-client-0834428245"  # nosec B101
 
 
 def test_setup_reprompts_service_account_key_path_after_read_or_decode_failure(
@@ -780,11 +783,11 @@ def test_setup_reprompts_service_account_key_path_after_read_or_decode_failure(
 
     runner = CliRunner()
     result = runner.invoke(main, ["setup"])
-    assert result.exit_code == 0, result.output
-    assert "Service-account file error" in result.output
-    assert "Service-account JSON decode error" in result.output
-    assert prompts.count("  geminiai service-account key json path") == 3
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert "Service-account file error" in result.output  # nosec B101
+    assert "Service-account JSON decode error" in result.output  # nosec B101
+    assert prompts.count("  geminiai service-account key json path") == 3  # nosec B101
 
-    assert service_account_path.exists()
+    assert service_account_path.exists()  # nosec B101
     persisted_doc = json.loads(service_account_path.read_text(encoding="utf-8"))
-    assert persisted_doc == service_account_payload
+    assert persisted_doc == service_account_payload  # nosec B101

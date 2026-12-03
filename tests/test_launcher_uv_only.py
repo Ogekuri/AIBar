@@ -21,7 +21,7 @@ def test_launcher_executes_aibar_cli_via_uv_run() -> None:
     @satisfies TST-039
     """
     source = LAUNCHER_PATH.read_text(encoding="utf-8")
-    assert 'exec uv run --project "$project_root" python -m aibar.cli "$@"' in source
+    assert 'exec uv run --project "$project_root" python -m aibar.cli "$@"' in source  # nosec B101
 
 
 def test_launcher_has_no_virtualenv_bootstrap_or_requirements_install() -> None:
@@ -32,8 +32,8 @@ def test_launcher_has_no_virtualenv_bootstrap_or_requirements_install() -> None:
     @satisfies TST-039
     """
     source = LAUNCHER_PATH.read_text(encoding="utf-8")
-    assert "virtualenv" not in source
-    assert ".venv" not in source
-    assert "pip install -r" not in source
-    assert "requirements.txt" not in source
-    assert "source " not in source
+    assert "virtualenv" not in source  # nosec B101
+    assert ".venv" not in source  # nosec B101
+    assert "pip install -r" not in source  # nosec B101
+    assert "requirements.txt" not in source  # nosec B101
+    assert "source " not in source  # nosec B101

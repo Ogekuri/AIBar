@@ -92,14 +92,14 @@ def _validate_tree_structure(lines: list[str]) -> None:
     @throws {AssertionError} When any structural invariant is violated.
     @satisfies TST-091
     """
-    assert lines, "Output MUST NOT be empty."
-    assert not _is_structural(lines[0]), "Display root MUST NOT carry a marker."
-    assert _split_segments(lines[0])[0] == [], "Root MUST NOT carry a prefix."
+    assert lines, "Output MUST NOT be empty."  # nosec B101
+    assert not _is_structural(lines[0]), "Display root MUST NOT carry a marker."  # nosec B101
+    assert _split_segments(lines[0])[0] == [], "Root MUST NOT carry a prefix."  # nosec B101
 
     nodes: list[dict[str, Any]] = []
     details: list[tuple[int, list[str], str]] = []
     for position, line in enumerate(lines):
-        assert "\t" not in line, "Output lines MUST NOT contain tabs."
+        assert "\t" not in line, "Output lines MUST NOT contain tabs."  # nosec B101
         if position == 0:
             continue
         segments, content = _split_segments(line)
@@ -120,9 +120,9 @@ def _validate_tree_structure(lines: list[str]) -> None:
     depths = [int(node["depth"]) for node in nodes]
     for index, depth in enumerate(depths):
         if index == 0:
-            assert depth == 0, "First real node MUST live at depth 0."
+            assert depth == 0, "First real node MUST live at depth 0."  # nosec B101
         else:
-            assert depth <= depths[index - 1] + 1, "Tree depth MUST NOT skip."
+            assert depth <= depths[index - 1] + 1, "Tree depth MUST NOT skip."  # nosec B101
 
     def _has_later_sibling(index: int) -> bool:
         depth = depths[index]
@@ -135,7 +135,7 @@ def _validate_tree_structure(lines: list[str]) -> None:
 
     for index, node in enumerate(nodes):
         expected_marker = TREE_LAST if not _has_later_sibling(index) else (TREE_BRANCH)
-        assert node["marker"] == expected_marker, (
+        assert node["marker"] == expected_marker, (  # nosec B101
             f"Node '{node['heading']}' marker MUST be {expected_marker!r}."
         )
         expected_segments: list[str] = []
@@ -148,21 +148,21 @@ def _validate_tree_structure(lines: list[str]) -> None:
             expected_segments.append(
                 TREE_CONTINUE if _has_later_sibling(ancestor_index) else TREE_INDENT
             )
-        assert node["segments"] == expected_segments, (
+        assert node["segments"] == expected_segments, (  # nosec B101
             f"Node '{node['heading']}' prefix MUST be {expected_segments!r}."
         )
         heading = str(node["heading"])
         if "[Path: " in heading:
             token, _, badge = heading.partition(" - [Path: ")
-            assert badge.endswith("]"), "Section badge MUST be closed."
-            assert token == badge[:-1], "Section badge MUST match its token."
+            assert badge.endswith("]"), "Section badge MUST be closed."  # nosec B101
+            assert token == badge[:-1], "Section badge MUST match its token."  # nosec B101
 
     for owner_index, segments, content in details:
-        assert not _is_structural(content), (
+        assert not _is_structural(content), (  # nosec B101
             "Detail lines MUST NOT carry structural markers."
         )
-        assert not content.startswith(TREE_BRANCH), "No orphan branch markers."
-        assert not content.startswith(TREE_LAST), "No orphan last markers."
+        assert not content.startswith(TREE_BRANCH), "No orphan branch markers."  # nosec B101
+        assert not content.startswith(TREE_LAST), "No orphan last markers."  # nosec B101
         if owner_index < 0:
             expected_prefix = [TREE_INDENT]
         else:
@@ -171,7 +171,7 @@ def _validate_tree_structure(lines: list[str]) -> None:
                 *owner_segments,
                 TREE_CONTINUE if _has_later_sibling(owner_index) else TREE_INDENT,
             ]
-        assert segments == expected_prefix, (
+        assert segments == expected_prefix, (  # nosec B101
             f"Detail '{content}' MUST use owner prefix {expected_prefix!r}."
         )
 
@@ -198,7 +198,7 @@ def _table_blocks(lines: list[str]) -> list[tuple[list[str], list[str]]]:
                 current_prefix = None
                 current_content = []
                 continue
-    assert current_prefix is None, "Table block MUST terminate with `╰`."
+    assert current_prefix is None, "Table block MUST terminate with `╰`."  # nosec B101
     return blocks
 
 
@@ -224,9 +224,9 @@ def _validate_tables(lines: list[str]) -> int:
         if _is_structural(_split_segments(line)[1])
     ]
     for prefix, content_lines in blocks:
-        assert len(content_lines) >= 3, "Table MUST carry borders and rows."
+        assert len(content_lines) >= 3, "Table MUST carry borders and rows."  # nosec B101
         widths = {display_width(content) for content in content_lines}
-        assert len(widths) == 1, "Every table line MUST share one display width."
+        assert len(widths) == 1, "Every table line MUST share one display width."  # nosec B101
         column_sets = {
             frozenset(
                 offset
@@ -235,8 +235,8 @@ def _validate_tables(lines: list[str]) -> int:
             )
             for content in content_lines
         }
-        assert len(column_sets) == 1, "Table separators MUST align in columns."
-        assert all(
+        assert len(column_sets) == 1, "Table separators MUST align in columns."  # nosec B101
+        assert all(  # nosec B101
             content.startswith(("╭", "╞", "╰", "│")) for content in content_lines
         ), "Table lines MUST start with a frame character."
         block_start = next(
@@ -267,7 +267,7 @@ def _validate_tables(lines: list[str]) -> int:
                 *node_prefix,
                 TREE_CONTINUE if has_later_sibling else TREE_INDENT,
             ]
-        assert prefix == expected_prefix, "Table prefix MUST match owner detail."
+        assert prefix == expected_prefix, "Table prefix MUST match owner detail."  # nosec B101
     return len(blocks)
 
 
@@ -336,11 +336,11 @@ def test_generated_output_satisfies_tree_and_table_invariants(
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
     _seed_document(config_dir)
     result = _invoke(arguments)
-    assert result.exit_code == 0, result.output
-    assert result.stderr == ""
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert result.stderr == ""  # nosec B101
     lines = result.stdout.splitlines()
     _validate_tree_structure(lines)
-    assert _validate_tables(lines) >= minimum_tables
+    assert _validate_tables(lines) >= minimum_tables  # nosec B101
 
 
 def test_info_detail_prefixes_follow_sibling_position(
@@ -355,18 +355,18 @@ def test_info_detail_prefixes_follow_sibling_position(
     """
     _patch_config_paths(monkeypatch, tmp_path)
     result = _invoke(["--info"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     output_lines = result.stdout.splitlines()
-    assert (
+    assert (  # nosec B101
         "│   Default : 300 (restored via: --unset idle_delay_seconds)" in output_lines
     )
-    assert (
+    assert (  # nosec B101
         "    Default : null (restored via: --unset geminiai_project_id)" in output_lines
     )
     for line in output_lines:
-        assert "│   ├── " not in line
-        assert "│   └── " not in line
-    assert "│       Default :" not in "\n".join(output_lines)
+        assert "│   ├── " not in line  # nosec B101
+        assert "│   └── " not in line  # nosec B101
+    assert "│       Default :" not in "\n".join(output_lines)  # nosec B101
 
 
 def test_full_print_anchors_map_table_to_owner_detail_prefix(
@@ -384,10 +384,10 @@ def test_full_print_anchors_map_table_to_owner_detail_prefix(
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
     _seed_document(config_dir)
     result = _invoke(["--print"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     output_lines = result.stdout.splitlines()
     table_lines = [line for line in output_lines if '│ "codex"' in line]
-    assert len(table_lines) == 1
-    assert table_lines[0].startswith("│   │ ")
-    assert "│   ╭──────────┬───────╮" in output_lines
-    assert "│   ╰──────────┴───────╯" in output_lines
+    assert len(table_lines) == 1  # nosec B101
+    assert table_lines[0].startswith("│   │ ")  # nosec B101
+    assert "│   ╭──────────┬───────╮" in output_lines  # nosec B101
+    assert "│   ╰──────────┴───────╯" in output_lines  # nosec B101

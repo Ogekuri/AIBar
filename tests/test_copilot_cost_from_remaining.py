@@ -41,7 +41,7 @@ def _parse_copilot_snapshot(
         return RuntimeConfig(copilot_extra_premium_request_cost=unit_cost)
 
     monkeypatch.setattr("aibar.config.load_runtime_config", _fake_load_runtime_config)
-    provider = CopilotProvider(token="copilot-test-token")
+    provider = CopilotProvider(token="copilot-test-token")  # nosec B106
     return provider._parse_response(
         {"quotaSnapshots": {"premiumInteractions": snapshot}},
         WindowPeriod.DAY_30,
@@ -71,12 +71,12 @@ def test_copilot_cost_is_zero_when_remaining_is_positive(
         unit_cost=0.25,
     )
 
-    assert result.metrics.remaining == pytest.approx(5.0)
-    assert result.metrics.limit == pytest.approx(100.0)
-    assert result.metrics.cost == pytest.approx(0.0)
-    assert result.raw["premium_requests"] == pytest.approx(95.0)
-    assert result.raw["premium_requests_extra"] == pytest.approx(0.0)
-    assert result.raw["premium_requests_extra_cost"] == pytest.approx(0.0)
+    assert result.metrics.remaining == pytest.approx(5.0)  # nosec B101
+    assert result.metrics.limit == pytest.approx(100.0)  # nosec B101
+    assert result.metrics.cost == pytest.approx(0.0)  # nosec B101
+    assert result.raw["premium_requests"] == pytest.approx(95.0)  # nosec B101
+    assert result.raw["premium_requests_extra"] == pytest.approx(0.0)  # nosec B101
+    assert result.raw["premium_requests_extra_cost"] == pytest.approx(0.0)  # nosec B101
 
 
 def test_copilot_cost_uses_negative_remaining_magnitude(
@@ -98,9 +98,9 @@ def test_copilot_cost_uses_negative_remaining_magnitude(
         unit_cost=0.25,
     )
 
-    assert result.metrics.remaining == pytest.approx(-3.0)
-    assert result.metrics.limit == pytest.approx(100.0)
-    assert result.metrics.cost == pytest.approx(0.75)
-    assert result.raw["premium_requests"] == pytest.approx(103.0)
-    assert result.raw["premium_requests_extra"] == pytest.approx(3.0)
-    assert result.raw["premium_requests_extra_cost"] == pytest.approx(0.75)
+    assert result.metrics.remaining == pytest.approx(-3.0)  # nosec B101
+    assert result.metrics.limit == pytest.approx(100.0)  # nosec B101
+    assert result.metrics.cost == pytest.approx(0.75)  # nosec B101
+    assert result.raw["premium_requests"] == pytest.approx(103.0)  # nosec B101
+    assert result.raw["premium_requests_extra"] == pytest.approx(3.0)  # nosec B101
+    assert result.raw["premium_requests_extra_cost"] == pytest.approx(0.75)  # nosec B101

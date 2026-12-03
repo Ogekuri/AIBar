@@ -49,7 +49,7 @@ class CopilotDeviceFlow:
     SCOPES = "read:user"
 
     DEVICE_CODE_URL = "https://github.com/login/device/code"
-    TOKEN_URL = "https://github.com/login/oauth/access_token"
+    TOKEN_URL = "https://github.com/login/oauth/access_token"  # nosec B105
 
     async def request_device_code(self) -> dict[str, Any]:
         """

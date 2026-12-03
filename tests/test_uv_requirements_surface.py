@@ -23,8 +23,8 @@ def test_gitignore_allowlist_tracks_uv_lock_and_not_requirements_txt() -> None:
     @satisfies TST-040
     """
     source = GITIGNORE_PATH.read_text(encoding="utf-8")
-    assert "!uv.lock" in source
-    assert "!requirements.txt" not in source
+    assert "!uv.lock" in source  # nosec B101
+    assert "!requirements.txt" not in source  # nosec B101
 
 
 def test_repository_does_not_include_requirements_txt() -> None:
@@ -34,7 +34,7 @@ def test_repository_does_not_include_requirements_txt() -> None:
     @satisfies REQ-087
     @satisfies TST-040
     """
-    assert not REQUIREMENTS_PATH.exists()
+    assert not REQUIREMENTS_PATH.exists()  # nosec B101
 
 
 def test_readme_includes_uv_requirement_and_optional_requirements_export() -> None:
@@ -46,6 +46,6 @@ def test_readme_includes_uv_requirement_and_optional_requirements_export() -> No
     @satisfies TST-040
     """
     source = README_PATH.read_text(encoding="utf-8")
-    assert "## Requirements\n" in source
-    assert "Astral uv" in source
-    assert "uv export --format requirements-txt > requirements.txt" in source
+    assert "## Requirements\n" in source  # nosec B101
+    assert "Astral uv" in source  # nosec B101
+    assert "uv export --format requirements-txt > requirements.txt" in source  # nosec B101

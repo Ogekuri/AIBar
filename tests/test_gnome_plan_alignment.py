@@ -26,9 +26,9 @@ def test_gnome_contract_docs_are_canonical_and_source_plan_is_absent() -> None:
     """
     requirements_source = REQUIREMENTS_PATH.read_text(encoding="utf-8")
 
-    assert "PRJ-011" in requirements_source
-    assert "src/aibar/plans/Gnome.plan.md" in requirements_source
-    assert REQUIREMENTS_PATH.exists()
-    assert WORKFLOW_PATH.exists()
-    assert REFERENCES_PATH.exists()
-    assert not GNOME_PLAN_PATH.exists()
+    assert "PRJ-011" in requirements_source  # nosec B101
+    assert "src/aibar/plans/Gnome.plan.md" in requirements_source  # nosec B101
+    assert REQUIREMENTS_PATH.exists()  # nosec B101
+    assert WORKFLOW_PATH.exists()  # nosec B101
+    assert REFERENCES_PATH.exists()  # nosec B101
+    assert not GNOME_PLAN_PATH.exists()  # nosec B101

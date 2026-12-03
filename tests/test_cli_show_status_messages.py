@@ -100,13 +100,13 @@ def test_show_renders_updated_next_datetime_from_idle_time_state(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--provider", "openai", "--window", "7d"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
     expected_freshness_line = (
         "Updated: "
         f"{idle_last_success.astimezone().strftime('%Y-%m-%d %H:%M')}, "
         f"Next: {idle_until.astimezone().strftime('%Y-%m-%d %H:%M')}"
     )
-    assert expected_freshness_line in result.output
+    assert expected_freshness_line in result.output  # nosec B101
 
 
 def test_show_json_exports_freshness_with_local_datetime_parity(
@@ -159,20 +159,20 @@ def test_show_json_exports_freshness_with_local_datetime_parity(
     result = runner.invoke(
         main, ["show", "--provider", "openai", "--window", "7d", "--json"]
     )
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
     output_doc = json.loads(result.output)
     freshness_entry = output_doc["freshness"][ProviderName.OPENAI.value]
-    assert (
+    assert (  # nosec B101
         freshness_entry["last_success_timestamp"]
         == idle_time_state.last_success_timestamp
     )
-    assert (
+    assert (  # nosec B101
         freshness_entry["idle_until_timestamp"] == idle_time_state.idle_until_timestamp
     )
-    assert freshness_entry[
+    assert freshness_entry[  # nosec B101
         "last_success_local"
     ] == idle_last_success.astimezone().strftime("%Y-%m-%d %H:%M")
-    assert freshness_entry["idle_until_local"] == idle_until.astimezone().strftime(
+    assert freshness_entry["idle_until_local"] == idle_until.astimezone().strftime(  # nosec B101
         "%Y-%m-%d %H:%M"
     )
 
@@ -238,18 +238,18 @@ def test_show_renders_cached_failure_reason_block_with_freshness(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--provider", "openrouter", "--window", "7d"])
-    assert result.exit_code == 0
-    assert "Status: FAIL" in result.output
-    assert "Window 30d:" not in result.output
-    assert "Window 7d:" not in result.output
-    assert "Reason: Invalid or expired OAuth token" in result.output
-    assert "Error: Invalid or expired OAuth token" not in result.output
-    assert "HTTP status: 401, Retry after: 300 sec." not in result.output
-    assert "Updated:" in result.output
-    assert "Next:" in result.output
-    assert "Cost:" not in result.output
-    assert "Usage:" not in result.output
-    assert "Remaining credits:" not in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert "Status: FAIL" in result.output  # nosec B101
+    assert "Window 30d:" not in result.output  # nosec B101
+    assert "Window 7d:" not in result.output  # nosec B101
+    assert "Reason: Invalid or expired OAuth token" in result.output  # nosec B101
+    assert "Error: Invalid or expired OAuth token" not in result.output  # nosec B101
+    assert "HTTP status: 401, Retry after: 300 sec." not in result.output  # nosec B101
+    assert "Updated:" in result.output  # nosec B101
+    assert "Next:" in result.output  # nosec B101
+    assert "Cost:" not in result.output  # nosec B101
+    assert "Usage:" not in result.output  # nosec B101
+    assert "Remaining credits:" not in result.output  # nosec B101
 
 
 def test_show_dual_window_cached_fail_status_renders_reason_with_freshness(
@@ -349,25 +349,25 @@ def test_show_dual_window_cached_fail_status_renders_reason_with_freshness(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--provider", "codex"])
-    assert result.exit_code == 0
-    assert result.output.count("Status: FAIL") == 1
-    assert "Status: OK" not in result.output
-    assert result.output.count("Reason: Invalid or expired token") == 1
-    assert "Error: Invalid or expired token" not in result.output
-    assert "Window 5h:" not in result.output
-    assert "Window 7d:" not in result.output
-    assert "Window: 5h" not in result.output
-    assert "Window: 7d" not in result.output
-    assert "Usage:" not in result.output
-    assert "Cost:" not in result.output
-    assert "Remaining credits:" not in result.output
-    assert "Requests:" not in result.output
-    assert "Tokens:" not in result.output
-    assert "Resets in:" not in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert result.output.count("Status: FAIL") == 1  # nosec B101
+    assert "Status: OK" not in result.output  # nosec B101
+    assert result.output.count("Reason: Invalid or expired token") == 1  # nosec B101
+    assert "Error: Invalid or expired token" not in result.output  # nosec B101
+    assert "Window 5h:" not in result.output  # nosec B101
+    assert "Window 7d:" not in result.output  # nosec B101
+    assert "Window: 5h" not in result.output  # nosec B101
+    assert "Window: 7d" not in result.output  # nosec B101
+    assert "Usage:" not in result.output  # nosec B101
+    assert "Cost:" not in result.output  # nosec B101
+    assert "Remaining credits:" not in result.output  # nosec B101
+    assert "Requests:" not in result.output  # nosec B101
+    assert "Tokens:" not in result.output  # nosec B101
+    assert "Resets in:" not in result.output  # nosec B101
     status_idx = result.output.index("Status: FAIL")
     reason_idx = result.output.index("Reason: Invalid or expired token")
     updated_idx = result.output.index("Updated:")
-    assert status_idx < reason_idx < updated_idx
+    assert status_idx < reason_idx < updated_idx  # nosec B101
 
 
 def test_build_result_panel_renders_zero_api_counters_for_null_metrics() -> None:
@@ -400,8 +400,8 @@ def test_build_result_panel_renders_zero_api_counters_for_null_metrics() -> None
             raw={"status_code": 200},
         )
         _title, lines = _build_result_panel(provider_name, result_payload)
-        assert "Requests: 0" in lines
-        assert "Tokens: 0 (0 in / 0 out)" in lines
+        assert "Requests: 0" in lines  # nosec B101
+        assert "Tokens: 0 (0 in / 0 out)" in lines  # nosec B101
 
 
 def test_build_result_panel_renders_progress_bar_usage_for_openrouter() -> None:
@@ -422,13 +422,13 @@ def test_build_result_panel_renders_progress_bar_usage_for_openrouter() -> None:
     )
     _title, lines = _build_result_panel(ProviderName.OPENROUTER, result_payload)
     usage_line = next(line for line in lines if line.startswith("Usage:"))
-    assert usage_line.startswith("Usage: 30d [")
-    assert usage_line.endswith(" 42.5%")
-    assert "[" in usage_line
-    assert "]" in usage_line
-    assert "█" in usage_line
-    assert "░" in usage_line
-    assert "▓" not in usage_line
+    assert usage_line.startswith("Usage: 30d [")  # nosec B101
+    assert usage_line.endswith(" 42.5%")  # nosec B101
+    assert "[" in usage_line  # nosec B101
+    assert "]" in usage_line  # nosec B101
+    assert "█" in usage_line  # nosec B101
+    assert "░" in usage_line  # nosec B101
+    assert "▓" not in usage_line  # nosec B101
 
 
 def test_build_result_panel_defaults_openrouter_usage_to_zero_percent() -> None:
@@ -450,10 +450,10 @@ def test_build_result_panel_defaults_openrouter_usage_to_zero_percent() -> None:
     )
     _title, lines = _build_result_panel(ProviderName.OPENROUTER, result_payload)
     usage_line = next(line for line in lines if line.startswith("Usage:"))
-    assert usage_line.startswith("Usage: 30d [")
-    assert usage_line.endswith(" 0.0%")
-    assert "█" not in usage_line
-    assert "░" in usage_line
+    assert usage_line.startswith("Usage: 30d [")  # nosec B101
+    assert usage_line.endswith(" 0.0%")  # nosec B101
+    assert "█" not in usage_line  # nosec B101
+    assert "░" in usage_line  # nosec B101
 
 
 def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
@@ -516,20 +516,20 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
         if line.startswith("Key remaining (30d):")
     )
 
-    assert reset_line_index == usage_line_index + 1
-    assert lines[reset_line_index + 1] == ""
-    assert key_limit_index == reset_line_index + 2
-    assert key_spent_index == key_limit_index + 1
-    assert key_remaining_index == key_spent_index + 1
-    assert visible_lines[key_limit_index] == "Key limit (30d): $100.00"
-    assert visible_lines[key_spent_index] == "Key spent (30d): $42.50"
-    assert visible_lines[key_remaining_index] == "Key remaining (30d): $57.50"
-    assert "\x1b[1m" in lines[key_limit_index]
+    assert reset_line_index == usage_line_index + 1  # nosec B101
+    assert lines[reset_line_index + 1] == ""  # nosec B101
+    assert key_limit_index == reset_line_index + 2  # nosec B101
+    assert key_spent_index == key_limit_index + 1  # nosec B101
+    assert key_remaining_index == key_spent_index + 1  # nosec B101
+    assert visible_lines[key_limit_index] == "Key limit (30d): $100.00"  # nosec B101
+    assert visible_lines[key_spent_index] == "Key spent (30d): $42.50"  # nosec B101
+    assert visible_lines[key_remaining_index] == "Key remaining (30d): $57.50"  # nosec B101
+    assert "\x1b[1m" in lines[key_limit_index]  # nosec B101
     joined_lines = "\n".join(lines)
-    assert "Remaining credits:" not in joined_lines
-    assert "Cost:" not in joined_lines
-    assert "Total cost:" not in joined_lines
-    assert "Pay-as-you-go balance:" not in joined_lines
+    assert "Remaining credits:" not in joined_lines  # nosec B101
+    assert "Cost:" not in joined_lines  # nosec B101
+    assert "Total cost:" not in joined_lines  # nosec B101
+    assert "Pay-as-you-go balance:" not in joined_lines  # nosec B101
 
     missing_limit_payload = provider._parse_response(
         {"data": {"usage_monthly": 42.5}},
@@ -539,9 +539,9 @@ def test_build_result_panel_renders_openrouter_reset_and_spacing() -> None:
         ProviderName.OPENROUTER, missing_limit_payload
     )
     missing_joined = "\n".join(missing_limit_lines)
-    assert "Key limit (30d):" not in missing_joined
-    assert "Key remaining (30d):" not in missing_joined
-    assert "Key spent (30d):" in missing_joined
+    assert "Key limit (30d):" not in missing_joined  # nosec B101
+    assert "Key remaining (30d):" not in missing_joined  # nosec B101
+    assert "Key spent (30d):" in missing_joined  # nosec B101
 
 
 def test_build_result_panel_renders_openrouter_account_rows() -> None:
@@ -597,21 +597,21 @@ def test_build_result_panel_renders_openrouter_account_rows() -> None:
     )
     account_remaining_index = lines.index(account_remaining_line)
 
-    assert lines[key_remaining_index + 1] == ""
-    assert account_remaining_index == key_remaining_index + 2
-    assert lines.index(account_usage_line) == account_remaining_index + 1
-    assert lines.index(account_spent_line) == account_remaining_index + 2
-    assert _strip_ansi_sequences(account_remaining_line) == "Account remaining credit: $18.15"
-    assert (
+    assert lines[key_remaining_index + 1] == ""  # nosec B101
+    assert account_remaining_index == key_remaining_index + 2  # nosec B101
+    assert lines.index(account_usage_line) == account_remaining_index + 1  # nosec B101
+    assert lines.index(account_spent_line) == account_remaining_index + 2  # nosec B101
+    assert _strip_ansi_sequences(account_remaining_line) == "Account remaining credit: $18.15"  # nosec B101
+    assert (  # nosec B101
         _strip_ansi_sequences(account_usage_line)
         == "Account usage (all-time): $131.85"
     )
-    assert (
+    assert (  # nosec B101
         _strip_ansi_sequences(account_spent_line)
         == "Account spent (all-time): $150.00"
     )
-    assert "\x1b[1m" in account_remaining_line
-    assert "\x1b[97m" in account_remaining_line
+    assert "\x1b[1m" in account_remaining_line  # nosec B101
+    assert "\x1b[97m" in account_remaining_line  # nosec B101
 
     no_credits_payload = ProviderResult(
         provider=ProviderName.OPENROUTER,
@@ -623,9 +623,9 @@ def test_build_result_panel_renders_openrouter_account_rows() -> None:
         ProviderName.OPENROUTER, no_credits_payload
     )
     no_credits_joined = "\n".join(no_credits_lines)
-    assert "Account remaining credit:" not in no_credits_joined
-    assert "Account usage (all-time):" not in no_credits_joined
-    assert "Account spent (all-time):" not in no_credits_joined
+    assert "Account remaining credit:" not in no_credits_joined  # nosec B101
+    assert "Account usage (all-time):" not in no_credits_joined  # nosec B101
+    assert "Account spent (all-time):" not in no_credits_joined  # nosec B101
 
 
 def test_build_result_panel_renders_text_only_usage_for_openai_and_geminiai() -> None:
@@ -647,12 +647,12 @@ def test_build_result_panel_renders_text_only_usage_for_openai_and_geminiai() ->
         )
         _title, lines = _build_result_panel(provider_name, result_payload)
         usage_line = next(line for line in lines if line.startswith("Usage:"))
-        assert usage_line == "Usage: 30d 42.5%"
-        assert "[" not in usage_line
-        assert "]" not in usage_line
-        assert "█" not in usage_line
-        assert "░" not in usage_line
-        assert "▓" not in usage_line
+        assert usage_line == "Usage: 30d 42.5%"  # nosec B101
+        assert "[" not in usage_line  # nosec B101
+        assert "]" not in usage_line  # nosec B101
+        assert "█" not in usage_line  # nosec B101
+        assert "░" not in usage_line  # nosec B101
+        assert "▓" not in usage_line  # nosec B101
 
 
 def test_build_result_panel_renders_geminiai_billing_services_human_readable() -> None:
@@ -678,7 +678,7 @@ def test_build_result_panel_renders_geminiai_billing_services_human_readable() -
         },
     )
     _title, lines = _build_result_panel(ProviderName.GEMINIAI, result_payload)
-    assert "Billing services: 2 (Google AI Studio, TAX)" in lines
+    assert "Billing services: 2 (Google AI Studio, TAX)" in lines  # nosec B101
 
 
 def test_build_result_panel_renders_all_geminiai_billing_services() -> None:
@@ -706,4 +706,4 @@ def test_build_result_panel_renders_all_geminiai_billing_services() -> None:
         },
     )
     _title, lines = _build_result_panel(ProviderName.GEMINIAI, result_payload)
-    assert "Billing services: 4 (Google AI Studio, TAX, Vertex AI, BigQuery)" in lines
+    assert "Billing services: 4 (Google AI Studio, TAX, Vertex AI, BigQuery)" in lines  # nosec B101

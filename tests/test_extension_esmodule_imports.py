@@ -35,7 +35,7 @@ def test_extension_does_not_use_legacy_globalthis_imports() -> None:
     @satisfies PRJ-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "globalThis.imports" not in source
+    assert "globalThis.imports" not in source  # nosec B101
 
 
 def test_extension_uses_gi_esmodule_imports() -> None:
@@ -46,11 +46,11 @@ def test_extension_uses_gi_esmodule_imports() -> None:
     @satisfies PRJ-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "import GLib from 'gi://GLib';" in source
-    assert "import St from 'gi://St';" in source
-    assert "import Gio from 'gi://Gio';" in source
-    assert "import Clutter from 'gi://Clutter';" in source
-    assert "import GObject from 'gi://GObject';" in source
+    assert "import GLib from 'gi://GLib';" in source  # nosec B101
+    assert "import St from 'gi://St';" in source  # nosec B101
+    assert "import Gio from 'gi://Gio';" in source  # nosec B101
+    assert "import Clutter from 'gi://Clutter';" in source  # nosec B101
+    assert "import GObject from 'gi://GObject';" in source  # nosec B101
 
 
 def test_extension_uses_resource_esmodule_imports() -> None:
@@ -62,9 +62,9 @@ def test_extension_uses_resource_esmodule_imports() -> None:
     @satisfies PRJ-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "import * as Main from 'resource:///org/gnome/shell/ui/main.js';" in source
-    assert "import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';" in source
-    assert "import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';" in source
+    assert "import * as Main from 'resource:///org/gnome/shell/ui/main.js';" in source  # nosec B101
+    assert "import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';" in source  # nosec B101
+    assert "import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';" in source  # nosec B101
 
 
 def test_extension_imports_extension_base_class_and_extends_it() -> None:
@@ -75,11 +75,11 @@ def test_extension_imports_extension_base_class_and_extends_it() -> None:
     @satisfies PRJ-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';"
         in source
     )
-    assert "export default class AIBarExtension extends Extension" in source
+    assert "export default class AIBarExtension extends Extension" in source  # nosec B101
 
 
 def test_extension_file_ends_after_extension_class_closure() -> None:
@@ -100,4 +100,4 @@ def test_extension_file_ends_after_extension_class_closure() -> None:
         "    }\n"
         "}\n"
     )
-    assert source.rstrip().endswith(expected_tail.rstrip())
+    assert source.rstrip().endswith(expected_tail.rstrip())  # nosec B101

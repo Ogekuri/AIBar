@@ -61,8 +61,8 @@ def test_save_cli_cache_waits_for_lock_release_with_250ms_poll(
     monkeypatch.setattr(config_module.time, "sleep", _fake_sleep)
     config_module.save_cli_cache({"payload": {}, "status": {}})
 
-    assert sleep_calls == [0.25]
-    assert config_module.CACHE_FILE_PATH.exists()
+    assert sleep_calls == [0.25]  # nosec B101
+    assert config_module.CACHE_FILE_PATH.exists()  # nosec B101
 
 
 def test_load_idle_time_waits_for_lock_release_with_250ms_poll(
@@ -103,9 +103,9 @@ def test_load_idle_time_waits_for_lock_release_with_250ms_poll(
     monkeypatch.setattr(config_module.time, "sleep", _fake_sleep)
     state = config_module.load_idle_time()
 
-    assert sleep_calls == [0.25]
-    assert "openrouter" in state
-    assert state["openrouter"].idle_until_timestamp == 2
+    assert sleep_calls == [0.25]  # nosec B101
+    assert "openrouter" in state  # nosec B101
+    assert state["openrouter"].idle_until_timestamp == 2  # nosec B101
 
 
 def test_save_cli_cache_raises_timeout_after_5s_when_lock_stays_blocked(
@@ -137,8 +137,8 @@ def test_save_cli_cache_raises_timeout_after_5s_when_lock_stays_blocked(
         raise AssertionError("Expected lock timeout error.")
     except config_module.LockAcquisitionTimeoutError as exc:
         message = str(exc)
-        assert "Lock acquisition timeout after 5 seconds" in message
-        assert "~/.cache/aibar/cache.json" in message
+        assert "Lock acquisition timeout after 5 seconds" in message  # nosec B101
+        assert "~/.cache/aibar/cache.json" in message  # nosec B101
 
 
 def test_retrieve_pipeline_avoids_redundant_cache_reload_after_refresh(monkeypatch) -> None:
@@ -172,8 +172,8 @@ def test_retrieve_pipeline_avoids_redundant_cache_reload_after_refresh(monkeypat
         force_refresh=False,
         providers={},
     )
-    assert load_calls["count"] == 1
-    assert not output.cache_available
+    assert load_calls["count"] == 1  # nosec B101
+    assert not output.cache_available  # nosec B101
 
 
 def test_refresh_skips_cache_write_when_document_is_unchanged(monkeypatch) -> None:
@@ -201,4 +201,4 @@ def test_refresh_skips_cache_write_when_document_is_unchanged(monkeypatch) -> No
         runtime_config=RuntimeConfig(),
         cache_document={"payload": {}, "status": {}},
     )
-    assert write_calls == []
+    assert write_calls == []  # nosec B101

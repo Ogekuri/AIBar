@@ -68,17 +68,17 @@ def test_extract_quotas_maps_all_three_units_in_order() -> None:
         ]
     )
     quotas = _provider()._extract_quotas(document)
-    assert [quota["quota_key"] for quota in quotas] == ["5h", "weekly", "monthly"]
-    assert [quota["label"] for quota in quotas] == [
+    assert [quota["quota_key"] for quota in quotas] == ["5h", "weekly", "monthly"]  # nosec B101
+    assert [quota["label"] for quota in quotas] == [  # nosec B101
         "5h",
         "1w",
         "1m",
     ]
-    assert [quota["percentage"] for quota in quotas] == pytest.approx(
+    assert [quota["percentage"] for quota in quotas] == pytest.approx(  # nosec B101
         [42.0, 75.0, 10.0]
     )
-    assert all(quota["reset_at"] == _EXPECTED_RESET_AT for quota in quotas)
-    assert all(
+    assert all(quota["reset_at"] == _EXPECTED_RESET_AT for quota in quotas)  # nosec B101
+    assert all(  # nosec B101
         quota["reset_at_epoch_ms"] == _RESET_EPOCH_MS for quota in quotas
     )
 def test_extract_quotas_returns_only_present_units() -> None:
@@ -90,10 +90,10 @@ def test_extract_quotas_returns_only_present_units() -> None:
     """
     document = _zai_document([_limit_entry(unit=3, percentage=12.5, number=5)])
     quotas = _provider()._extract_quotas(document)
-    assert len(quotas) == 1
-    assert quotas[0]["quota_key"] == "5h"
-    assert quotas[0]["label"] == "5h"
-    assert quotas[0]["percentage"] == pytest.approx(12.5)
+    assert len(quotas) == 1  # nosec B101
+    assert quotas[0]["quota_key"] == "5h"  # nosec B101
+    assert quotas[0]["label"] == "5h"  # nosec B101
+    assert quotas[0]["percentage"] == pytest.approx(12.5)  # nosec B101
 def test_extract_quotas_normalizes_missing_fields() -> None:
     """
     @brief Verify missing `percentage` and `nextResetTime` normalize safely.
@@ -104,11 +104,11 @@ def test_extract_quotas_normalizes_missing_fields() -> None:
     """
     document = _zai_document([{"unit": 6, "number": 1}])
     quotas = _provider()._extract_quotas(document)
-    assert len(quotas) == 1
-    assert quotas[0]["quota_key"] == "weekly"
-    assert quotas[0]["percentage"] == pytest.approx(0.0)
-    assert quotas[0]["reset_at"] is None
-    assert quotas[0]["reset_at_epoch_ms"] is None
+    assert len(quotas) == 1  # nosec B101
+    assert quotas[0]["quota_key"] == "weekly"  # nosec B101
+    assert quotas[0]["percentage"] == pytest.approx(0.0)  # nosec B101
+    assert quotas[0]["reset_at"] is None  # nosec B101
+    assert quotas[0]["reset_at_epoch_ms"] is None  # nosec B101
 def test_extract_quotas_ignores_malformed_entries() -> None:
     """
     @brief Verify malformed limit entries are skipped during projection.
@@ -125,8 +125,8 @@ def test_extract_quotas_ignores_malformed_entries() -> None:
         ]
     )
     quotas = _provider()._extract_quotas(document)
-    assert len(quotas) == 1
-    assert quotas[0]["quota_key"] == "monthly"
+    assert len(quotas) == 1  # nosec B101
+    assert quotas[0]["quota_key"] == "monthly"  # nosec B101
 def test_max_percentage_derives_from_highest_quota() -> None:
     """
     @brief Verify aggregate percentage equals the maximum quota percentage.
@@ -144,4 +144,4 @@ def test_max_percentage_derives_from_highest_quota() -> None:
             ]
         )
     )
-    assert provider._max_percentage(quotas) == pytest.approx(75.0)
+    assert provider._max_percentage(quotas) == pytest.approx(75.0)  # nosec B101

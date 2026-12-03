@@ -39,7 +39,7 @@ class ZaiProvider(BaseProvider):
 
     name = ProviderName.ZAI
     QUOTA_URL = "https://api.z.ai/api/monitor/usage/quota/limit"
-    TOKEN_ENV_VAR = "ZAI_API_KEY"
+    TOKEN_ENV_VAR = "ZAI_API_KEY"  # nosec B105
     _UNIT_HOURS = 3
     _UNIT_DAYS = 6
     _UNIT_MONTHS = 5

@@ -28,7 +28,7 @@ class OpenAIUsageProvider(BaseProvider):
 
     name = ProviderName.OPENAI
     BASE_URL = "https://api.openai.com/v1/organization"
-    TOKEN_ENV_VAR = "OPENAI_ADMIN_KEY"
+    TOKEN_ENV_VAR = "OPENAI_ADMIN_KEY"  # nosec B105
 
     def __init__(self, api_key: str | None = None) -> None:
         """

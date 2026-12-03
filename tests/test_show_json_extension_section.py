@@ -80,19 +80,19 @@ def test_show_json_emits_extension_section_with_default_gnome_refresh_interval(
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json"])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     doc = json.loads(result.output)
-    assert "extension" in doc
-    assert "idle_time" in doc
-    assert "freshness" in doc
-    assert "enabled_providers" in doc
-    assert doc["idle_time"] == {}
-    assert doc["freshness"] == {}
-    assert "gnome_refresh_interval_seconds" in doc["extension"]
-    assert "idle_delay_seconds" in doc["extension"]
-    assert doc["extension"]["gnome_refresh_interval_seconds"] == 60
-    assert doc["extension"]["idle_delay_seconds"] == 300
-    assert doc["extension"]["window_labels"] == {
+    assert "extension" in doc  # nosec B101
+    assert "idle_time" in doc  # nosec B101
+    assert "freshness" in doc  # nosec B101
+    assert "enabled_providers" in doc  # nosec B101
+    assert doc["idle_time"] == {}  # nosec B101
+    assert doc["freshness"] == {}  # nosec B101
+    assert "gnome_refresh_interval_seconds" in doc["extension"]  # nosec B101
+    assert "idle_delay_seconds" in doc["extension"]  # nosec B101
+    assert doc["extension"]["gnome_refresh_interval_seconds"] == 60  # nosec B101
+    assert doc["extension"]["idle_delay_seconds"] == 300  # nosec B101
+    assert doc["extension"]["window_labels"] == {  # nosec B101
         "agy": "30d",
         "copilot": "30d",
         "openrouter": "30d",
@@ -101,7 +101,7 @@ def test_show_json_emits_extension_section_with_default_gnome_refresh_interval(
         "zai": "30d",
         "deepseek": "30d",
     }
-    assert doc["enabled_providers"] == {
+    assert doc["enabled_providers"] == {  # nosec B101
         "agy": True,
         "openai": True,
         "openrouter": True,
@@ -165,24 +165,24 @@ def test_show_json_emits_extension_section_with_configured_gnome_refresh_interva
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json"])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     doc = json.loads(result.output)
-    assert "extension" in doc
-    assert "idle_time" in doc
-    assert "freshness" in doc
-    assert "enabled_providers" in doc
-    assert doc["idle_time"] == {}
-    assert doc["freshness"] == {}
-    assert doc["extension"]["gnome_refresh_interval_seconds"] == 120
-    assert doc["extension"]["idle_delay_seconds"] == 420
-    assert doc["extension"]["window_labels"] == {
+    assert "extension" in doc  # nosec B101
+    assert "idle_time" in doc  # nosec B101
+    assert "freshness" in doc  # nosec B101
+    assert "enabled_providers" in doc  # nosec B101
+    assert doc["idle_time"] == {}  # nosec B101
+    assert doc["freshness"] == {}  # nosec B101
+    assert doc["extension"]["gnome_refresh_interval_seconds"] == 120  # nosec B101
+    assert doc["extension"]["idle_delay_seconds"] == 420  # nosec B101
+    assert doc["extension"]["window_labels"] == {  # nosec B101
         "agy": "30d",
         "copilot": "30d",
         "geminiai": "30d",
         "zai": "30d",
         "deepseek": "30d",
     }
-    assert doc["enabled_providers"] == {
+    assert doc["enabled_providers"] == {  # nosec B101
         "agy": True,
         "openrouter": False,
         "copilot": True,
@@ -232,13 +232,13 @@ def test_show_json_extension_section_does_not_appear_in_cache_payload(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     doc = json.loads(result.output)
-    assert "extension" in doc
-    assert "idle_time" in doc
-    assert "freshness" in doc
-    assert doc["extension"]["idle_delay_seconds"] == 300
-    assert doc["extension"]["window_labels"] == {
+    assert "extension" in doc  # nosec B101
+    assert "idle_time" in doc  # nosec B101
+    assert "freshness" in doc  # nosec B101
+    assert doc["extension"]["idle_delay_seconds"] == 300  # nosec B101
+    assert doc["extension"]["window_labels"] == {  # nosec B101
         "agy": "30d",
         "copilot": "30d",
         "openrouter": "30d",
@@ -251,8 +251,8 @@ def test_show_json_extension_section_does_not_appear_in_cache_payload(
     cache_file = cache_dir / "cache.json"
     if cache_file.exists():
         cached = json.loads(cache_file.read_text(encoding="utf-8"))
-        assert "extension" not in cached
-        assert "freshness" not in cached
+        assert "extension" not in cached  # nosec B101
+        assert "freshness" not in cached  # nosec B101
 
 
 def test_show_json_emits_provider_freshness_from_idle_time_timestamps(
@@ -300,9 +300,9 @@ def test_show_json_emits_provider_freshness_from_idle_time_timestamps(
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json"])
 
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     doc = json.loads(result.output)
-    assert doc["freshness"]["openai"]["last_success_timestamp"] == idle_state.last_success_timestamp
-    assert doc["freshness"]["openai"]["idle_until_timestamp"] == idle_state.idle_until_timestamp
-    assert doc["freshness"]["openai"]["last_success_local"] == last_success.astimezone().strftime("%Y-%m-%d %H:%M")
-    assert doc["freshness"]["openai"]["idle_until_local"] == idle_until.astimezone().strftime("%Y-%m-%d %H:%M")
+    assert doc["freshness"]["openai"]["last_success_timestamp"] == idle_state.last_success_timestamp  # nosec B101
+    assert doc["freshness"]["openai"]["idle_until_timestamp"] == idle_state.idle_until_timestamp  # nosec B101
+    assert doc["freshness"]["openai"]["last_success_local"] == last_success.astimezone().strftime("%Y-%m-%d %H:%M")  # nosec B101
+    assert doc["freshness"]["openai"]["idle_until_local"] == idle_until.astimezone().strftime("%Y-%m-%d %H:%M")  # nosec B101

@@ -131,8 +131,8 @@ def test_bare_login_executes_only_cached_fail_login_capable_providers(
         monkeypatch, {"copilot": lambda: None, "geminiai": lambda: None}
     )
     result = CliRunner().invoke(main, ["login"])
-    assert result.exit_code == 0
-    assert calls == ["copilot"]
+    assert result.exit_code == 0  # nosec B101
+    assert calls == ["copilot"]  # nosec B101
 
 
 def test_bare_login_without_error_state_prints_message_and_exits_zero(
@@ -163,9 +163,9 @@ def test_bare_login_without_error_state_prints_message_and_exits_zero(
     )
     calls = _patch_login_registry(monkeypatch, {})
     result = CliRunner().invoke(main, ["login"])
-    assert result.exit_code == 0
-    assert calls == []
-    assert "No provider in error state" in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert calls == []  # nosec B101
+    assert "No provider in error state" in result.output  # nosec B101
 
 
 def test_bare_login_with_missing_cache_prints_message_and_exits_zero(
@@ -185,9 +185,9 @@ def test_bare_login_with_missing_cache_prints_message_and_exits_zero(
     _patch_config_paths(monkeypatch, tmp_path)
     calls = _patch_login_registry(monkeypatch, {})
     result = CliRunner().invoke(main, ["login"])
-    assert result.exit_code == 0
-    assert calls == []
-    assert "No provider in error state" in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert calls == []  # nosec B101
+    assert "No provider in error state" in result.output  # nosec B101
 
 
 def test_bare_login_continues_and_exits_non_zero_when_flow_fails(
@@ -232,8 +232,8 @@ def test_bare_login_continues_and_exits_non_zero_when_flow_fails(
         monkeypatch, {"copilot": _copilot_flow_failure, "geminiai": lambda: None}
     )
     result = CliRunner().invoke(main, ["login"])
-    assert result.exit_code != 0
-    assert calls == ["copilot", "geminiai"]
+    assert result.exit_code != 0  # nosec B101
+    assert calls == ["copilot", "geminiai"]  # nosec B101
 
 
 def test_bare_login_exits_non_zero_when_flow_raises_exception(
@@ -267,8 +267,8 @@ def test_bare_login_exits_non_zero_when_flow_raises_exception(
 
     calls = _patch_login_registry(monkeypatch, {"copilot": _copilot_flow_raises})
     result = CliRunner().invoke(main, ["login"])
-    assert result.exit_code != 0
-    assert calls == ["copilot"]
+    assert result.exit_code != 0  # nosec B101
+    assert calls == ["copilot"]  # nosec B101
 
 
 def test_explicit_provider_login_dispatch_is_preserved(
@@ -293,10 +293,10 @@ def test_explicit_provider_login_dispatch_is_preserved(
     result_copilot = runner.invoke(main, ["login", "--provider", "copilot"])
     result_geminiai = runner.invoke(main, ["login", "-p", "geminiai"])
     result_unsupported = runner.invoke(main, ["login", "--provider", "openai"])
-    assert result_copilot.exit_code == 0
-    assert result_geminiai.exit_code == 0
-    assert result_unsupported.exit_code != 0
-    assert calls == ["copilot", "geminiai"]
+    assert result_copilot.exit_code == 0  # nosec B101
+    assert result_geminiai.exit_code == 0  # nosec B101
+    assert result_unsupported.exit_code != 0  # nosec B101
+    assert calls == ["copilot", "geminiai"]  # nosec B101
 
 
 def test_login_provider_geminiai_prints_service_account_message_and_exits_zero(
@@ -315,6 +315,6 @@ def test_login_provider_geminiai_prints_service_account_message_and_exits_zero(
     """
     _patch_config_paths(monkeypatch, tmp_path)
     result = CliRunner().invoke(main, ["login", "--provider", "geminiai"])
-    assert result.exit_code == 0
-    assert "service-account key JSON" in result.output
-    assert "No interactive OAuth login is required." in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert "service-account key JSON" in result.output  # nosec B101
+    assert "No interactive OAuth login is required." in result.output  # nosec B101

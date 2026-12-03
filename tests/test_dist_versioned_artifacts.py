@@ -11,7 +11,7 @@ user home directory.
 @satisfies TST-097
 """
 
-import subprocess
+import subprocess  # nosec B404
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -53,8 +53,8 @@ def test_include_section_reincludes_dist_directory_and_files() -> None:
     @satisfies TST-097
     """
     rules = _include_section_rules()
-    assert "!dist/" in rules
-    assert "!dist/**/*" in rules
+    assert "!dist/" in rules  # nosec B101
+    assert "!dist/**/*" in rules  # nosec B101
 
 
 def test_git_reports_dist_release_artifacts_as_not_ignored() -> None:
@@ -68,9 +68,9 @@ def test_git_reports_dist_release_artifacts_as_not_ignored() -> None:
     @satisfies TST-097
     """
     for artifact_path in DIST_ARTIFACT_PATHS:
-        result = subprocess.run(
+        result = subprocess.run(  # nosec B603 B607
             ["git", "check-ignore", "--no-index", "--quiet", "--", artifact_path],
             cwd=PROJECT_ROOT,
             check=False,
         )
-        assert result.returncode == 1, artifact_path
+        assert result.returncode == 1, artifact_path  # nosec B101

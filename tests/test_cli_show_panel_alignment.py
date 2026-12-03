@@ -74,16 +74,16 @@ def _assert_status_and_freshness_layout(body_lines: list[str]) -> None:
     @return {None} Function return value.
     """
     non_empty_indexes = [idx for idx, value in enumerate(body_lines) if value.strip()]
-    assert non_empty_indexes
+    assert non_empty_indexes  # nosec B101
     first_index = non_empty_indexes[0]
     last_index = non_empty_indexes[-1]
-    assert body_lines[first_index].startswith("Status:")
-    assert body_lines[last_index].lstrip().startswith("Updated:")
-    assert body_lines[last_index] == body_lines[last_index].rstrip()
-    assert first_index + 1 < len(body_lines)
-    assert body_lines[first_index + 1].strip() == ""
-    assert last_index > 0
-    assert body_lines[last_index - 1].strip() == ""
+    assert body_lines[first_index].startswith("Status:")  # nosec B101
+    assert body_lines[last_index].lstrip().startswith("Updated:")  # nosec B101
+    assert body_lines[last_index] == body_lines[last_index].rstrip()  # nosec B101
+    assert first_index + 1 < len(body_lines)  # nosec B101
+    assert body_lines[first_index + 1].strip() == ""  # nosec B101
+    assert last_index > 0  # nosec B101
+    assert body_lines[last_index - 1].strip() == ""  # nosec B101
 
 
 def _assert_fail_reason_layout(body_lines: list[str]) -> None:
@@ -95,11 +95,11 @@ def _assert_fail_reason_layout(body_lines: list[str]) -> None:
     @return {None} Function return value.
     """
     normalized_lines = [line.strip() for line in body_lines]
-    assert normalized_lines[0] == "Status: FAIL"
-    assert normalized_lines[1] == ""
-    assert normalized_lines[2].startswith("Reason: ")
-    assert normalized_lines[3] == ""
-    assert normalized_lines[4].startswith("Updated: ")
+    assert normalized_lines[0] == "Status: FAIL"  # nosec B101
+    assert normalized_lines[1] == ""  # nosec B101
+    assert normalized_lines[2].startswith("Reason: ")  # nosec B101
+    assert normalized_lines[3] == ""  # nosec B101
+    assert normalized_lines[4].startswith("Updated: ")  # nosec B101
 
 
 def test_print_result_keeps_panel_rows_aligned_with_colored_progress_bar(
@@ -131,13 +131,13 @@ def test_print_result_keeps_panel_rows_aligned_with_colored_progress_bar(
         if line.strip()
     ]
 
-    assert panel_rows
-    assert all("⚠️" not in line for line in panel_rows)
-    assert any("Status: FAIL" in line for line in panel_rows)
-    assert any("Reason: Rate limited. Try again later." in line for line in panel_rows)
-    assert any("Updated:" in line for line in panel_rows)
+    assert panel_rows  # nosec B101
+    assert all("⚠️" not in line for line in panel_rows)  # nosec B101
+    assert any("Status: FAIL" in line for line in panel_rows)  # nosec B101
+    assert any("Reason: Rate limited. Try again later." in line for line in panel_rows)  # nosec B101
+    assert any("Updated:" in line for line in panel_rows)  # nosec B101
     row_length = len(panel_rows[0])
-    assert all(len(line) == row_length for line in panel_rows)
+    assert all(len(line) == row_length for line in panel_rows)  # nosec B101
 
 
 def test_print_result_keeps_panel_rows_aligned_with_over_limit_progress_bar(
@@ -177,11 +177,11 @@ def test_print_result_keeps_panel_rows_aligned_with_over_limit_progress_bar(
     ]
 
     usage_row = next(line for line in panel_rows if "Usage:" in line)
-    assert "█" in usage_row
-    assert usage_row.count("|") == 1
-    assert "▓" in usage_row
+    assert "█" in usage_row  # nosec B101
+    assert usage_row.count("|") == 1  # nosec B101
+    assert "▓" in usage_row  # nosec B101
     row_length = len(panel_rows[0])
-    assert all(len(line) == row_length for line in panel_rows)
+    assert all(len(line) == row_length for line in panel_rows)  # nosec B101
 
 
 def test_show_uses_one_shared_panel_width_for_all_rendered_providers(
@@ -239,7 +239,7 @@ def test_show_uses_one_shared_panel_width_for_all_rendered_providers(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     visible_lines = [
         _strip_ansi_sequences(line)
@@ -249,16 +249,16 @@ def test_show_uses_one_shared_panel_width_for_all_rendered_providers(
     top_borders = [
         line for line in visible_lines if line.startswith("╭") and line.endswith("╮")
     ]
-    assert len(top_borders) == 2
-    assert len({len(line) for line in top_borders}) == 1
+    assert len(top_borders) == 2  # nosec B101
+    assert len({len(line) for line in top_borders}) == 1  # nosec B101
     openai_usage_row = next(
         line for line in visible_lines if "Usage: 30d 42.5%" in line
     )
-    assert "[" not in openai_usage_row
-    assert "]" not in openai_usage_row
-    assert "█" not in openai_usage_row
-    assert "░" not in openai_usage_row
-    assert "▓" not in openai_usage_row
+    assert "[" not in openai_usage_row  # nosec B101
+    assert "]" not in openai_usage_row  # nosec B101
+    assert "█" not in openai_usage_row  # nosec B101
+    assert "░" not in openai_usage_row  # nosec B101
+    assert "▓" not in openai_usage_row  # nosec B101
 
 
 def test_show_panels_render_rounded_borders_and_double_header_separator(capsys) -> None:
@@ -283,15 +283,15 @@ def test_show_panels_render_rounded_borders_and_double_header_separator(capsys) 
     lines = [
         _strip_ansi_sequences(line) for line in output.splitlines() if line.strip()
     ]
-    assert lines, "Panel output MUST NOT be empty."
-    assert lines[0].startswith("╭") and lines[0].endswith("╮")
-    assert any(
+    assert lines, "Panel output MUST NOT be empty."  # nosec B101
+    assert lines[0].startswith("╭") and lines[0].endswith("╮")  # nosec B101
+    assert any(  # nosec B101
         line.startswith("╞") and line.endswith("╡") and set(line[1:-1]) == {"═"}
         for line in lines
     ), "Panel MUST separate title and body with the double-line separator."
-    assert lines[-1].startswith("╰") and lines[-1].endswith("╯")
+    assert lines[-1].startswith("╰") and lines[-1].endswith("╯")  # nosec B101
     for forbidden in ("┌", "├", "└"):
-        assert forbidden not in "".join(lines)
+        assert forbidden not in "".join(lines)  # nosec B101
 
 
 def test_show_default_window_groups_dual_windows_into_one_panel_per_provider(
@@ -410,23 +410,23 @@ def test_show_default_window_groups_dual_windows_into_one_panel_per_provider(
 
     runner = CliRunner()
     result = runner.invoke(main, ["show"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     panel_data = _extract_panel_titles_and_bodies(result.output)
-    assert [title for title, _body in panel_data] == ["AGY", "CODEX"]
-    assert "AGY (5h)" not in result.output
-    assert "AGY (7d)" not in result.output
-    assert "CODEX (5h)" not in result.output
-    assert "CODEX (7d)" not in result.output
-    assert result.output.count("Window 5h:") == 0
-    assert result.output.count("Window 7d:") == 0
-    assert result.output.count("Updated:") == 2
+    assert [title for title, _body in panel_data] == ["AGY", "CODEX"]  # nosec B101
+    assert "AGY (5h)" not in result.output  # nosec B101
+    assert "AGY (7d)" not in result.output  # nosec B101
+    assert "CODEX (5h)" not in result.output  # nosec B101
+    assert "CODEX (7d)" not in result.output  # nosec B101
+    assert result.output.count("Window 5h:") == 0  # nosec B101
+    assert result.output.count("Window 7d:") == 0  # nosec B101
+    assert result.output.count("Updated:") == 2  # nosec B101
     for _title, body_lines in panel_data:
         _assert_status_and_freshness_layout(body_lines)
         normalized_lines = [line.strip() for line in body_lines]
-        assert not any(line.startswith("Window:") for line in normalized_lines)
-        assert "Window 5h:" not in normalized_lines
-        assert "Window 7d:" not in normalized_lines
+        assert not any(line.startswith("Window:") for line in normalized_lines)  # nosec B101
+        assert "Window 5h:" not in normalized_lines  # nosec B101
+        assert "Window 7d:" not in normalized_lines  # nosec B101
 
     codex_body = panel_data[1][1]
     normalized_codex_body = [line.strip() for line in codex_body]
@@ -445,8 +445,8 @@ def test_show_default_window_groups_dual_windows_into_one_panel_per_provider(
         for idx, line in enumerate(normalized_codex_body)
         if line.startswith("Tokens:")
     )
-    assert normalized_codex_body[idx_cost - 1] == ""
-    assert idx_cost < idx_requests < idx_tokens
+    assert normalized_codex_body[idx_cost - 1] == ""  # nosec B101
+    assert idx_cost < idx_requests < idx_tokens  # nosec B101
 
 
 def test_show_default_window_keeps_dual_section_labels_when_other_providers_are_disabled(
@@ -538,17 +538,17 @@ def test_show_default_window_keeps_dual_section_labels_when_other_providers_are_
 
     runner = CliRunner()
     result = runner.invoke(main, ["show"])
-    assert result.exit_code == 0
-    assert "OPENROUTER" not in result.output
-    assert "OPENAI" not in result.output
+    assert result.exit_code == 0  # nosec B101
+    assert "OPENROUTER" not in result.output  # nosec B101
+    assert "OPENAI" not in result.output  # nosec B101
 
     panel_data = _extract_panel_titles_and_bodies(result.output)
-    assert [title for title, _body in panel_data] == ["CODEX"]
+    assert [title for title, _body in panel_data] == ["CODEX"]  # nosec B101
     codex_body = [line.strip() for title, body in panel_data if title == "CODEX" for line in body]
 
-    assert codex_body.count("5h") == 1
-    assert codex_body.count("7d") == 1
-    assert sum(line.startswith("Usage:") for line in codex_body) == 2
+    assert codex_body.count("5h") == 1  # nosec B101
+    assert codex_body.count("7d") == 1  # nosec B101
+    assert sum(line.startswith("Usage:") for line in codex_body) == 2  # nosec B101
 
 
 def test_show_fail_panel_uses_status_reason_updated_layout(monkeypatch) -> None:
@@ -590,13 +590,13 @@ def test_show_fail_panel_uses_status_reason_updated_layout(monkeypatch) -> None:
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--provider", "openrouter", "--window", "7d"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     panel_data = _extract_panel_titles_and_bodies(result.output)
-    assert len(panel_data) == 1
+    assert len(panel_data) == 1  # nosec B101
     _assert_fail_reason_layout(panel_data[0][1])
     normalized_lines = [line.strip() for line in panel_data[0][1]]
-    assert all(not line.startswith("Window") for line in normalized_lines)
+    assert all(not line.startswith("Window") for line in normalized_lines)  # nosec B101
 
 
 def test_show_orders_provider_panels_status_first_and_updated_last(monkeypatch) -> None:
@@ -661,10 +661,10 @@ def test_show_orders_provider_panels_status_first_and_updated_last(monkeypatch) 
 
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--window", "7d"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     panel_data = _extract_panel_titles_and_bodies(result.output)
-    assert [title for title, _body in panel_data] == [
+    assert [title for title, _body in panel_data] == [  # nosec B101
         "AGY",
         "OPENROUTER",
         "COPILOT",
@@ -687,5 +687,5 @@ def test_show_orders_provider_panels_status_first_and_updated_last(monkeypatch) 
         for index, line in enumerate(normalized_copilot_lines)
         if line.startswith("Cost:")
     )
-    assert cost_line_index == remaining_line_index + 2
-    assert normalized_copilot_lines[remaining_line_index + 1] == ""
+    assert cost_line_index == remaining_line_index + 2  # nosec B101
+    assert normalized_copilot_lines[remaining_line_index + 1] == ""  # nosec B101

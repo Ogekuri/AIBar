@@ -558,7 +558,7 @@ def build_idle_time_state(
     last_success_timestamp = int(last_success_utc.timestamp())
     idle_until_timestamp = int(idle_until_utc.timestamp())
     local_timezone = datetime.now().astimezone().tzinfo
-    assert local_timezone is not None
+    assert local_timezone is not None  # nosec B101
     last_success_local = datetime.fromtimestamp(
         last_success_timestamp,
         tz=local_timezone,

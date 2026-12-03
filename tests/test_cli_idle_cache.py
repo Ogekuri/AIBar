@@ -120,18 +120,18 @@ def test_show_uses_cache_for_idle_provider_and_refreshes_non_idle_provider(
     runner = CliRunner()
     result = runner.invoke(main, ["show", "--json"])
 
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
     openrouter_provider.fetch.assert_not_awaited()
     openai_provider.fetch.assert_awaited_once_with(WindowPeriod.DAY_30)
 
     output = json.loads(result.output)
-    assert output["payload"]["openrouter"]["raw"]["source"] == "cached-openrouter"
-    assert output["payload"]["openai"]["raw"]["source"] == "live-openai"
-    assert output["extension"]["gnome_refresh_interval_seconds"] == 60
+    assert output["payload"]["openrouter"]["raw"]["source"] == "cached-openrouter"  # nosec B101
+    assert output["payload"]["openai"]["raw"]["source"] == "live-openai"  # nosec B101
+    assert output["extension"]["gnome_refresh_interval_seconds"] == 60  # nosec B101
 
     persisted_idle_state = json.loads(config_module.IDLE_TIME_PATH.read_text(encoding="utf-8"))
-    assert ProviderName.OPENROUTER.value in persisted_idle_state
-    assert ProviderName.OPENAI.value in persisted_idle_state
+    assert ProviderName.OPENROUTER.value in persisted_idle_state  # nosec B101
+    assert ProviderName.OPENAI.value in persisted_idle_state  # nosec B101
 
 
 def test_show_omits_disabled_provider_from_refresh_and_output(
@@ -215,15 +215,15 @@ def test_show_omits_disabled_provider_from_refresh_and_output(
 
     runner = CliRunner()
     json_result = runner.invoke(main, ["show", "--json"])
-    assert json_result.exit_code == 0, json_result.output
+    assert json_result.exit_code == 0, json_result.output  # nosec B101
     openrouter_provider.fetch.assert_not_awaited()
     openai_provider.fetch.assert_not_awaited()
 
     output_doc = json.loads(json_result.output)
-    assert "openrouter" in output_doc["payload"]
-    assert "openai" not in output_doc["payload"]
-    assert output_doc["enabled_providers"]["openai"] is False
-    assert output_doc["extension"]["window_labels"] == {
+    assert "openrouter" in output_doc["payload"]  # nosec B101
+    assert "openai" not in output_doc["payload"]  # nosec B101
+    assert output_doc["enabled_providers"]["openai"] is False  # nosec B101
+    assert output_doc["extension"]["window_labels"] == {  # nosec B101
         "agy": "30d",
         "copilot": "30d",
         "openrouter": "30d",
@@ -233,12 +233,12 @@ def test_show_omits_disabled_provider_from_refresh_and_output(
     }
 
     text_result = runner.invoke(main, ["show"])
-    assert text_result.exit_code == 0, text_result.output
-    assert "OPENAI" not in text_result.output
-    assert "OPENROUTER" in text_result.output
+    assert text_result.exit_code == 0, text_result.output  # nosec B101
+    assert "OPENAI" not in text_result.output  # nosec B101
+    assert "OPENROUTER" in text_result.output  # nosec B101
 
     persisted_idle_state = json.loads(
         config_module.IDLE_TIME_PATH.read_text(encoding="utf-8")
     )
-    assert ProviderName.OPENROUTER.value in persisted_idle_state
-    assert ProviderName.OPENAI.value not in persisted_idle_state
+    assert ProviderName.OPENROUTER.value in persisted_idle_state  # nosec B101
+    assert ProviderName.OPENAI.value not in persisted_idle_state  # nosec B101

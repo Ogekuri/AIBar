@@ -12,7 +12,7 @@ import os
 import platform
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import sys
 import textwrap
 import time
@@ -552,7 +552,7 @@ def _fetch_startup_latest_release() -> StartupReleaseCheckResponse:
         },
     )
     try:
-        with urllib_request.urlopen(
+        with urllib_request.urlopen(  # nosec B310
             request, timeout=_STARTUP_HTTP_TIMEOUT_SECONDS
         ) as response:
             decoded_payload = json.loads(response.read().decode("utf-8"))
@@ -619,7 +619,7 @@ def _fetch_github_latest_release() -> StartupReleaseCheckResponse:
         },
     )
     try:
-        with urllib_request.urlopen(
+        with urllib_request.urlopen(  # nosec B310
             request, timeout=_STARTUP_HTTP_TIMEOUT_SECONDS
         ) as response:
             decoded_payload = json.loads(response.read().decode("utf-8"))
@@ -843,7 +843,7 @@ def _upgrade_force_requested_from_args(args: Sequence[str] | None) -> bool:
     """
     argument_tokens = list(args) if args is not None else list(sys.argv[1:])
     return any(
-        token == "--force" for token in argument_tokens if isinstance(token, str)
+        token == "--force" for token in argument_tokens if isinstance(token, str)  # nosec B105
     )
 
 
@@ -957,7 +957,7 @@ def _execute_lifecycle_subprocess(command: list[str]) -> int:
     @satisfies REQ-077
     """
     try:
-        completed = subprocess.run(command, check=False)
+        completed = subprocess.run(command, check=False)  # nosec B603
     except OSError as exc:
         _emit_startup_preflight_message(
             message=f"Lifecycle command failed: {exc}.",
@@ -2485,7 +2485,7 @@ def _update_idle_time_after_refresh(
                 seconds=runtime_config.idle_delay_seconds
             )
 
-        assert last_success_at is not None
+        assert last_success_at is not None  # nosec B101
         next_state = build_idle_time_state(
             last_success_at=last_success_at,
             idle_until=idle_until,
@@ -5491,7 +5491,7 @@ def gnome_install() -> None:
             click.style("  [3/5] ", bold=True) + "Disabling extension for update..."
         )
         if shutil.which("gnome-extensions") is not None:
-            disable_result = subprocess.run(
+            disable_result = subprocess.run(  # nosec B603 B607
                 ["gnome-extensions", "disable", _EXT_UUID],
                 check=False,
                 capture_output=True,
@@ -5522,7 +5522,7 @@ def gnome_install() -> None:
 
     click.echo(click.style("  [5/5] ", bold=True) + "Enabling extension...")
     if shutil.which("gnome-extensions") is not None:
-        result = subprocess.run(
+        result = subprocess.run(  # nosec B603 B607
             ["gnome-extensions", "enable", _EXT_UUID],
             check=False,
             capture_output=True,
@@ -5603,7 +5603,7 @@ def gnome_uninstall() -> None:
 
     click.echo(click.style("  [2/3] ", bold=True) + "Disabling extension...")
     if shutil.which("gnome-extensions") is not None:
-        result = subprocess.run(
+        result = subprocess.run(  # nosec B603 B607
             ["gnome-extensions", "disable", _EXT_UUID],
             check=False,
             capture_output=True,

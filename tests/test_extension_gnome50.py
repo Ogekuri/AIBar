@@ -8,7 +8,7 @@ No live GNOME session or provider network request is started.
 """
 
 import json
-import subprocess
+import subprocess  # nosec B404
 from pathlib import Path
 
 ## @brief Repository root for immutable test input resolution.
@@ -25,8 +25,8 @@ def test_metadata_declares_gnome50_major() -> None:
     @satisfies REQ-184, TST-075
     """
     metadata = json.loads((EXTENSION / "metadata.json").read_text())
-    assert metadata["shell-version"] == ["50"]
-    assert metadata["uuid"] == "aibar@aibar.panel"
+    assert metadata["shell-version"] == ["50"]  # nosec B101
+    assert metadata["uuid"] == "aibar@aibar.panel"  # nosec B101
 
 
 def test_ui_uses_gnome50_orientation_and_child_contracts() -> None:
@@ -37,10 +37,10 @@ def test_ui_uses_gnome50_orientation_and_child_contracts() -> None:
     @satisfies REQ-187, TST-075
     """
     source = (EXTENSION / "extension.js").read_text()
-    assert "vertical:" not in source
-    assert ".add_actor(" not in source
-    assert "orientation: Clutter.Orientation.VERTICAL" in source
-    assert "orientation: Clutter.Orientation.HORIZONTAL" in source
+    assert "vertical:" not in source  # nosec B101
+    assert ".add_actor(" not in source  # nosec B101
+    assert "orientation: Clutter.Orientation.VERTICAL" in source  # nosec B101
+    assert "orientation: Clutter.Orientation.HORIZONTAL" in source  # nosec B101
 
 
 def test_gnome50_lifecycle_contract() -> None:
@@ -51,10 +51,10 @@ def test_gnome50_lifecycle_contract() -> None:
     @return {None} Assertions complete.
     @satisfies REQ-183, REQ-187, TST-075
     """
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603 B607
         ["node", str(ROOT / "tests/fixtures/gnome50-runtime.cjs"),
          str(EXTENSION / "extension.js")],
         check=False, capture_output=True, text=True, timeout=10,
     )
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "disable PASS" in result.stdout
+    assert result.returncode == 0, result.stdout + result.stderr  # nosec B101
+    assert "disable PASS" in result.stdout  # nosec B101

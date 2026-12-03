@@ -28,7 +28,7 @@ class OpenRouterUsageProvider(BaseProvider):
     name = ProviderName.OPENROUTER
     USAGE_URL = "https://openrouter.ai/api/v1/key"
     CREDITS_URL = "https://openrouter.ai/api/v1/credits"
-    TOKEN_ENV_VAR = "OPENROUTER_API_KEY"
+    TOKEN_ENV_VAR = "OPENROUTER_API_KEY"  # nosec B105
 
     def __init__(self, api_key: str | None = None) -> None:
         """

@@ -42,7 +42,7 @@ class CodexCredentials:
     @details Encapsulates codex credentials state and operations for AIBar runtime flows with deterministic behavior and explicit interfaces.
     """
 
-    def __init__(
+    def __init__(  # nosec B107
         self,
         access_token: str,
         refresh_token: str = "",
@@ -329,7 +329,7 @@ Note: Token is refreshed automatically when needed."""
                 self._store.save(self._credentials)
             except AuthenticationError:
                 raise
-            except Exception:  # noqa: BLE001, S110
+            except Exception:  # noqa: BLE001, S110  # nosec B110
                 # REQ-015: non-authentication refresh failures are non-fatal;
                 # fetch continues with the existing token.
                 pass  # Continue with existing token
@@ -339,7 +339,7 @@ Note: Token is refreshed automatically when needed."""
 
             async with httpx.AsyncClient(timeout=get_api_call_timeout_seconds()) as client:
                 # Safe to use _credentials here since is_configured() passed
-                assert self._credentials is not None
+                assert self._credentials is not None  # nosec B101
 
                 headers = {
                     "Authorization": f"Bearer {self._credentials.access_token}",

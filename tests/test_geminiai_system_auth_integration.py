@@ -36,8 +36,8 @@ def test_geminiai_system_auth_fetch_reports_usage_and_billing() -> None:
         pytest.skip("GeminiAI provider is not configured on this system.")
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_7))
-    assert not result.is_error, result.error
-    assert result.metrics.requests is not None
-    assert result.metrics.cost is not None
-    assert isinstance(result.raw, dict)
-    assert "billing" in result.raw
+    assert not result.is_error, result.error  # nosec B101
+    assert result.metrics.requests is not None  # nosec B101
+    assert result.metrics.cost is not None  # nosec B101
+    assert isinstance(result.raw, dict)  # nosec B101
+    assert "billing" in result.raw  # nosec B101

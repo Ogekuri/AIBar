@@ -83,14 +83,14 @@ def test_release_job_resolves_and_publishes_dist_artifacts() -> None:
     @satisfies TST-103
     """
     job = _job_section(RELEASE_JOB_HEADER)
-    assert "needs: check-branch" in job
-    assert "if: needs.check-branch.outputs.is_release_branch == 'true'" in job
-    assert "actions/checkout@v7" in job
-    assert RESOLVE_STEP_HEADER in job
-    assert "subject-path: dist/*" in job
-    assert "files: dist/**/*" in job
-    assert "fail_on_unmatched_files: true" in job
-    assert REQUIRED_ARTIFACT_PATTERNS in job
+    assert "needs: check-branch" in job  # nosec B101
+    assert "if: needs.check-branch.outputs.is_release_branch == 'true'" in job  # nosec B101
+    assert "actions/checkout@v7" in job  # nosec B101
+    assert RESOLVE_STEP_HEADER in job  # nosec B101
+    assert "subject-path: dist/*" in job  # nosec B101
+    assert "files: dist/**/*" in job  # nosec B101
+    assert "fail_on_unmatched_files: true" in job  # nosec B101
+    assert REQUIRED_ARTIFACT_PATTERNS in job  # nosec B101
 
 
 def test_release_job_generates_artifacts_when_tagged_commit_has_none() -> None:
@@ -107,22 +107,22 @@ def test_release_job_generates_artifacts_when_tagged_commit_has_none() -> None:
     @satisfies TST-103
     """
     resolve_step = _step_section(RESOLVE_STEP_HEADER)
-    assert "compgen -G \"$pattern\"" in resolve_step
-    assert "present=false" in resolve_step
-    assert 'echo "present=$present" >> "$GITHUB_OUTPUT"' in resolve_step
-    assert "exit 1" not in resolve_step
+    assert "compgen -G \"$pattern\"" in resolve_step  # nosec B101
+    assert "present=false" in resolve_step  # nosec B101
+    assert 'echo "present=$present" >> "$GITHUB_OUTPUT"' in resolve_step  # nosec B101
+    assert "exit 1" not in resolve_step  # nosec B101
 
     job = _job_section(RELEASE_JOB_HEADER)
     missing_condition = "if: steps.artifacts.outputs.present != 'true'"
-    assert job.count(missing_condition) == 2
+    assert job.count(missing_condition) == 2  # nosec B101
 
     toolchain_step = _step_section(TOOLCHAIN_STEP_HEADER)
-    assert missing_condition in toolchain_step
-    assert "uses: astral-sh/setup-uv@v7" in toolchain_step
+    assert missing_condition in toolchain_step  # nosec B101
+    assert "uses: astral-sh/setup-uv@v7" in toolchain_step  # nosec B101
 
     generate_step = _step_section(GENERATE_STEP_HEADER)
-    assert missing_condition in generate_step
-    assert "bash scripts/build.sh" in generate_step
+    assert missing_condition in generate_step  # nosec B101
+    assert "bash scripts/build.sh" in generate_step  # nosec B101
 
 
 def test_release_job_fails_only_after_artifact_resolution() -> None:
@@ -137,15 +137,15 @@ def test_release_job_fails_only_after_artifact_resolution() -> None:
     @satisfies TST-104
     """
     verify_step = _step_section(VERIFY_STEP_HEADER)
-    assert "set -euo pipefail" in verify_step
-    assert "compgen -G \"$pattern\"" in verify_step
-    assert REQUIRED_ARTIFACT_PATTERNS in verify_step
-    assert "missing release artifact after artifact resolution" in verify_step
-    assert "exit 1" in verify_step
+    assert "set -euo pipefail" in verify_step  # nosec B101
+    assert "compgen -G \"$pattern\"" in verify_step  # nosec B101
+    assert REQUIRED_ARTIFACT_PATTERNS in verify_step  # nosec B101
+    assert "missing release artifact after artifact resolution" in verify_step  # nosec B101
+    assert "exit 1" in verify_step  # nosec B101
 
     job = _job_section(RELEASE_JOB_HEADER)
-    assert job.index(GENERATE_STEP_HEADER) < job.index(VERIFY_STEP_HEADER)
-    assert job.index(VERIFY_STEP_HEADER) < job.index("      - name: Attest build provenance")
+    assert job.index(GENERATE_STEP_HEADER) < job.index(VERIFY_STEP_HEADER)  # nosec B101
+    assert job.index(VERIFY_STEP_HEADER) < job.index("      - name: Attest build provenance")  # nosec B101
 
 
 def test_workflow_runs_no_test_suite_or_local_pipeline_script() -> None:
@@ -160,13 +160,13 @@ def test_workflow_runs_no_test_suite_or_local_pipeline_script() -> None:
     @satisfies TST-105
     """
     source = _workflow_source()
-    assert "scripts/pre-release-check.sh" not in source
-    assert "python -m build" not in source
-    assert "uv sync" not in source
-    assert "uv run pytest" not in source
-    assert "pytest tests/" not in source
-    assert "zip -r" not in source
-    assert source.count("bash scripts/build.sh") == 1
+    assert "scripts/pre-release-check.sh" not in source  # nosec B101
+    assert "python -m build" not in source  # nosec B101
+    assert "uv sync" not in source  # nosec B101
+    assert "uv run pytest" not in source  # nosec B101
+    assert "pytest tests/" not in source  # nosec B101
+    assert "zip -r" not in source  # nosec B101
+    assert source.count("bash scripts/build.sh") == 1  # nosec B101
 
 
 def test_workflow_declares_conditional_toolchain_and_no_unit_test_job() -> None:
@@ -181,10 +181,10 @@ def test_workflow_declares_conditional_toolchain_and_no_unit_test_job() -> None:
     @satisfies TST-106
     """
     source = _workflow_source()
-    assert source.count("astral-sh/setup-uv@v7") == 1
-    assert "actions/setup-python" not in source
-    assert "  unit-tests:" not in source
-    assert "needs: [check-branch, unit-tests]" not in source
+    assert source.count("astral-sh/setup-uv@v7") == 1  # nosec B101
+    assert "actions/setup-python" not in source  # nosec B101
+    assert "  unit-tests:" not in source  # nosec B101
+    assert "needs: [check-branch, unit-tests]" not in source  # nosec B101
 
 
 def test_publish_job_consumes_resolved_distribution_artifacts() -> None:
@@ -198,7 +198,7 @@ def test_publish_job_consumes_resolved_distribution_artifacts() -> None:
     @satisfies TST-103
     """
     job = _job_section(PUBLISH_JOB_HEADER)
-    assert "actions/download-artifact@v8" in job
-    assert "name: python-distributions" in job
-    assert "path: dist/" in job
-    assert "pypa/gh-action-pypi-publish@release/v1" in job
+    assert "actions/download-artifact@v8" in job  # nosec B101
+    assert "name: python-distributions" in job  # nosec B101
+    assert "path: dist/" in job  # nosec B101
+    assert "pypa/gh-action-pypi-publish@release/v1" in job  # nosec B101

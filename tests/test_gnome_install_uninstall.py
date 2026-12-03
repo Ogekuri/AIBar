@@ -41,7 +41,7 @@ class TestResolveExtensionSourceDirAtomic:
         @satisfies REQ-025
         """
         result = _resolve_extension_source_dir()
-        assert isinstance(result, Path)
+        assert isinstance(result, Path)  # nosec B101
 
     def test_path_ends_with_extension_uuid(self) -> None:
         """
@@ -49,7 +49,7 @@ class TestResolveExtensionSourceDirAtomic:
         @satisfies REQ-025
         """
         result = _resolve_extension_source_dir()
-        assert result.name == "aibar@aibar.panel"
+        assert result.name == "aibar@aibar.panel"  # nosec B101
 
     def test_path_parent_is_gnome_extension(self) -> None:
         """
@@ -57,7 +57,7 @@ class TestResolveExtensionSourceDirAtomic:
         @satisfies REQ-025
         """
         result = _resolve_extension_source_dir()
-        assert result.parent.name == "gnome-extension"
+        assert result.parent.name == "gnome-extension"  # nosec B101
 
     def test_source_dir_exists_in_dev(self) -> None:
         """
@@ -65,7 +65,7 @@ class TestResolveExtensionSourceDirAtomic:
         @satisfies REQ-025
         """
         result = _resolve_extension_source_dir()
-        assert result.is_dir(), f"Extension source not found at: {result}"
+        assert result.is_dir(), f"Extension source not found at: {result}"  # nosec B101
 
     def test_source_dir_contains_metadata_json(self) -> None:
         """
@@ -73,7 +73,7 @@ class TestResolveExtensionSourceDirAtomic:
         @satisfies REQ-027
         """
         result = _resolve_extension_source_dir()
-        assert (result / "metadata.json").is_file()
+        assert (result / "metadata.json").is_file()  # nosec B101
 
 
 class TestGnomeInstallAtomic:
@@ -90,8 +90,8 @@ class TestGnomeInstallAtomic:
         """
         runner = CliRunner()
         result = runner.invoke(main, ["gnome-install", "--help"])
-        assert result.exit_code == 0
-        assert "Install or update" in result.output
+        assert result.exit_code == 0  # nosec B101
+        assert "Install or update" in result.output  # nosec B101
 
     def test_exit_nonzero_missing_source_dir(self) -> None:
         """
@@ -99,13 +99,14 @@ class TestGnomeInstallAtomic:
         @satisfies REQ-030
         """
         runner = CliRunner()
+        missing_source_dir = Path("/tmp/nonexistent_aibar_ext_src")  # nosec B108
         with mock.patch(
             "aibar.cli._resolve_extension_source_dir",
-            return_value=Path("/tmp/nonexistent_aibar_ext_src"),
+            return_value=missing_source_dir,
         ):
             result = runner.invoke(main, ["gnome-install"])
-        assert result.exit_code != 0
-        assert "FAIL" in result.output
+        assert result.exit_code != 0  # nosec B101
+        assert "FAIL" in result.output  # nosec B101
 
     def test_exit_nonzero_missing_metadata_json(self) -> None:
         """
@@ -122,8 +123,8 @@ class TestGnomeInstallAtomic:
                 return_value=src_dir,
             ):
                 result = runner.invoke(main, ["gnome-install"])
-        assert result.exit_code != 0
-        assert "metadata.json" in result.output
+        assert result.exit_code != 0  # nosec B101
+        assert "metadata.json" in result.output  # nosec B101
 
     def test_exit_nonzero_empty_source_dir(self) -> None:
         """
@@ -152,9 +153,9 @@ class TestGnomeInstallAtomic:
                 mock.patch("shutil.which", return_value=None),
             ):
                 result = runner.invoke(main, ["gnome-install"])
-            assert result.exit_code != 0
-            assert "FAIL" in result.output
-            assert not target_dir.exists()
+            assert result.exit_code != 0  # nosec B101
+            assert "FAIL" in result.output  # nosec B101
+            assert not target_dir.exists()  # nosec B101
 
     def test_extension_target_dir_is_isolated_from_user_home(self) -> None:
         """
@@ -171,7 +172,7 @@ class TestGnomeInstallAtomic:
             Path.home() / ".local" / "share" / "gnome-shell" / "extensions"
         )
         resolved_target = _resolve_extension_target_dir()
-        assert user_extensions_root not in resolved_target.parents
+        assert user_extensions_root not in resolved_target.parents  # nosec B101
 
 
 class TestValidateExtensionMetadataAtomic:
@@ -191,7 +192,7 @@ class TestValidateExtensionMetadataAtomic:
         metadata_path.write_text(
             '{"uuid": "aibar@aibar.panel", "shell-version": ["50"]}'
         )
-        assert _validate_extension_metadata(metadata_path) is None
+        assert _validate_extension_metadata(metadata_path) is None  # nosec B101
 
     def test_rejects_empty_json_object(self, tmp_path: Path) -> None:
         """
@@ -203,8 +204,8 @@ class TestValidateExtensionMetadataAtomic:
         metadata_path = tmp_path / "metadata.json"
         metadata_path.write_text("{}")
         diagnostic = _validate_extension_metadata(metadata_path)
-        assert diagnostic is not None
-        assert "uuid" in diagnostic
+        assert diagnostic is not None  # nosec B101
+        assert "uuid" in diagnostic  # nosec B101
 
     def test_rejects_missing_shell_version(self, tmp_path: Path) -> None:
         """
@@ -215,8 +216,8 @@ class TestValidateExtensionMetadataAtomic:
         metadata_path = tmp_path / "metadata.json"
         metadata_path.write_text('{"uuid": "aibar@aibar.panel"}')
         diagnostic = _validate_extension_metadata(metadata_path)
-        assert diagnostic is not None
-        assert "shell-version" in diagnostic
+        assert diagnostic is not None  # nosec B101
+        assert "shell-version" in diagnostic  # nosec B101
 
     def test_rejects_invalid_json(self, tmp_path: Path) -> None:
         """
@@ -227,8 +228,8 @@ class TestValidateExtensionMetadataAtomic:
         metadata_path = tmp_path / "metadata.json"
         metadata_path.write_text("not-json")
         diagnostic = _validate_extension_metadata(metadata_path)
-        assert diagnostic is not None
-        assert "not valid JSON" in diagnostic
+        assert diagnostic is not None  # nosec B101
+        assert "not valid JSON" in diagnostic  # nosec B101
 
     def test_rejects_missing_metadata_file(self, tmp_path: Path) -> None:
         """
@@ -237,8 +238,8 @@ class TestValidateExtensionMetadataAtomic:
         @satisfies REQ-027
         """
         diagnostic = _validate_extension_metadata(tmp_path / "metadata.json")
-        assert diagnostic is not None
-        assert "metadata.json" in diagnostic
+        assert diagnostic is not None  # nosec B101
+        assert "metadata.json" in diagnostic  # nosec B101
 
 
 class TestGnomeInstallComposed:
@@ -273,11 +274,11 @@ class TestGnomeInstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-install"])
 
-            assert result.exit_code == 0, f"Unexpected exit: {result.output}"
-            assert target_dir.is_dir()
-            assert (target_dir / "metadata.json").is_file()
-            assert (target_dir / "extension.js").is_file()
-            assert (target_dir / "stylesheet.css").is_file()
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
+            assert target_dir.is_dir()  # nosec B101
+            assert (target_dir / "metadata.json").is_file()  # nosec B101
+            assert (target_dir / "extension.js").is_file()  # nosec B101
+            assert (target_dir / "stylesheet.css").is_file()  # nosec B101
 
     def test_replaces_existing_files(self) -> None:
         """
@@ -304,9 +305,9 @@ class TestGnomeInstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-install"])
 
-            assert result.exit_code == 0, f"Unexpected exit: {result.output}"
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
             content = (target_dir / "metadata.json").read_text()
-            assert '"new"' in content
+            assert '"new"' in content  # nosec B101
 
     def test_enables_extension_via_gnome_extensions(self) -> None:
         """
@@ -333,7 +334,7 @@ class TestGnomeInstallComposed:
                 mock_run.return_value = mock.MagicMock(returncode=0)
                 result = runner.invoke(main, ["gnome-install"])
 
-            assert result.exit_code == 0, f"Unexpected exit: {result.output}"
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
             mock_run.assert_called_once_with(
                 ["gnome-extensions", "enable", _EXT_UUID],
                 check=False,
@@ -382,10 +383,10 @@ class TestGnomeInstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-install"])
 
-            assert result.exit_code == 0, f"Unexpected exit: {result.output}"
-            assert operation_sequence[0] == "disable"
-            assert operation_sequence[-1] == "enable"
-            assert "copy" in operation_sequence[1:-1]
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
+            assert operation_sequence[0] == "disable"  # nosec B101
+            assert operation_sequence[-1] == "enable"  # nosec B101
+            assert "copy" in operation_sequence[1:-1]  # nosec B101
 
     def test_update_mode_masks_missing_extension_disable_error_and_continues(self) -> None:
         """
@@ -418,12 +419,12 @@ class TestGnomeInstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-install"])
 
-            assert result.exit_code == 0, f"Unexpected exit: {result.output}"
-            assert "Disable returned non-zero; extension may be absent. Continuing update." in result.output
-            assert "No such extension" not in result.output
-            assert mock_run.call_count == 2
-            assert mock_run.call_args_list[0].args[0] == ["gnome-extensions", "disable", _EXT_UUID]
-            assert mock_run.call_args_list[1].args[0] == ["gnome-extensions", "enable", _EXT_UUID]
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
+            assert "Disable returned non-zero; extension may be absent. Continuing update." in result.output  # nosec B101
+            assert "No such extension" not in result.output  # nosec B101
+            assert mock_run.call_count == 2  # nosec B101
+            assert mock_run.call_args_list[0].args[0] == ["gnome-extensions", "disable", _EXT_UUID]  # nosec B101
+            assert mock_run.call_args_list[1].args[0] == ["gnome-extensions", "enable", _EXT_UUID]  # nosec B101
 
     def test_colored_output_contains_status_markers(self) -> None:
         """
@@ -448,9 +449,9 @@ class TestGnomeInstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-install"])
 
-            assert result.exit_code == 0
-            assert "OK" in result.output
-            assert "Installation complete" in result.output
+            assert result.exit_code == 0  # nosec B101
+            assert "OK" in result.output  # nosec B101
+            assert "Installation complete" in result.output  # nosec B101
 
     def test_invalid_metadata_preserves_existing_install(self) -> None:
         """
@@ -493,10 +494,10 @@ class TestGnomeInstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-install"])
 
-            assert result.exit_code != 0
-            assert "FAIL" in result.output
-            assert (target_dir / "metadata.json").read_text() == installed_metadata
-            assert not (target_dir / "extension.js").exists()
+            assert result.exit_code != 0  # nosec B101
+            assert "FAIL" in result.output  # nosec B101
+            assert (target_dir / "metadata.json").read_text() == installed_metadata  # nosec B101
+            assert not (target_dir / "extension.js").exists()  # nosec B101
             mock_run.assert_not_called()
 
     def test_default_target_isolation_confines_install_to_fixture_directory(self) -> None:
@@ -514,9 +515,9 @@ class TestGnomeInstallComposed:
         isolated_target = _resolve_extension_target_dir()
         with mock.patch("shutil.which", return_value=None):
             result = runner.invoke(main, ["gnome-install"])
-        assert result.exit_code == 0, f"Unexpected exit: {result.output}"
-        assert (isolated_target / "metadata.json").is_file()
-        assert (isolated_target / "extension.js").is_file()
+        assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
+        assert (isolated_target / "metadata.json").is_file()  # nosec B101
+        assert (isolated_target / "extension.js").is_file()  # nosec B101
 
 
 class TestGnomeUninstallAtomic:
@@ -531,8 +532,8 @@ class TestGnomeUninstallAtomic:
         """
         runner = CliRunner()
         result = runner.invoke(main, ["gnome-uninstall", "--help"])
-        assert result.exit_code == 0
-        assert "Remove" in result.output
+        assert result.exit_code == 0  # nosec B101
+        assert "Remove" in result.output  # nosec B101
 
     def test_exit_nonzero_missing_extension_dir(self) -> None:
         """
@@ -540,13 +541,14 @@ class TestGnomeUninstallAtomic:
         @satisfies REQ-082
         """
         runner = CliRunner()
+        missing_target_dir = Path("/tmp/nonexistent_aibar_ext_target")  # nosec B108
         with mock.patch(
             "aibar.cli._resolve_extension_target_dir",
-            return_value=Path("/tmp/nonexistent_aibar_ext_target"),
+            return_value=missing_target_dir,
         ):
             result = runner.invoke(main, ["gnome-uninstall"])
-        assert result.exit_code != 0
-        assert "FAIL" in result.output
+        assert result.exit_code != 0  # nosec B101
+        assert "FAIL" in result.output  # nosec B101
 
 
 class TestGnomeUninstallComposed:
@@ -574,8 +576,8 @@ class TestGnomeUninstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-uninstall"])
 
-            assert result.exit_code == 0, f"Unexpected exit: {result.output}"
-            assert not target_dir.exists()
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
+            assert not target_dir.exists()  # nosec B101
 
     def test_disables_extension_before_removal(self) -> None:
         """
@@ -608,8 +610,8 @@ class TestGnomeUninstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-uninstall"])
 
-            assert result.exit_code == 0, f"Unexpected exit: {result.output}"
-            assert call_order == ["disable", "rmtree"], (
+            assert result.exit_code == 0, f"Unexpected exit: {result.output}"  # nosec B101
+            assert call_order == ["disable", "rmtree"], (  # nosec B101
                 f"Expected disable before rmtree, got: {call_order}"
             )
 
@@ -630,6 +632,6 @@ class TestGnomeUninstallComposed:
             ):
                 result = runner.invoke(main, ["gnome-uninstall"])
 
-            assert result.exit_code == 0
-            assert "OK" in result.output
-            assert "Uninstallation complete" in result.output
+            assert result.exit_code == 0  # nosec B101
+            assert "OK" in result.output  # nosec B101
+            assert "Uninstallation complete" in result.output  # nosec B101

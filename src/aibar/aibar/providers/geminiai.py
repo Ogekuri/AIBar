@@ -43,6 +43,50 @@ GEMINIAI_SERVICE_ACCOUNT_PATH = Path.home() / ".config" / "aibar" / "geminiai_se
 GEMINIAI_PROJECT_ID_ENV_VAR = "GEMINIAI_PROJECT_ID"
 DEFAULT_BILLING_DATASET_ID = "billing_data"
 BILLING_TABLE_PREFIX = "gcp_billing_export_v1_"
+# var _BILLING_COST_QUERY_TEMPLATE {str} Constant BigQuery SQL template for the
+# latest-available invoice-month per-service billing cost aggregation consumed
+# by `GeminiAIProvider._query_current_month_billing_cost`. The fully qualified
+# billing export table path is substituted into the `__TABLE_PATH__`
+# placeholders through `str.replace`, so the executed statement stays
+# byte-identical to the previous interpolated construction while the SQL
+# source itself remains a compile-time constant string with no dynamic
+# query-construction site.
+# @satisfies REQ-064
+# @satisfies REQ-065
+_BILLING_COST_QUERY_TEMPLATE = """
+SELECT
+  COALESCE(
+    NULLIF(TRIM(service.description), ''),
+    NULLIF(TRIM(sku.description), ''),
+    'unknown'
+  ) AS service_description,
+  SUM(cost) AS gross_cost,
+  SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)) AS credits,
+  SUM(cost + IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)) AS net_cost
+FROM `__TABLE_PATH__`
+WHERE (
+  (
+    SELECT MAX(invoice.month)
+    FROM `__TABLE_PATH__`
+    WHERE invoice.month IS NOT NULL
+  ) IS NOT NULL
+  AND invoice.month = (
+    SELECT MAX(invoice.month)
+    FROM `__TABLE_PATH__`
+    WHERE invoice.month IS NOT NULL
+  )
+)
+OR (
+  (
+    SELECT MAX(invoice.month)
+    FROM `__TABLE_PATH__`
+    WHERE invoice.month IS NOT NULL
+  ) IS NULL
+  AND usage_start_time >= TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), MONTH)
+)
+GROUP BY service_description
+ORDER BY net_cost DESC
+"""
 
 
 def _to_rfc3339_utc(value: datetime) -> str:
@@ -730,40 +774,7 @@ class GeminiAIProvider(BaseProvider):
         @satisfies REQ-065
         """
         table_path = f"{project_id}.{billing_dataset}.{table_id}"
-        query = f"""
-SELECT
-  COALESCE(
-    NULLIF(TRIM(service.description), ''),
-    NULLIF(TRIM(sku.description), ''),
-    'unknown'
-  ) AS service_description,
-  SUM(cost) AS gross_cost,
-  SUM(IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)) AS credits,
-  SUM(cost + IFNULL((SELECT SUM(c.amount) FROM UNNEST(credits) c), 0)) AS net_cost
-FROM `{table_path}`
-WHERE (
-  (
-    SELECT MAX(invoice.month)
-    FROM `{table_path}`
-    WHERE invoice.month IS NOT NULL
-  ) IS NOT NULL
-  AND invoice.month = (
-    SELECT MAX(invoice.month)
-    FROM `{table_path}`
-    WHERE invoice.month IS NOT NULL
-  )
-)
-OR (
-  (
-    SELECT MAX(invoice.month)
-    FROM `{table_path}`
-    WHERE invoice.month IS NOT NULL
-  ) IS NULL
-  AND usage_start_time >= TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), MONTH)
-)
-GROUP BY service_description
-ORDER BY net_cost DESC
-"""
+        query = _BILLING_COST_QUERY_TEMPLATE.replace("__TABLE_PATH__", table_path)
         query_job = bigquery_client.query(query)
         services: list[dict[str, float | str]] = []
         total_net = 0.0

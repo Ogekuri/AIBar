@@ -307,25 +307,25 @@ def test_logging_flag_options_persist_without_cross_side_effects(
     )
     runner = CliRunner()
 
-    assert runner.invoke(cli_module.main, ["--enable-log"]).exit_code == 0
+    assert runner.invoke(cli_module.main, ["--enable-log"]).exit_code == 0  # nosec B101
     runtime_config = config_module.load_runtime_config()
-    assert runtime_config.log_enabled is True
-    assert runtime_config.debug_enabled is False
+    assert runtime_config.log_enabled is True  # nosec B101
+    assert runtime_config.debug_enabled is False  # nosec B101
 
-    assert runner.invoke(cli_module.main, ["--enable-debug"]).exit_code == 0
+    assert runner.invoke(cli_module.main, ["--enable-debug"]).exit_code == 0  # nosec B101
     runtime_config = config_module.load_runtime_config()
-    assert runtime_config.log_enabled is True
-    assert runtime_config.debug_enabled is True
+    assert runtime_config.log_enabled is True  # nosec B101
+    assert runtime_config.debug_enabled is True  # nosec B101
 
-    assert runner.invoke(cli_module.main, ["--disable-log"]).exit_code == 0
+    assert runner.invoke(cli_module.main, ["--disable-log"]).exit_code == 0  # nosec B101
     runtime_config = config_module.load_runtime_config()
-    assert runtime_config.log_enabled is False
-    assert runtime_config.debug_enabled is True
+    assert runtime_config.log_enabled is False  # nosec B101
+    assert runtime_config.debug_enabled is True  # nosec B101
 
-    assert runner.invoke(cli_module.main, ["--disable-debug"]).exit_code == 0
+    assert runner.invoke(cli_module.main, ["--disable-debug"]).exit_code == 0  # nosec B101
     runtime_config = config_module.load_runtime_config()
-    assert runtime_config.log_enabled is False
-    assert runtime_config.debug_enabled is False
+    assert runtime_config.log_enabled is False  # nosec B101
+    assert runtime_config.debug_enabled is False  # nosec B101
 
 
 def test_execution_start_end_and_separator_logged_with_timestamp(
@@ -348,17 +348,17 @@ def test_execution_start_end_and_separator_logged_with_timestamp(
     )
     runner = CliRunner()
     result = runner.invoke(cli_module.main, ["--help"])
-    assert result.exit_code == 0
+    assert result.exit_code == 0  # nosec B101
 
     log_text = _read_log(cache_dir)
-    assert "execution.start stage=program_entry" in log_text
-    assert (
+    assert "execution.start stage=program_entry" in log_text  # nosec B101
+    assert (  # nosec B101
         "execution.end outcome=click_exit_code=0" in log_text
         or "execution.end outcome=system_exit_code=0" in log_text
     )
-    assert log_text.endswith("\n\n")
+    assert log_text.endswith("\n\n")  # nosec B101
     first_line = log_text.splitlines()[0]
-    assert re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ", first_line) is not None
+    assert re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ", first_line) is not None  # nosec B101
 
 
 def test_pipeline_logging_covers_idle_fetch_error_and_cache_io(
@@ -390,19 +390,19 @@ def test_pipeline_logging_covers_idle_fetch_error_and_cache_io(
         force_refresh=False,
         providers=providers,
     )
-    assert output.cache_available is True
+    assert output.cache_available is True  # nosec B101
 
     log_text = _read_log(cache_dir)
-    assert "idle.pipeline.start" in log_text
-    assert "idle.pipeline.check provider=codex blocked=false" in log_text
-    assert "provider.fetch.start provider=codex window=7d" in log_text
-    assert (
+    assert "idle.pipeline.start" in log_text  # nosec B101
+    assert "idle.pipeline.check provider=codex blocked=false" in log_text  # nosec B101
+    assert "provider.fetch.start provider=codex window=7d" in log_text  # nosec B101
+    assert (  # nosec B101
         "provider.fetch.error provider=openrouter window=30d error=provider boom"
         in log_text
     )
-    assert "cache.load.start path=~/.cache/aibar/cache.json" in log_text
-    assert "cache.save.start path=~/.cache/aibar/cache.json" in log_text
-    assert "idle.pipeline.end cache_available=true source=refresh" in log_text
+    assert "cache.load.start path=~/.cache/aibar/cache.json" in log_text  # nosec B101
+    assert "cache.save.start path=~/.cache/aibar/cache.json" in log_text  # nosec B101
+    assert "idle.pipeline.end cache_available=true source=refresh" in log_text  # nosec B101
 
 
 def test_debug_api_log_rows_require_both_log_and_debug_flags(
@@ -434,7 +434,7 @@ def test_debug_api_log_rows_require_both_log_and_debug_flags(
         providers=providers,
     )
     log_without_debug = _read_log(cache_dir)
-    assert "provider.fetch.debug" not in log_without_debug
+    assert "provider.fetch.debug" not in log_without_debug  # nosec B101
 
     config_module.save_runtime_config(
         RuntimeConfig(log_enabled=True, debug_enabled=True)
@@ -446,7 +446,7 @@ def test_debug_api_log_rows_require_both_log_and_debug_flags(
         providers=providers,
     )
     log_with_debug = _read_log(cache_dir)
-    assert "provider.fetch.debug" in log_with_debug
+    assert "provider.fetch.debug" in log_with_debug  # nosec B101
 
 
 def test_debug_api_log_rows_include_unmodified_error_json_payload(
@@ -481,7 +481,7 @@ def test_debug_api_log_rows_include_unmodified_error_json_payload(
         providers=providers,
     )
     log_without_debug = _read_log(cache_dir)
-    assert "provider.fetch.debug.error_json" not in log_without_debug
+    assert "provider.fetch.debug.error_json" not in log_without_debug  # nosec B101
 
     config_module.save_runtime_config(
         RuntimeConfig(log_enabled=True, debug_enabled=True)
@@ -493,8 +493,8 @@ def test_debug_api_log_rows_include_unmodified_error_json_payload(
         providers=providers,
     )
     log_with_debug = _read_log(cache_dir)
-    assert "provider.fetch.debug.error_json provider=codex window=7d payload=" in log_with_debug
-    assert f"payload={raw_payload}" in log_with_debug
+    assert "provider.fetch.debug.error_json provider=codex window=7d payload=" in log_with_debug  # nosec B101
+    assert f"payload={raw_payload}" in log_with_debug  # nosec B101
 
 
 def test_failure_logging_captures_oauth_and_rate_limit_with_retry_after(
@@ -528,13 +528,13 @@ def test_failure_logging_captures_oauth_and_rate_limit_with_retry_after(
     )
 
     log_text = _read_log(cache_dir)
-    assert (
+    assert (  # nosec B101
         "provider.fetch.failure provider=openai window=30d category=oauth" in log_text
     )
-    assert (
+    assert (  # nosec B101
         "provider.fetch.failure provider=openrouter window=30d category=rate_limit"
     ) in log_text
-    assert "retry_after_seconds=45" in log_text
+    assert "retry_after_seconds=45" in log_text  # nosec B101
 
 
 def test_failure_logging_records_retry_after_unavailable_evidence(
@@ -567,13 +567,13 @@ def test_failure_logging_records_retry_after_unavailable_evidence(
     )
 
     log_text = _read_log(cache_dir)
-    assert (
+    assert (  # nosec B101
         "provider.fetch.failure provider=codex window=7d category=oauth"
         in log_text
     )
-    assert "retry_after_unavailable=true" in log_text
-    assert "retry_after_source=probe_exhausted" in log_text
-    assert '"raw.retry_after_seconds": null' in log_text
+    assert "retry_after_unavailable=true" in log_text  # nosec B101
+    assert "retry_after_source=probe_exhausted" in log_text  # nosec B101
+    assert '"raw.retry_after_seconds": null' in log_text  # nosec B101
 
 
 def test_show_lock_timeout_logs_and_exits_with_explicit_error(
@@ -626,9 +626,9 @@ def test_show_lock_timeout_logs_and_exits_with_explicit_error(
     runner = CliRunner()
     result = runner.invoke(cli_module.main, ["show", "--json"])
 
-    assert result.exit_code == 1
-    assert "Lock acquisition timeout after 5 seconds" in result.output
-    assert "~/.cache/aibar/" in result.output
-    assert ".lock" in result.output
+    assert result.exit_code == 1  # nosec B101
+    assert "Lock acquisition timeout after 5 seconds" in result.output  # nosec B101
+    assert "~/.cache/aibar/" in result.output  # nosec B101
+    assert ".lock" in result.output  # nosec B101
     log_text = _read_log(cache_dir)
-    assert "lock.acquire.timeout target=~/.cache/aibar/" in log_text
+    assert "lock.acquire.timeout target=~/.cache/aibar/" in log_text  # nosec B101

@@ -22,7 +22,7 @@ def test_gnome_install_has_no_legacy_four_step_label() -> None:
     @satisfies REQ-028
     """
     source = CLI_SOURCE_PATH.read_text(encoding="utf-8")
-    assert "[1/4]" not in source
+    assert "[1/4]" not in source  # nosec B101
 
 
 def test_gnome_install_first_step_uses_five_step_total() -> None:
@@ -33,4 +33,4 @@ def test_gnome_install_first_step_uses_five_step_total() -> None:
     @satisfies REQ-028
     """
     source = CLI_SOURCE_PATH.read_text(encoding="utf-8")
-    assert "[1/5]" in source
+    assert "[1/5]" in source  # nosec B101

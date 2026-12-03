@@ -73,32 +73,32 @@ def test_openrouter_parse_response_projects_spend_against_api_credit() -> None:
         {"data": {"usage_monthly": 50.0, "limit": 100.0, "limit_remaining": 50.0}},
         WindowPeriod.DAY_30,
     )
-    assert in_credit.metrics.limit == 100.0
-    assert in_credit.metrics.remaining == 50.0
-    assert in_credit.metrics.cost == 50.0
+    assert in_credit.metrics.limit == 100.0  # nosec B101
+    assert in_credit.metrics.remaining == 50.0  # nosec B101
+    assert in_credit.metrics.cost == 50.0  # nosec B101
     in_credit_usage_percent = in_credit.metrics.usage_percent
-    assert in_credit_usage_percent is not None
-    assert abs(in_credit_usage_percent - 50.0) < 1e-9
-    assert in_credit.raw["data"]["limit"] == 100.0
-    assert in_credit.raw["data"]["limit_remaining"] == 50.0
+    assert in_credit_usage_percent is not None  # nosec B101
+    assert abs(in_credit_usage_percent - 50.0) < 1e-9  # nosec B101
+    assert in_credit.raw["data"]["limit"] == 100.0  # nosec B101
+    assert in_credit.raw["data"]["limit_remaining"] == 50.0  # nosec B101
 
     over_credit = provider._parse_response(
         {"data": {"usage_monthly": 300.0, "limit": 100.0}},
         WindowPeriod.DAY_30,
     )
-    assert over_credit.metrics.limit == 100.0
-    assert over_credit.metrics.remaining == -200.0
-    assert over_credit.metrics.usage_percent is not None
-    assert over_credit.metrics.usage_percent > 100.0
-    assert abs(over_credit.metrics.usage_percent - 300.0) < 1e-9
+    assert over_credit.metrics.limit == 100.0  # nosec B101
+    assert over_credit.metrics.remaining == -200.0  # nosec B101
+    assert over_credit.metrics.usage_percent is not None  # nosec B101
+    assert over_credit.metrics.usage_percent > 100.0  # nosec B101
+    assert abs(over_credit.metrics.usage_percent - 300.0) < 1e-9  # nosec B101
 
     missing_limit = provider._parse_response(
         {"data": {"usage_monthly": 50.0}},
         WindowPeriod.DAY_30,
     )
-    assert missing_limit.metrics.limit is None
-    assert missing_limit.metrics.remaining is None
-    assert missing_limit.metrics.usage_percent is None
+    assert missing_limit.metrics.limit is None  # nosec B101
+    assert missing_limit.metrics.remaining is None  # nosec B101
+    assert missing_limit.metrics.usage_percent is None  # nosec B101
 
 
 def test_openrouter_over_credit_bar_matches_copilot_over_quota_bar() -> None:
@@ -125,17 +125,17 @@ def test_openrouter_over_credit_bar_matches_copilot_over_quota_bar() -> None:
     )
 
     over_credit_usage_percent = openrouter_result.metrics.usage_percent
-    assert over_credit_usage_percent is not None
-    assert abs(over_credit_usage_percent - 150.0) < 1e-9
+    assert over_credit_usage_percent is not None  # nosec B101
+    assert abs(over_credit_usage_percent - 150.0) < 1e-9  # nosec B101
 
     openrouter_line = _usage_line(ProviderName.OPENROUTER, openrouter_result)
     copilot_line = _usage_line(ProviderName.COPILOT, copilot_result)
 
-    assert openrouter_line.endswith(" 150.0%")
-    assert copilot_line.endswith(" 150.0%")
-    assert _strip_ansi(openrouter_line) == _strip_ansi(copilot_line)
-    assert "▓" in _strip_ansi(openrouter_line)
-    assert "|" in _strip_ansi(openrouter_line)
+    assert openrouter_line.endswith(" 150.0%")  # nosec B101
+    assert copilot_line.endswith(" 150.0%")  # nosec B101
+    assert _strip_ansi(openrouter_line) == _strip_ansi(copilot_line)  # nosec B101
+    assert "▓" in _strip_ansi(openrouter_line)  # nosec B101
+    assert "|" in _strip_ansi(openrouter_line)  # nosec B101
 
 
 class _FakeResponse:
@@ -262,16 +262,16 @@ def test_fetch_credits_maps_raw_and_survives_cache_roundtrip(
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_30))
 
-    assert client.calls == [provider.USAGE_URL, provider.CREDITS_URL]
-    assert not result.is_error
+    assert client.calls == [provider.USAGE_URL, provider.CREDITS_URL]  # nosec B101
+    assert not result.is_error  # nosec B101
     credits_raw = result.raw.get("openrouter_credits")
-    assert credits_raw == {
+    assert credits_raw == {  # nosec B101
         "total_credits": 20.0,
         "total_usage": 1.85,
         "total_available": 18.15,
     }
     roundtrip = ProviderResult.model_validate(result.model_dump(mode="json"))
-    assert roundtrip.raw["openrouter_credits"] == credits_raw
+    assert roundtrip.raw["openrouter_credits"] == credits_raw  # nosec B101
 
 
 def test_fetch_credits_failure_is_non_fatal(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -297,9 +297,9 @@ def test_fetch_credits_failure_is_non_fatal(monkeypatch: pytest.MonkeyPatch) -> 
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_30))
 
-    assert client.calls == [provider.USAGE_URL, provider.CREDITS_URL]
-    assert not result.is_error
-    assert "openrouter_credits" not in result.raw
+    assert client.calls == [provider.USAGE_URL, provider.CREDITS_URL]  # nosec B101
+    assert not result.is_error  # nosec B101
+    assert "openrouter_credits" not in result.raw  # nosec B101
 
 
 def test_fetch_credits_omits_non_finite_fields(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -326,8 +326,8 @@ def test_fetch_credits_omits_non_finite_fields(monkeypatch: pytest.MonkeyPatch) 
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_30))
 
-    assert not result.is_error
-    assert result.raw["openrouter_credits"] == {"total_available": 18.15}
+    assert not result.is_error  # nosec B101
+    assert result.raw["openrouter_credits"] == {"total_available": 18.15}  # nosec B101
 
 
 def test_fetch_credits_derives_total_available_from_real_payload(
@@ -358,8 +358,8 @@ def test_fetch_credits_derives_total_available_from_real_payload(
 
     result = asyncio.run(provider.fetch(WindowPeriod.DAY_30))
 
-    assert client.calls == [provider.USAGE_URL, provider.CREDITS_URL]
-    assert not result.is_error
-    assert result.raw["openrouter_credits"]["total_available"] == pytest.approx(
+    assert client.calls == [provider.USAGE_URL, provider.CREDITS_URL]  # nosec B101
+    assert not result.is_error  # nosec B101
+    assert result.raw["openrouter_credits"]["total_available"] == pytest.approx(  # nosec B101
         150 - 131.849553551
     )

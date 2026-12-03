@@ -62,7 +62,7 @@ def workflow_text() -> str:
     root and fails fast when the workflow file is missing.
     @return {str} Raw workflow file content.
     """
-    assert WORKFLOW_PATH.exists(), f"release workflow not found at {WORKFLOW_PATH}"
+    assert WORKFLOW_PATH.exists(), f"release workflow not found at {WORKFLOW_PATH}"  # nosec B101
     return WORKFLOW_PATH.read_text(encoding="utf-8")
 
 
@@ -106,7 +106,7 @@ class TestNode24ActionPins:
         """
         expected_output: list[str] = sorted(set(NODE24_ACTION_MAJORS.values()))
         for expected_pin in expected_output:
-            assert expected_pin in workflow_uses_pins, (
+            assert expected_pin in workflow_uses_pins, (  # nosec B101
                 f"workflow must pin Node24-native major: {expected_pin}"
             )
 
@@ -126,7 +126,7 @@ class TestNode24ActionPins:
             set(NODE24_ACTION_MAJORS.values()) | {NODE_INDEPENDENT_PUBLISH_PIN}
         )
         unexpected = [pin for pin in workflow_uses_pins if pin not in expected_output]
-        assert unexpected == [], f"unexpected action pins found: {unexpected}"
+        assert unexpected == [], f"unexpected action pins found: {unexpected}"  # nosec B101
 
     def test_node20_legacy_major_pins_absent(self, workflow_text: str) -> None:
         """
@@ -138,7 +138,7 @@ class TestNode24ActionPins:
         @satisfies TST-080
         """
         for legacy_pin in NODE20_LEGACY_PINS:
-            assert legacy_pin not in workflow_text, (
+            assert legacy_pin not in workflow_text, (  # nosec B101
                 f"Node20-era pin must be removed: {legacy_pin}"
             )
 
@@ -153,7 +153,7 @@ class TestNode24ActionPins:
         @satisfies TST-081
         """
         for optout_var in TRANSITIONAL_NODE20_OPTOUT_VARS:
-            assert optout_var not in workflow_text, (
+            assert optout_var not in workflow_text, (  # nosec B101
                 f"transitional Node20 opt-out variable must be absent: {optout_var}"
             )
 
@@ -170,6 +170,6 @@ class TestNode24ActionPins:
         @satisfies TST-080
         """
         expected_output: str = NODE_INDEPENDENT_PUBLISH_PIN
-        assert expected_output in workflow_uses_pins, (
+        assert expected_output in workflow_uses_pins, (  # nosec B101
             "Node-independent Docker publish action must remain pinned"
         )

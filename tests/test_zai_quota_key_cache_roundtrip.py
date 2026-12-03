@@ -20,7 +20,7 @@ round-trip consumed by the panel, the card, and the CLI renderer.
 
 import json
 import shutil
-import subprocess
+import subprocess  # nosec B404
 import tempfile
 from pathlib import Path
 
@@ -115,12 +115,12 @@ def test_zai_quota_keys_survive_cache_sanitizer_roundtrip() -> None:
     result = _sanitized_roundtrip_result()
 
     quotas = result.raw["zai_quotas"]
-    assert [quota["quota_key"] for quota in quotas] == _EXPECTED_QUOTA_KEYS
-    assert [quota["label"] for quota in quotas] == _EXPECTED_QUOTA_LABELS
-    assert [quota["percentage"] for quota in quotas] == pytest.approx(
+    assert [quota["quota_key"] for quota in quotas] == _EXPECTED_QUOTA_KEYS  # nosec B101
+    assert [quota["label"] for quota in quotas] == _EXPECTED_QUOTA_LABELS  # nosec B101
+    assert [quota["percentage"] for quota in quotas] == pytest.approx(  # nosec B101
         [38.0, 32.0, 0.0]
     )
-    assert "[REDACTED]" not in str(quotas)
+    assert "[REDACTED]" not in str(quotas)  # nosec B101
 
 
 def test_extension_consume_round_trip_safe_quota_key_field() -> None:
@@ -135,8 +135,8 @@ def test_extension_consume_round_trip_safe_quota_key_field() -> None:
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
 
-    assert "const quotaKey = quota.quota_key || '';" in source
-    assert "quota.label || quota.quota_key || 'Quota';" in source
+    assert "const quotaKey = quota.quota_key || '';" in source  # nosec B101
+    assert "quota.label || quota.quota_key || 'Quota';" in source  # nosec B101
 
 
 def test_zai_panel_values_render_for_all_payload_shapes() -> None:
@@ -189,7 +189,7 @@ console.log(JSON.stringify({fresh, redacted}));
         harness_file.write(harness)
         harness_path = harness_file.name
     try:
-        completed = subprocess.run(
+        completed = subprocess.run(  # nosec B603 B607
             ["node", harness_path, str(EXTENSION_PATH)],
             capture_output=True,
             text=True,
@@ -201,9 +201,9 @@ console.log(JSON.stringify({fresh, redacted}));
 
     rendered = json.loads(completed.stdout.strip().splitlines()[-1])
     for shape in ("fresh", "redacted"):
-        assert rendered[shape]["primary"] == pytest.approx(11.0), shape
-        assert rendered[shape]["secondary"] == pytest.approx(7.0), shape
-        assert rendered[shape]["max"] == pytest.approx(11.0), shape
+        assert rendered[shape]["primary"] == pytest.approx(11.0), shape  # nosec B101
+        assert rendered[shape]["secondary"] == pytest.approx(7.0), shape  # nosec B101
+        assert rendered[shape]["max"] == pytest.approx(11.0), shape  # nosec B101
 
 
 def test_zai_cli_quota_labels_render_after_sanitizer_roundtrip() -> None:
@@ -223,4 +223,4 @@ def test_zai_cli_quota_labels_render_after_sanitizer_roundtrip() -> None:
         for line in _build_zai_quota_lines(result)
         if line.startswith("Usage:")
     ]
-    assert [line.split(" ")[1] for line in usage_lines] == _EXPECTED_QUOTA_LABELS
+    assert [line.split(" ")[1] for line in usage_lines] == _EXPECTED_QUOTA_LABELS  # nosec B101

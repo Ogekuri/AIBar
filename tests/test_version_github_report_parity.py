@@ -106,12 +106,12 @@ class TestVersionGithubReportParity:
         ]
         expected_output: str = "1.2.3"
         report_value = cli._format_release_report_value(arrange_response)
-        assert report_value == expected_output
-        assert cli._normalize_github_release_tag(arrange_response.raw_tag) == report_value
+        assert report_value == expected_output  # nosec B101
+        assert cli._normalize_github_release_tag(arrange_response.raw_tag) == report_value  # nosec B101
         with patch.object(
             cli, "_fetch_github_latest_release", return_value=arrange_response
         ):
-            assert cli._resolve_github_upgrade_lifecycle_command() == arrange_argv
+            assert cli._resolve_github_upgrade_lifecycle_command() == arrange_argv  # nosec B101
 
     def test_version_report_performs_one_fresh_github_fetch_per_invocation(
         self, capsys
@@ -138,10 +138,10 @@ class TestVersionGithubReportParity:
             cli, "_fetch_github_latest_release", return_value=arrange_github
         ) as github_fetch:
             cli._emit_version_option_release_report()
-        assert github_fetch.call_count == 1
+        assert github_fetch.call_count == 1  # nosec B101
         captured = capsys.readouterr()
-        assert expected_github_line in captured.out
-        assert "Latest @ PyPI     : 1.0.0" in captured.out
+        assert expected_github_line in captured.out  # nosec B101
+        assert "Latest @ PyPI     : 1.0.0" in captured.out  # nosec B101
 
     def test_version_report_lines_align_labels_and_colons(self, capsys) -> None:
         """
@@ -174,9 +174,9 @@ class TestVersionGithubReportParity:
             cli._emit_version_option_release_report()
         captured = capsys.readouterr()
         observed_lines = captured.out.splitlines()
-        assert observed_lines == expected_lines
-        assert {line.index(":") for line in observed_lines} == {18}
-        assert captured.err == ""
+        assert observed_lines == expected_lines  # nosec B101
+        assert {line.index(":") for line in observed_lines} == {18}  # nosec B101
+        assert captured.err == ""  # nosec B101
 
     def test_version_report_github_failure_renders_unknown_value(self, capsys) -> None:
         """
@@ -206,6 +206,6 @@ class TestVersionGithubReportParity:
             cli._emit_version_option_release_report()
         captured = capsys.readouterr()
         observed_lines = captured.out.splitlines()
-        assert len(observed_lines) == 3
-        assert expected_github_line in observed_lines
-        assert "Latest @ PyPI     : 1.0.0" in observed_lines
+        assert len(observed_lines) == 3  # nosec B101
+        assert expected_github_line in observed_lines  # nosec B101
+        assert "Latest @ PyPI     : 1.0.0" in observed_lines  # nosec B101

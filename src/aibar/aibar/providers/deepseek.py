@@ -40,7 +40,7 @@ class DeepSeekProvider(BaseProvider):
 
     name = ProviderName.DEEPSEEK
     BALANCE_URL = "https://api.deepseek.com/user/balance"
-    TOKEN_ENV_VAR = "DEEPSEEK_API_KEY"
+    TOKEN_ENV_VAR = "DEEPSEEK_API_KEY"  # nosec B105
 
     def __init__(self, api_key: str | None = None) -> None:
         """

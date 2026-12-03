@@ -47,9 +47,9 @@ def test_script_exists_and_is_executable() -> None:
     @satisfies PRJ-030
     @satisfies TST-099
     """
-    assert SCRIPT_PATH.is_file()
+    assert SCRIPT_PATH.is_file()  # nosec B101
     mode = SCRIPT_PATH.stat().st_mode
-    assert mode & stat.S_IXUSR
+    assert mode & stat.S_IXUSR  # nosec B101
 
 
 def test_script_resolves_repo_root_from_own_path() -> None:
@@ -64,9 +64,9 @@ def test_script_resolves_repo_root_from_own_path() -> None:
     @satisfies TST-099
     """
     source = _script_source()
-    assert 'readlink -f "${BASH_SOURCE[0]}"' in source
-    assert 'SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"' in source
-    assert 'REPO_ROOT="$(dirname "$SCRIPT_DIR")"' in source
+    assert 'readlink -f "${BASH_SOURCE[0]}"' in source  # nosec B101
+    assert 'SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"' in source  # nosec B101
+    assert 'REPO_ROOT="$(dirname "$SCRIPT_DIR")"' in source  # nosec B101
 
 
 def test_script_validates_required_tools() -> None:
@@ -80,11 +80,11 @@ def test_script_validates_required_tools() -> None:
     @satisfies TST-099
     """
     source = _script_source()
-    assert "require_tool uv" in source
-    assert "require_tool zip" in source
-    assert "require_tool find" in source
-    assert 'command -v "$tool_name"' in source
-    assert "exit 1" in source
+    assert "require_tool uv" in source  # nosec B101
+    assert "require_tool zip" in source  # nosec B101
+    assert "require_tool find" in source  # nosec B101
+    assert 'command -v "$tool_name"' in source  # nosec B101
+    assert "exit 1" in source  # nosec B101
 
 
 def test_script_removes_generated_artifacts_for_every_version() -> None:
@@ -100,17 +100,17 @@ def test_script_removes_generated_artifacts_for_every_version() -> None:
     @satisfies TST-099
     """
     source = _script_source()
-    assert '"${PROJECT_NAME}-"*.tar.gz) return 0 ;;' in source
-    assert '"${PROJECT_NAME}-"*.whl) return 0 ;;' in source
-    assert '"$EXTENSION_ZIP_NAME") return 0 ;;' in source
-    assert "*) return 1 ;;" in source
-    assert 'is_generated_dist_entry "$entry"' in source
-    assert 'rm -f -- "$entry"' in source
-    assert 'find "$DIST_DIR" -mindepth 1 -maxdepth 1 -type f -print' in source
+    assert '"${PROJECT_NAME}-"*.tar.gz) return 0 ;;' in source  # nosec B101
+    assert '"${PROJECT_NAME}-"*.whl) return 0 ;;' in source  # nosec B101
+    assert '"$EXTENSION_ZIP_NAME") return 0 ;;' in source  # nosec B101
+    assert "*) return 1 ;;" in source  # nosec B101
+    assert 'is_generated_dist_entry "$entry"' in source  # nosec B101
+    assert 'rm -f -- "$entry"' in source  # nosec B101
+    assert 'find "$DIST_DIR" -mindepth 1 -maxdepth 1 -type f -print' in source  # nosec B101
     pre_build_index = source.index('CURRENT_STAGE="pre-build cleanup"')
     build_index = source.index('CURRENT_STAGE="python distribution build"')
-    assert pre_build_index < build_index
-    assert "remove_generated_dist_artifacts" in source[pre_build_index:build_index]
+    assert pre_build_index < build_index  # nosec B101
+    assert "remove_generated_dist_artifacts" in source[pre_build_index:build_index]  # nosec B101
 
 
 def test_script_preserves_foreign_dist_entries() -> None:
@@ -124,10 +124,10 @@ def test_script_preserves_foreign_dist_entries() -> None:
     @satisfies TST-099
     """
     source = _script_source()
-    assert 'rm -rf -- "$DIST_DIR"' not in source
-    assert "rm -rf dist" not in source
-    assert "assert_dist_safe_to_clean" in source
-    assert "refusing to delete it" in source
+    assert 'rm -rf -- "$DIST_DIR"' not in source  # nosec B101
+    assert "rm -rf dist" not in source  # nosec B101
+    assert "assert_dist_safe_to_clean" in source  # nosec B101
+    assert "refusing to delete it" in source  # nosec B101
 
 
 def test_script_removes_intermediate_artifacts() -> None:
@@ -143,18 +143,18 @@ def test_script_removes_intermediate_artifacts() -> None:
     @satisfies TST-100
     """
     source = _script_source()
-    assert 'BUILD_DIR="$REPO_ROOT/build"' in source
-    assert 'PYTEST_CACHE_DIR="$REPO_ROOT/.pytest_cache"' in source
-    assert "remove_intermediate_artifacts" in source
-    assert 'rm -rf -- "$BUILD_DIR"' in source
-    assert 'rm -rf -- "$PYTEST_CACHE_DIR"' in source
-    assert "-name '*.egg-info'" in source
-    assert "-name '__pycache__'" in source
-    assert 'pycache_roots+=("$SRC_DIR")' in source
-    assert 'pycache_roots+=("$TESTS_DIR")' in source
+    assert 'BUILD_DIR="$REPO_ROOT/build"' in source  # nosec B101
+    assert 'PYTEST_CACHE_DIR="$REPO_ROOT/.pytest_cache"' in source  # nosec B101
+    assert "remove_intermediate_artifacts" in source  # nosec B101
+    assert 'rm -rf -- "$BUILD_DIR"' in source  # nosec B101
+    assert 'rm -rf -- "$PYTEST_CACHE_DIR"' in source  # nosec B101
+    assert "-name '*.egg-info'" in source  # nosec B101
+    assert "-name '__pycache__'" in source  # nosec B101
+    assert 'pycache_roots+=("$SRC_DIR")' in source  # nosec B101
+    assert 'pycache_roots+=("$TESTS_DIR")' in source  # nosec B101
     removal_body = source.split("remove_intermediate_artifacts() {", 1)[1]
     removal_body = removal_body.split("\n}\n", 1)[0]
-    assert 'rm -rf -- "$DIST_DIR"' not in removal_body
+    assert 'rm -rf -- "$DIST_DIR"' not in removal_body  # nosec B101
 
 
 def test_script_registers_cleanup_traps() -> None:
@@ -170,16 +170,16 @@ def test_script_registers_cleanup_traps() -> None:
     @satisfies TST-100
     """
     source = _script_source()
-    assert "trap cleanup_on_exit EXIT" in source
-    assert "trap 'exit 130' INT" in source
-    assert "trap 'exit 143' TERM" in source
+    assert "trap cleanup_on_exit EXIT" in source  # nosec B101
+    assert "trap 'exit 130' INT" in source  # nosec B101
+    assert "trap 'exit 143' TERM" in source  # nosec B101
     cleanup_body = source.split("cleanup_on_exit() {", 1)[1]
     cleanup_body = cleanup_body.split("\n}\n", 1)[0]
-    assert "local status=$?" in cleanup_body
-    assert "remove_intermediate_artifacts" in cleanup_body
-    assert "verify_no_intermediate_artifacts" in cleanup_body
-    assert 'exit "$status"' in cleanup_body
-    assert "status=1" in cleanup_body
+    assert "local status=$?" in cleanup_body  # nosec B101
+    assert "remove_intermediate_artifacts" in cleanup_body  # nosec B101
+    assert "verify_no_intermediate_artifacts" in cleanup_body  # nosec B101
+    assert 'exit "$status"' in cleanup_body  # nosec B101
+    assert "status=1" in cleanup_body  # nosec B101
 
 
 def test_script_verifies_residual_intermediate_artifacts() -> None:
@@ -197,15 +197,15 @@ def test_script_verifies_residual_intermediate_artifacts() -> None:
     source = _script_source()
     verify_body = source.split("verify_no_intermediate_artifacts() {", 1)[1]
     verify_body = verify_body.split("\n}\n", 1)[0]
-    assert "residual intermediate artifact" in verify_body
-    assert "residual_found=1" in verify_body
-    assert "return 1" in verify_body
-    assert "-name '*.egg-info'" in verify_body
-    assert "-name '__pycache__'" in verify_body
+    assert "residual intermediate artifact" in verify_body  # nosec B101
+    assert "residual_found=1" in verify_body  # nosec B101
+    assert "return 1" in verify_body  # nosec B101
+    assert "-name '*.egg-info'" in verify_body  # nosec B101
+    assert "-name '__pycache__'" in verify_body  # nosec B101
     post_cleanup_index = source.index('CURRENT_STAGE="post-build intermediate artifact cleanup"')
     verification_index = source.index('CURRENT_STAGE="intermediate artifact verification"')
     summary_index = source.index('CURRENT_STAGE="artifact summary"')
-    assert post_cleanup_index < verification_index < summary_index
+    assert post_cleanup_index < verification_index < summary_index  # nosec B101
 
 
 def test_script_prints_artifact_summary_and_handles_arguments() -> None:
@@ -219,12 +219,12 @@ def test_script_prints_artifact_summary_and_handles_arguments() -> None:
     @satisfies TST-099
     """
     source = _script_source()
-    assert "print_artifact_summary" in source
-    assert "artifacts retained in" in source
-    assert "(%s bytes)" in source
-    assert "-h | --help)" in source
-    assert "exit 0" in source
-    assert "exit 2" in source
+    assert "print_artifact_summary" in source  # nosec B101
+    assert "artifacts retained in" in source  # nosec B101
+    assert "(%s bytes)" in source  # nosec B101
+    assert "-h | --help)" in source  # nosec B101
+    assert "exit 0" in source  # nosec B101
+    assert "exit 2" in source  # nosec B101
 
 
 def test_script_accepts_dist_dir_override_with_default() -> None:
@@ -239,10 +239,10 @@ def test_script_accepts_dist_dir_override_with_default() -> None:
     @satisfies TST-099
     """
     source = _script_source()
-    assert 'DIST_DIR="$REPO_ROOT/dist"' in source
-    assert "--dist-dir)" in source
-    assert 'DIST_DIR="$2"' in source
-    assert '--outdir "$DIST_DIR"' in source
+    assert 'DIST_DIR="$REPO_ROOT/dist"' in source  # nosec B101
+    assert "--dist-dir)" in source  # nosec B101
+    assert 'DIST_DIR="$2"' in source  # nosec B101
+    assert '--outdir "$DIST_DIR"' in source  # nosec B101
 
 
 def test_retired_clean_script_is_absent() -> None:
@@ -255,8 +255,8 @@ def test_retired_clean_script_is_absent() -> None:
     @return {None} Function return value.
     @satisfies TST-102
     """
-    assert not RETIRED_SCRIPT_PATH.exists()
+    assert not RETIRED_SCRIPT_PATH.exists()  # nosec B101
     remaining_scripts = sorted(SCRIPTS_DIR.glob("*.sh"))
-    assert remaining_scripts
+    assert remaining_scripts  # nosec B101
     for script_path in remaining_scripts:
-        assert "clean.sh" not in script_path.read_text(encoding="utf-8"), script_path.name
+        assert "clean.sh" not in script_path.read_text(encoding="utf-8"), script_path.name  # nosec B101

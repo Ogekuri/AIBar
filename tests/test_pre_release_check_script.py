@@ -20,7 +20,7 @@ Tests are source-level and deterministic; they never execute the pipeline.
 
 import shutil
 import stat
-import subprocess
+import subprocess  # nosec B404
 from pathlib import Path
 
 import pytest
@@ -44,9 +44,9 @@ def test_script_exists_and_is_executable() -> None:
     @satisfies PRJ-020
     @satisfies TST-084
     """
-    assert SCRIPT_PATH.is_file()
+    assert SCRIPT_PATH.is_file()  # nosec B101
     mode = SCRIPT_PATH.stat().st_mode
-    assert mode & stat.S_IXUSR
+    assert mode & stat.S_IXUSR  # nosec B101
 
 
 def test_script_gates_on_dirty_tree_with_allow_dirty_opt_out() -> None:
@@ -60,10 +60,10 @@ def test_script_gates_on_dirty_tree_with_allow_dirty_opt_out() -> None:
     @satisfies TST-084
     """
     source = _script_source()
-    assert "git status --porcelain" in source
-    assert "--allow-dirty" in source
-    assert "ALLOW_DIRTY" in source
-    assert "exit 1" in source
+    assert "git status --porcelain" in source  # nosec B101
+    assert "--allow-dirty" in source  # nosec B101
+    assert "ALLOW_DIRTY" in source  # nosec B101
+    assert "exit 1" in source  # nosec B101
 
 
 def test_script_runs_locked_dependency_sync_and_pytest() -> None:
@@ -76,8 +76,8 @@ def test_script_runs_locked_dependency_sync_and_pytest() -> None:
     @satisfies TST-084
     """
     source = _script_source()
-    assert "uv sync --locked" in source
-    assert "uv run pytest tests/" in source
+    assert "uv sync --locked" in source  # nosec B101
+    assert "uv run pytest tests/" in source  # nosec B101
 
 
 def test_script_builds_sdist_and_wheel_into_temporary_directory() -> None:
@@ -92,11 +92,11 @@ def test_script_builds_sdist_and_wheel_into_temporary_directory() -> None:
     @satisfies TST-084
     """
     source = _script_source()
-    assert "scripts/build.sh" in source
-    assert '--dist-dir "$TEST_BUILD_ARTIFACT_DIR"' in source
-    assert "mktemp -d" in source
-    assert "rm -rf dist" not in source
-    assert "python -m build" in source
+    assert "scripts/build.sh" in source  # nosec B101
+    assert '--dist-dir "$TEST_BUILD_ARTIFACT_DIR"' in source  # nosec B101
+    assert "mktemp -d" in source  # nosec B101
+    assert "rm -rf dist" not in source  # nosec B101
+    assert "python -m build" in source  # nosec B101
 
 
 def test_script_has_no_dist_directory_dependency() -> None:
@@ -112,12 +112,12 @@ def test_script_has_no_dist_directory_dependency() -> None:
     @satisfies TST-107
     """
     source = _script_source()
-    assert "REPO_ROOT/dist" not in source
-    assert "assert_dist_safe_to_clean" not in source
-    assert ":(exclude)dist" not in source
-    assert "rm -rf -- dist" not in source
-    assert "dist/*.tar.gz" not in source
-    assert "dist/*.whl" not in source
+    assert "REPO_ROOT/dist" not in source  # nosec B101
+    assert "assert_dist_safe_to_clean" not in source  # nosec B101
+    assert ":(exclude)dist" not in source  # nosec B101
+    assert "rm -rf -- dist" not in source  # nosec B101
+    assert "dist/*.tar.gz" not in source  # nosec B101
+    assert "dist/*.whl" not in source  # nosec B101
 
 
 def test_script_cleans_pipeline_artifacts_on_exit() -> None:
@@ -132,11 +132,11 @@ def test_script_cleans_pipeline_artifacts_on_exit() -> None:
     @satisfies TST-085
     """
     source = _script_source()
-    assert "trap cleanup_pipeline_artifacts EXIT" in source
-    assert "rm -rf -- .pytest_cache" in source
-    assert "rm -rf -- dist" not in source
-    assert 'rm -rf -- "$TEST_BUILD_ROOT"' in source
-    assert "-name __pycache__" in source
+    assert "trap cleanup_pipeline_artifacts EXIT" in source  # nosec B101
+    assert "rm -rf -- .pytest_cache" in source  # nosec B101
+    assert "rm -rf -- dist" not in source  # nosec B101
+    assert 'rm -rf -- "$TEST_BUILD_ROOT"' in source  # nosec B101
+    assert "-name __pycache__" in source  # nosec B101
 
 
 def test_script_verifies_temporary_artifacts_and_labeled_stages() -> None:
@@ -152,16 +152,16 @@ def test_script_verifies_temporary_artifacts_and_labeled_stages() -> None:
     @satisfies TST-084
     """
     source = _script_source()
-    assert '"$TEST_BUILD_ARTIFACT_DIR"/*.tar.gz' in source
-    assert '"$TEST_BUILD_ARTIFACT_DIR"/*.whl' in source
-    assert '[%d/%d]' in source
+    assert '"$TEST_BUILD_ARTIFACT_DIR"/*.tar.gz' in source  # nosec B101
+    assert '"$TEST_BUILD_ARTIFACT_DIR"/*.whl' in source  # nosec B101
+    assert '[%d/%d]' in source  # nosec B101
     main_section = source.split("# Main pipeline:", 1)[1]
     stage_lines = [
         line.strip()
         for line in main_section.splitlines()
         if line.strip().startswith("run_stage")
     ]
-    assert stage_lines == [
+    assert stage_lines == [  # nosec B101
         "run_stage 'clean working tree' check_clean_working_tree",
         "run_stage 'sync dependencies (uv.lock)' uv sync --locked",
         "run_stage 'unit tests' uv run pytest tests/",
@@ -186,10 +186,10 @@ def test_script_passes_shellcheck_warning_severity() -> None:
     shellcheck = shutil.which("shellcheck")
     if shellcheck is None:
         pytest.skip("shellcheck executable not installed")
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603
         [shellcheck, "--severity=warning", "--shell=bash", str(SCRIPT_PATH)],
         capture_output=True,
         text=True,
         check=False,
     )
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.returncode == 0, result.stdout + result.stderr  # nosec B101

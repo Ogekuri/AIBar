@@ -27,7 +27,7 @@ def pyproject_data() -> dict:
     parses it using tomllib. Fails if the file is missing.
     @return {dict} Parsed TOML content.
     """
-    assert PYPROJECT_PATH.exists(), f"pyproject.toml not found at {PYPROJECT_PATH}"
+    assert PYPROJECT_PATH.exists(), f"pyproject.toml not found at {PYPROJECT_PATH}"  # nosec B101
     with open(PYPROJECT_PATH, "rb") as fh:
         return tomllib.load(fh)
 
@@ -45,7 +45,7 @@ class TestBuildSystem:
         @param pyproject_data {dict} Parsed pyproject.toml.
         """
         build_system = pyproject_data.get("build-system", {})
-        assert build_system.get("build-backend") == "hatchling.build"
+        assert build_system.get("build-backend") == "hatchling.build"  # nosec B101
 
     def test_build_requires_includes_hatchling(self, pyproject_data: dict) -> None:
         """
@@ -55,7 +55,7 @@ class TestBuildSystem:
         """
         build_system = pyproject_data.get("build-system", {})
         requires = build_system.get("requires", [])
-        assert any("hatchling" in r for r in requires)
+        assert any("hatchling" in r for r in requires)  # nosec B101
 
 
 class TestProjectMetadata:
@@ -71,7 +71,7 @@ class TestProjectMetadata:
         @param pyproject_data {dict} Parsed pyproject.toml.
         """
         project = pyproject_data.get("project", {})
-        assert project.get("name") == "aibar"
+        assert project.get("name") == "aibar"  # nosec B101
 
     def test_requires_python(self, pyproject_data: dict) -> None:
         """
@@ -82,8 +82,8 @@ class TestProjectMetadata:
         """
         project = pyproject_data.get("project", {})
         requires_python = project.get("requires-python", "")
-        assert requires_python, "requires-python must be defined"
-        assert "3" in requires_python, "requires-python must reference Python 3.x"
+        assert requires_python, "requires-python must be defined"  # nosec B101
+        assert "3" in requires_python, "requires-python must reference Python 3.x"  # nosec B101
 
     def test_dependencies_include_runtime_packages(self, pyproject_data: dict) -> None:
         """
@@ -107,8 +107,8 @@ class TestProjectMetadata:
             for d in deps
         ]
         for required in ("click", "httpx", "pydantic"):
-            assert required in dep_names, f"Missing runtime dependency: {required}"
-        assert "pytest" not in dep_names, (
+            assert required in dep_names, f"Missing runtime dependency: {required}"  # nosec B101
+        assert "pytest" not in dep_names, (  # nosec B101
             "pytest must not be a runtime dependency; declare it in [dependency-groups] dev"
         )
 
@@ -126,8 +126,8 @@ class TestConsoleEntryPoint:
         @param pyproject_data {dict} Parsed pyproject.toml.
         """
         scripts = pyproject_data.get("project", {}).get("scripts", {})
-        assert "aibar" in scripts, "Missing 'aibar' entry in [project.scripts]"
-        assert scripts["aibar"] == "aibar.cli:main"
+        assert "aibar" in scripts, "Missing 'aibar' entry in [project.scripts]"  # nosec B101
+        assert scripts["aibar"] == "aibar.cli:main"  # nosec B101
 
 
 class TestBuildArtifacts:
@@ -154,8 +154,8 @@ class TestBuildArtifacts:
             .get("wheel", {})
         )
         packages = wheel.get("packages", [])
-        assert "src/aibar/aibar" in packages
-        assert "include" not in wheel
+        assert "src/aibar/aibar" in packages  # nosec B101
+        assert "include" not in wheel  # nosec B101
 
     def test_sdist_includes_runtime_assets(self, pyproject_data: dict) -> None:
         """
@@ -174,9 +174,9 @@ class TestBuildArtifacts:
             .get("sdist", {})
         )
         include = sdist.get("include", [])
-        assert "src/aibar/aibar/**" in include
-        assert "LICENSE_GnomeCodexBar" in include
-        assert "scripts/**" not in include
+        assert "src/aibar/aibar/**" in include  # nosec B101
+        assert "LICENSE_GnomeCodexBar" in include  # nosec B101
+        assert "scripts/**" not in include  # nosec B101
 
 
 class TestPyPIProjectMetadata:
@@ -198,10 +198,10 @@ class TestPyPIProjectMetadata:
         @satisfies PRJ-014
         """
         urls = pyproject_data.get("project", {}).get("urls", {})
-        assert urls, "[project.urls] must be declared for PyPI metadata"
-        assert "Homepage" in urls, "Missing Homepage URL"
-        assert "Repository" in urls, "Missing Repository URL"
-        assert "github.com/Ogekuri" in urls["Repository"]
+        assert urls, "[project.urls] must be declared for PyPI metadata"  # nosec B101
+        assert "Homepage" in urls, "Missing Homepage URL"  # nosec B101
+        assert "Repository" in urls, "Missing Repository URL"  # nosec B101
+        assert "github.com/Ogekuri" in urls["Repository"]  # nosec B101
 
     def test_classifiers_declared(self, pyproject_data: dict) -> None:
         """
@@ -214,10 +214,10 @@ class TestPyPIProjectMetadata:
         @satisfies PRJ-014
         """
         classifiers = pyproject_data.get("project", {}).get("classifiers", [])
-        assert classifiers, "[project].classifiers must be declared for PyPI metadata"
-        assert "Programming Language :: Python :: 3.12" in classifiers
-        assert "Operating System :: POSIX :: Linux" in classifiers
-        assert not any(c.startswith("License ::") for c in classifiers), (
+        assert classifiers, "[project].classifiers must be declared for PyPI metadata"  # nosec B101
+        assert "Programming Language :: Python :: 3.12" in classifiers  # nosec B101
+        assert "Operating System :: POSIX :: Linux" in classifiers  # nosec B101
+        assert not any(c.startswith("License ::") for c in classifiers), (  # nosec B101
             "PEP 639 forbids License classifiers beside SPDX license expressions"
         )
 
@@ -242,4 +242,4 @@ class TestPyPIProjectMetadata:
             .lower()
             for d in groups.get("dev", [])
         ]
-        assert "pytest" in dev_names, "[dependency-groups].dev must contain pytest"
+        assert "pytest" in dev_names, "[dependency-groups].dev must contain pytest"  # nosec B101

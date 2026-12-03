@@ -41,11 +41,11 @@ def test_quota_only_label_uses_remaining_credits_prefix_and_bold_remaining() -> 
     @brief Verify quota-only card labels use required prefix and bold remaining value.
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "Remaining credits: <b>${metrics.remaining.toFixed(1)}</b>/${metrics.limit.toFixed(1)}"
         in source
     )
-    assert "remaining credits" not in source
+    assert "remaining credits" not in source  # nosec B101
 
 
 def test_reset_labels_use_reset_in_prefix_with_colon() -> None:
@@ -53,8 +53,8 @@ def test_reset_labels_use_reset_in_prefix_with_colon() -> None:
     @brief Verify extension reset labels use the 'Reset in:' prefix.
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "Reset in:" in source
-    assert "Resets in " not in source
+    assert "Reset in:" in source  # nosec B101
+    assert "Resets in " not in source  # nosec B101
 
 
 def test_rate_limit_failures_render_error_banner_with_http_retry_metadata() -> None:
@@ -64,14 +64,14 @@ def test_rate_limit_failures_render_error_banner_with_http_retry_metadata() -> N
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "const isError = effectiveError !== null && effectiveError !== undefined;"
         in source
     )
-    assert "`Status: FAIL\\n\\nReason: ${effectiveError}`" in source
-    assert "`Window: ${windowLabel}`" not in source
-    assert "`Error: ${effectiveError}`" not in source
-    assert "card.errorLabel.text = errorLines.join('\\n');" not in source
+    assert "`Status: FAIL\\n\\nReason: ${effectiveError}`" in source  # nosec B101
+    assert "`Window: ${windowLabel}`" not in source  # nosec B101
+    assert "`Error: ${effectiveError}`" not in source  # nosec B101
+    assert "card.errorLabel.text = errorLines.join('\\n');" not in source  # nosec B101
 
 
 def test_limit_reached_suffix_is_appended_to_reset_labels_at_displayed_full_usage() -> (
@@ -82,12 +82,12 @@ def test_limit_reached_suffix_is_appended_to_reset_labels_at_displayed_full_usag
     @satisfies REQ-017
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "function _isDisplayedFullPercent(pct)" in source
-    assert (
+    assert "function _isDisplayedFullPercent(pct)" in source  # nosec B101
+    assert (  # nosec B101
         "const shouldShowLimitReached = allowLimitReached && _isDisplayedFullPercent(pct);"
         in source
     )
-    assert "bar.resetLabel.text = `${baseText} ⚠️ Limit reached!`;" in source
+    assert "bar.resetLabel.text = `${baseText} ⚠️ Limit reached!`;" in source  # nosec B101
 
 
 def test_quota_providers_scope_30d_bars_and_text_only_usage_rendering() -> None:
@@ -101,34 +101,34 @@ def test_quota_providers_scope_30d_bars_and_text_only_usage_rendering() -> None:
     @satisfies TST-052
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "const PROGRESS_BAR_PROVIDERS = new Set(['agy', 'openrouter', 'copilot', 'codex', 'zai']);"
         in source
     )
-    assert "const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);" in source
-    assert (
+    assert "const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);" in source  # nosec B101
+    assert (  # nosec B101
         "const WINDOW_BAR_30D_PROVIDERS = new Set(['copilot', 'openrouter']);"
         in source
     )
-    assert "const DEFAULT_WINDOW_LABELS = Object.freeze({" in source
-    assert "openrouter: '30d'" in source
-    assert "openai: '30d'" in source
-    assert "geminiai: '30d'" in source
-    assert "this._windowLabels = {...DEFAULT_WINDOW_LABELS};" in source
-    assert "const isTextUsageProvider = TEXT_USAGE_PROVIDERS.has(providerName);" in source
-    assert "WINDOW_BAR_30D_PROVIDERS.has(providerName)" in source
-    assert "PROGRESS_BAR_PROVIDERS.has(providerName)" in source
-    assert "const configuredWindowLabel = (" in source
-    assert "this._windowLabels[providerName]" in source
-    assert "card.fiveHourBar.label.text = configuredWindowLabel;" in source
-    assert (
+    assert "const DEFAULT_WINDOW_LABELS = Object.freeze({" in source  # nosec B101
+    assert "openrouter: '30d'" in source  # nosec B101
+    assert "openai: '30d'" in source  # nosec B101
+    assert "geminiai: '30d'" in source  # nosec B101
+    assert "this._windowLabels = {...DEFAULT_WINDOW_LABELS};" in source  # nosec B101
+    assert "const isTextUsageProvider = TEXT_USAGE_PROVIDERS.has(providerName);" in source  # nosec B101
+    assert "WINDOW_BAR_30D_PROVIDERS.has(providerName)" in source  # nosec B101
+    assert "PROGRESS_BAR_PROVIDERS.has(providerName)" in source  # nosec B101
+    assert "const configuredWindowLabel = (" in source  # nosec B101
+    assert "this._windowLabels[providerName]" in source  # nosec B101
+    assert "card.fiveHourBar.label.text = configuredWindowLabel;" in source  # nosec B101
+    assert (  # nosec B101
         "const singleWindowReset = metrics.reset_at || fiveHourReset || sevenDayReset || null;"
         in source
     )
-    assert "const effectiveUsagePercent = hasUsagePercent ? usagePercent : 0;" in source
-    assert "card.progressLabel.text = `Usage: ${configuredWindowLabel} ${usagePercent.toFixed(1)}%`;" in source
-    assert "card.progressBg.hide();" in source
-    assert "card.progressContainer.hide();" in source
+    assert "const effectiveUsagePercent = hasUsagePercent ? usagePercent : 0;" in source  # nosec B101
+    assert "card.progressLabel.text = `Usage: ${configuredWindowLabel} ${usagePercent.toFixed(1)}%`;" in source  # nosec B101
+    assert "card.progressBg.hide();" in source  # nosec B101
+    assert "card.progressContainer.hide();" in source  # nosec B101
 
 
 def test_dual_window_providers_keep_visible_5h_and_7d_labels() -> None:
@@ -143,12 +143,12 @@ def test_dual_window_providers_keep_visible_5h_and_7d_labels() -> None:
     @satisfies REQ-017
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "fiveHourBar = createWindowBar('5h');" in source
-    assert "sevenDayBar = createWindowBar('7d');" in source
-    assert "card.fiveHourBar.label.text = '5h';" in source
-    assert "card.sevenDayBar.label.text = '7d';" in source
-    assert "card.fiveHourBar.label.text = '';" not in source
-    assert "card.sevenDayBar.label.text = '';" not in source
+    assert "fiveHourBar = createWindowBar('5h');" in source  # nosec B101
+    assert "sevenDayBar = createWindowBar('7d');" in source  # nosec B101
+    assert "card.fiveHourBar.label.text = '5h';" in source  # nosec B101
+    assert "card.sevenDayBar.label.text = '7d';" in source  # nosec B101
+    assert "card.fiveHourBar.label.text = '';" not in source  # nosec B101
+    assert "card.sevenDayBar.label.text = '';" not in source  # nosec B101
 
 
 def test_provider_card_cost_rows_use_costs_prefix_style_parity_and_no_empty_row() -> (
@@ -163,10 +163,10 @@ def test_provider_card_cost_rows_use_costs_prefix_style_parity_and_no_empty_row(
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "let costLabel = new St.Label({style_class: 'aibar-stat'});" in source
-    assert "`Costs: ${_boldWhiteMarkup(costText)}`" in source
-    assert "_boldWhiteMarkup(costText)" in source
-    assert "card.byokLabel.hide();" in source
+    assert "let costLabel = new St.Label({style_class: 'aibar-stat'});" in source  # nosec B101
+    assert "`Costs: ${_boldWhiteMarkup(costText)}`" in source  # nosec B101
+    assert "_boldWhiteMarkup(costText)" in source  # nosec B101
+    assert "card.byokLabel.hide();" in source  # nosec B101
 
 
 def test_popup_labels_use_aibar_brand_casing() -> None:
@@ -174,10 +174,10 @@ def test_popup_labels_use_aibar_brand_casing() -> None:
     @brief Verify popup label strings use AIBar casing.
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "text: 'AIBar'," in source
-    assert "PopupMenu.PopupMenuItem('Open AIBar Report')" not in source
-    assert "PopupMenu.PopupMenuItem('Open AIBar UI')" not in source
-    assert "PopupMenu.PopupMenuItem('Open aibar UI')" not in source
+    assert "text: 'AIBar'," in source  # nosec B101
+    assert "PopupMenu.PopupMenuItem('Open AIBar Report')" not in source  # nosec B101
+    assert "PopupMenu.PopupMenuItem('Open AIBar UI')" not in source  # nosec B101
+    assert "PopupMenu.PopupMenuItem('Open aibar UI')" not in source  # nosec B101
 
 
 def test_panel_indicator_uses_aibar_monitor_name() -> None:
@@ -186,7 +186,7 @@ def test_panel_indicator_uses_aibar_monitor_name() -> None:
     @satisfies PRJ-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "super._init(0.0, 'AIBar Monitor', false);" in source
+    assert "super._init(0.0, 'AIBar Monitor', false);" in source  # nosec B101
 
 
 def test_metadata_declares_aibar_monitor_name() -> None:
@@ -195,7 +195,7 @@ def test_metadata_declares_aibar_monitor_name() -> None:
     @satisfies PRJ-004
     """
     source = METADATA_PATH.read_text(encoding="utf-8")
-    assert '"name": "AIBar Monitor"' in source
+    assert '"name": "AIBar Monitor"' in source  # nosec B101
 
 
 def test_refresh_now_popup_action_executes_forced_cli_refresh() -> None:
@@ -209,10 +209,10 @@ def test_refresh_now_popup_action_executes_forced_cli_refresh() -> None:
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "PopupMenu.PopupMenuItem('Refresh Now')" in source
-    assert "this._refreshData(true);" in source
-    assert "if (forceRefresh)" in source
-    assert "commandArgs.push('--force');" in source
+    assert "PopupMenu.PopupMenuItem('Refresh Now')" in source  # nosec B101
+    assert "this._refreshData(true);" in source  # nosec B101
+    assert "if (forceRefresh)" in source  # nosec B101
+    assert "commandArgs.push('--force');" in source  # nosec B101
 
 
 def test_provider_card_renders_update_at_label_bottom_right_from_freshness() -> None:
@@ -226,26 +226,26 @@ def test_provider_card_renders_update_at_label_bottom_right_from_freshness() -> 
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "updateAtLabel" in source
-    assert "aibar-update-at-label" in source
-    assert "aibar-update-at-row" in source
-    assert "updateAtSpacer" not in source
-    assert "json.freshness" in source
-    assert "this._freshnessData" in source
-    assert "last_success_timestamp" in source
-    assert "idle_until_timestamp" in source
-    assert "* 1000" in source
-    assert "_formatLocalDateTime" in source
-    assert "Updated:" in source
-    assert "Next:" in source
-    assert "getFullYear()" in source
-    assert "getHours()" in source
-    assert "if (freshnessState" in source
-    assert source.index("if (freshnessState") < source.index("if (isError)")
-    assert "style_class: 'aibar-reset-label aibar-update-at-label'" in source
-    assert "x_align: Clutter.ActorAlign.END" in source
-    assert "x_expand: true" in source
-    assert "updateAtRow.add_child(updateAtLabel);" in source
+    assert "updateAtLabel" in source  # nosec B101
+    assert "aibar-update-at-label" in source  # nosec B101
+    assert "aibar-update-at-row" in source  # nosec B101
+    assert "updateAtSpacer" not in source  # nosec B101
+    assert "json.freshness" in source  # nosec B101
+    assert "this._freshnessData" in source  # nosec B101
+    assert "last_success_timestamp" in source  # nosec B101
+    assert "idle_until_timestamp" in source  # nosec B101
+    assert "* 1000" in source  # nosec B101
+    assert "_formatLocalDateTime" in source  # nosec B101
+    assert "Updated:" in source  # nosec B101
+    assert "Next:" in source  # nosec B101
+    assert "getFullYear()" in source  # nosec B101
+    assert "getHours()" in source  # nosec B101
+    assert "if (freshnessState" in source  # nosec B101
+    assert source.index("if (freshnessState") < source.index("if (isError)")  # nosec B101
+    assert "style_class: 'aibar-reset-label aibar-update-at-label'" in source  # nosec B101
+    assert "x_align: Clutter.ActorAlign.END" in source  # nosec B101
+    assert "x_expand: true" in source  # nosec B101
+    assert "updateAtRow.add_child(updateAtLabel);" in source  # nosec B101
 
 
 def test_extension_builds_freshness_fallback_from_status_updated_at_when_freshness_missing() -> (
@@ -261,19 +261,19 @@ def test_extension_builds_freshness_fallback_from_status_updated_at_when_freshne
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "function _buildFallbackFreshnessState(statusEntry, idleDelaySeconds)" in source
     )
-    assert "Date.parse(statusEntry.updated_at)" in source
-    assert "const updatedTimestamp = Math.floor(parsedMilliseconds / 1000);" in source
-    assert (
+    assert "Date.parse(statusEntry.updated_at)" in source  # nosec B101
+    assert "const updatedTimestamp = Math.floor(parsedMilliseconds / 1000);" in source  # nosec B101
+    assert (  # nosec B101
         "const idleUntilTimestamp = updatedTimestamp + safeIntervalSeconds;" in source
     )
-    assert "const IDLE_DELAY_SECONDS = 300;" in source
-    assert "last_success_timestamp: updatedTimestamp," in source
-    assert "idle_until_timestamp: idleUntilTimestamp," in source
-    assert "_resolveProviderFreshnessState(" in source
-    assert "_buildFallbackFreshnessState(statusEntry, idleDelaySeconds);" in source
+    assert "const IDLE_DELAY_SECONDS = 300;" in source  # nosec B101
+    assert "last_success_timestamp: updatedTimestamp," in source  # nosec B101
+    assert "idle_until_timestamp: idleUntilTimestamp," in source  # nosec B101
+    assert "_resolveProviderFreshnessState(" in source  # nosec B101
+    assert "_buildFallbackFreshnessState(statusEntry, idleDelaySeconds);" in source  # nosec B101
 
 
 def test_popup_scroll_view_uses_gnome_compatible_child_attachment() -> None:
@@ -287,15 +287,15 @@ def test_popup_scroll_view_uses_gnome_compatible_child_attachment() -> None:
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "this._providersScrollView = new St.ScrollView({" in source
-    assert "style_class: 'aibar-providers-scroll'" in source
-    assert (
+    assert "this._providersScrollView = new St.ScrollView({" in source  # nosec B101
+    assert "style_class: 'aibar-providers-scroll'" in source  # nosec B101
+    assert (  # nosec B101
         "this._providersScrollView.set_policy(St.PolicyType.NEVER, St.PolicyType.AUTOMATIC);"
         in source
     )
-    assert "this._providersScrollView.set_child(this._providersContainer);" in source
-    assert ".add_actor(" not in source
-    assert "providersItem.add_child(this._providersScrollView);" in source
+    assert "this._providersScrollView.set_child(this._providersContainer);" in source  # nosec B101
+    assert ".add_actor(" not in source  # nosec B101
+    assert "providersItem.add_child(this._providersScrollView);" in source  # nosec B101
 
 
 def test_provider_cards_render_zero_api_counters_for_null_metrics() -> None:
@@ -310,27 +310,27 @@ def test_provider_cards_render_zero_api_counters_for_null_metrics() -> None:
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "const API_COUNTER_PROVIDERS = new Set(['openai', 'codex', 'geminiai']);"
         in source
     )
-    assert "function _providerSupportsApiCounters(providerName)" in source
-    assert (
+    assert "function _providerSupportsApiCounters(providerName)" in source  # nosec B101
+    assert (  # nosec B101
         "const shouldRenderApiCounters = _providerSupportsApiCounters(providerName);"
         in source
     )
-    assert "const requestCount = (" in source
-    assert "? metrics.requests" in source
-    assert ": 0;" in source
-    assert "const inputTokens = (" in source
-    assert "const outputTokens = (" in source
-    assert "const totalTokens = inputTokens + outputTokens;" in source
-    assert (
+    assert "const requestCount = (" in source  # nosec B101
+    assert "? metrics.requests" in source  # nosec B101
+    assert ": 0;" in source  # nosec B101
+    assert "const inputTokens = (" in source  # nosec B101
+    assert "const outputTokens = (" in source  # nosec B101
+    assert "const totalTokens = inputTokens + outputTokens;" in source  # nosec B101
+    assert (  # nosec B101
         "card.requestsLabel.text = `${requestCount.toLocaleString()} requests`;"
         in source
     )
-    assert "card.tokensLabel.text = (" in source
-    assert (
+    assert "card.tokensLabel.text = (" in source  # nosec B101
+    assert (  # nosec B101
         "(${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out)"
         in source
     )
@@ -343,9 +343,9 @@ def test_panel_percentage_labels_use_fixed_order_provider_styles_and_primary_bol
     @brief Verify panel percentage label order, provider styles, and primary bold classes.
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "this._panelBox.add_child(this._icon);" in source
-    assert "this._panelBox.add_child(this._panelPercentages);" in source
-    assert "this._panelBox.add_child(this._panelLabel);" in source
+    assert "this._panelBox.add_child(this._icon);" in source  # nosec B101
+    assert "this._panelBox.add_child(this._panelPercentages);" in source  # nosec B101
+    assert "this._panelBox.add_child(this._panelLabel);" in source  # nosec B101
 
     agy_idx = source.index(
         "this._panelPercentages.add_child(this._panelAgyPctLabel);"
@@ -380,7 +380,7 @@ def test_panel_percentage_labels_use_fixed_order_provider_styles_and_primary_bol
     zai_weekly_idx = source.index(
         "this._panelPercentages.add_child(this._panelZaiWeeklyPctLabel);"
     )
-    assert (
+    assert (  # nosec B101
         agy_idx
         < agy_7d_idx
         < openrouter_cost_idx
@@ -394,47 +394,47 @@ def test_panel_percentage_labels_use_fixed_order_provider_styles_and_primary_bol
         < zai_weekly_idx
     )
 
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-pct-primary aibar-tab-label-agy'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-pct-secondary aibar-tab-label-agy'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-cost aibar-tab-label-openrouter'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-pct-primary aibar-tab-label-copilot'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-pct-primary aibar-tab-label-codex'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-pct-secondary aibar-tab-label-codex'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-cost aibar-tab-label-codex'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-cost aibar-tab-label-openai'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-cost aibar-tab-label-geminiai'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-pct-secondary aibar-tab-label-zai'"
         in source
     )
-    assert (
+    assert (  # nosec B101
         "style_class: 'aibar-panel-pct aibar-panel-pct-primary aibar-tab-label-zai'"
         in source
     )
@@ -448,16 +448,16 @@ def test_popup_open_triggers_bar_width_reapply() -> None:
     @satisfies REQ-017
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "open-state-changed" in source
-    assert "_applyBarWidths" in source
+    assert "open-state-changed" in source  # nosec B101
+    assert "_applyBarWidths" in source  # nosec B101
     open_idx = source.index("open-state-changed")
     apply_def_idx = source.index("_applyBarWidths()")
-    assert open_idx < apply_def_idx, (
+    assert open_idx < apply_def_idx, (  # nosec B101
         "_applyBarWidths must be defined after open-state-changed connection"
     )
-    assert "card._barData.fiveHour" in source
-    assert "card._barData.sevenDay" in source
-    assert "card._barData.progress" in source
+    assert "card._barData.fiveHour" in source  # nosec B101
+    assert "card._barData.sevenDay" in source  # nosec B101
+    assert "card._barData.progress" in source  # nosec B101
 
 
 def test_panel_percentage_labels_hide_when_metrics_are_unavailable() -> None:
@@ -465,18 +465,18 @@ def test_panel_percentage_labels_hide_when_metrics_are_unavailable() -> None:
     @brief Verify panel percentage labels are omitted when usage metrics are unavailable.
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "label.set_text('');" in source
-    assert "label.hide();" in source
-    assert "this._panelAgyPctLabel.hide();" in source
-    assert "this._panelAgy7dPctLabel.hide();" in source
-    assert "this._panelOpenRouterCostLabel.hide();" in source
-    assert "this._panelOpenRouterCostLabel.hide();" in source
-    assert "this._panelCopilotPctLabel.hide();" in source
-    assert "this._panelCodexPctLabel.hide();" in source
-    assert "this._panelCodex7dPctLabel.hide();" in source
-    assert "this._panelCodexCostLabel.hide();" in source
-    assert "this._panelOpenAICostLabel.hide();" in source
-    assert "this._panelGeminiaiCostLabel.hide();" in source
+    assert "label.set_text('');" in source  # nosec B101
+    assert "label.hide();" in source  # nosec B101
+    assert "this._panelAgyPctLabel.hide();" in source  # nosec B101
+    assert "this._panelAgy7dPctLabel.hide();" in source  # nosec B101
+    assert "this._panelOpenRouterCostLabel.hide();" in source  # nosec B101
+    assert "this._panelOpenRouterCostLabel.hide();" in source  # nosec B101
+    assert "this._panelCopilotPctLabel.hide();" in source  # nosec B101
+    assert "this._panelCodexPctLabel.hide();" in source  # nosec B101
+    assert "this._panelCodex7dPctLabel.hide();" in source  # nosec B101
+    assert "this._panelCodexCostLabel.hide();" in source  # nosec B101
+    assert "this._panelOpenAICostLabel.hide();" in source  # nosec B101
+    assert "this._panelGeminiaiCostLabel.hide();" in source  # nosec B101
 
 
 def test_panel_labels_render_provider_scoped_bold_colored_err_for_oauth_or_rate_limit() -> (
@@ -490,24 +490,24 @@ def test_panel_labels_render_provider_scoped_bold_colored_err_for_oauth_or_rate_
     @satisfies REQ-021
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "const AUTH_ERROR_MARKER = 'authentication failed';" in source
-    assert "function _classifyPanelFailureCategory(statusEntry)" in source
-    assert "normalizedErrorText.includes(AUTH_ERROR_MARKER)" in source
-    assert "if (errorText.includes(RATE_LIMIT_ERROR_MESSAGE) || statusCode === 429)" in source
-    assert "function _panelProviderFailureState(statusData, providerName, windows)" in source
-    assert "const providerFailureStates = {" in source
-    assert "const providerErrClassNames = {" in source
-    assert "const providerErrPriority = ['agy', 'openrouter', 'copilot', 'codex', 'openai', 'geminiai', 'zai', 'deepseek'];" in source
-    assert "const errProviders = [];" in source
-    assert "if (state.category === 'oauth' || state.category === 'rate_limit')" in source
-    assert "if (errProviders.length > 0) {" in source
-    assert "label.remove_style_class_name('aibar-panel-err-single');" in source
-    assert "const errLabel = usageLabels[`${providerName}Cost`] || usageLabels[providerName];" in source
-    assert "errLabel.set_text('Err');" in source
-    assert "errLabel.add_style_class_name('aibar-panel-err-single');" in source
-    assert "errLabel.add_style_class_name(providerColorClass);" in source
-    assert ".aibar-panel-err-single {" in STYLESHEET_PATH.read_text(encoding="utf-8")
-    assert "font-weight: bold;" in STYLESHEET_PATH.read_text(encoding="utf-8")
+    assert "const AUTH_ERROR_MARKER = 'authentication failed';" in source  # nosec B101
+    assert "function _classifyPanelFailureCategory(statusEntry)" in source  # nosec B101
+    assert "normalizedErrorText.includes(AUTH_ERROR_MARKER)" in source  # nosec B101
+    assert "if (errorText.includes(RATE_LIMIT_ERROR_MESSAGE) || statusCode === 429)" in source  # nosec B101
+    assert "function _panelProviderFailureState(statusData, providerName, windows)" in source  # nosec B101
+    assert "const providerFailureStates = {" in source  # nosec B101
+    assert "const providerErrClassNames = {" in source  # nosec B101
+    assert "const providerErrPriority = ['agy', 'openrouter', 'copilot', 'codex', 'openai', 'geminiai', 'zai', 'deepseek'];" in source  # nosec B101
+    assert "const errProviders = [];" in source  # nosec B101
+    assert "if (state.category === 'oauth' || state.category === 'rate_limit')" in source  # nosec B101
+    assert "if (errProviders.length > 0) {" in source  # nosec B101
+    assert "label.remove_style_class_name('aibar-panel-err-single');" in source  # nosec B101
+    assert "const errLabel = usageLabels[`${providerName}Cost`] || usageLabels[providerName];" in source  # nosec B101
+    assert "errLabel.set_text('Err');" in source  # nosec B101
+    assert "errLabel.add_style_class_name('aibar-panel-err-single');" in source  # nosec B101
+    assert "errLabel.add_style_class_name(providerColorClass);" in source  # nosec B101
+    assert ".aibar-panel-err-single {" in STYLESHEET_PATH.read_text(encoding="utf-8")  # nosec B101
+    assert "font-weight: bold;" in STYLESHEET_PATH.read_text(encoding="utf-8")  # nosec B101
 
 
 def test_panel_error_mapping_still_tracks_failed_provider_windows_and_costs() -> None:
@@ -518,15 +518,15 @@ def test_panel_error_mapping_still_tracks_failed_provider_windows_and_costs() ->
     @satisfies TST-007
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "function _panelProviderFailureState(statusData, providerName, windows)" in source
-    assert "entry.result !== 'FAIL'" in source
-    assert "const providerFailureStates = {" in source
-    assert "agy: _panelProviderFailureState(this._statusData, 'agy', ['30d'])" in source
-    assert "openrouter: _panelProviderFailureState(this._statusData, 'openrouter', ['30d'])" in source
-    assert "copilot: _panelProviderFailureState(this._statusData, 'copilot', ['30d'])" in source
-    assert "codex: _panelProviderFailureState(this._statusData, 'codex', ['5h', '7d'])" in source
-    assert "openai: _panelProviderFailureState(this._statusData, 'openai', ['30d'])" in source
-    assert "geminiai: _panelProviderFailureState(this._statusData, 'geminiai', ['30d'])" in source
+    assert "function _panelProviderFailureState(statusData, providerName, windows)" in source  # nosec B101
+    assert "entry.result !== 'FAIL'" in source  # nosec B101
+    assert "const providerFailureStates = {" in source  # nosec B101
+    assert "agy: _panelProviderFailureState(this._statusData, 'agy', ['30d'])" in source  # nosec B101
+    assert "openrouter: _panelProviderFailureState(this._statusData, 'openrouter', ['30d'])" in source  # nosec B101
+    assert "copilot: _panelProviderFailureState(this._statusData, 'copilot', ['30d'])" in source  # nosec B101
+    assert "codex: _panelProviderFailureState(this._statusData, 'codex', ['5h', '7d'])" in source  # nosec B101
+    assert "openai: _panelProviderFailureState(this._statusData, 'openai', ['30d'])" in source  # nosec B101
+    assert "geminiai: _panelProviderFailureState(this._statusData, 'geminiai', ['30d'])" in source  # nosec B101
 
 
 def test_panel_cost_text_keeps_zero_values_visible_with_currency_symbol() -> None:
@@ -535,8 +535,8 @@ def test_panel_cost_text_keeps_zero_values_visible_with_currency_symbol() -> Non
     @satisfies TST-007
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "if (metrics.cost === null || metrics.cost === undefined)" in source
-    assert "return `${currencySymbol}${numeric.toFixed(2)}`;" in source
+    assert "if (metrics.cost === null || metrics.cost === undefined)" in source  # nosec B101
+    assert "return `${currencySymbol}${numeric.toFixed(2)}`;" in source  # nosec B101
 
 
 def test_extension_reads_gnome_refresh_interval_from_json_extension_section() -> None:
@@ -551,18 +551,18 @@ def test_extension_reads_gnome_refresh_interval_from_json_extension_section() ->
     @satisfies TST-004
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "json.extension" in source
-    assert "gnome_refresh_interval_seconds" in source
-    assert "this._refreshIntervalSeconds" in source
-    assert "_startAutoRefresh()" in source
-    assert "this._refreshIntervalSeconds = newInterval;" in source
-    assert "idle_delay_seconds" in source
-    assert (
+    assert "json.extension" in source  # nosec B101
+    assert "gnome_refresh_interval_seconds" in source  # nosec B101
+    assert "this._refreshIntervalSeconds" in source  # nosec B101
+    assert "_startAutoRefresh()" in source  # nosec B101
+    assert "this._refreshIntervalSeconds = newInterval;" in source  # nosec B101
+    assert "idle_delay_seconds" in source  # nosec B101
+    assert (  # nosec B101
         "this._idleDelaySeconds = Math.floor(extensionData.idle_delay_seconds);"
         in source
     )
-    assert "extensionData.window_labels" in source
-    assert "this._windowLabels = {...DEFAULT_WINDOW_LABELS};" in source
+    assert "extensionData.window_labels" in source  # nosec B101
+    assert "this._windowLabels = {...DEFAULT_WINDOW_LABELS};" in source  # nosec B101
 
 
 def test_extension_default_refresh_interval_is_60_seconds() -> None:
@@ -571,7 +571,7 @@ def test_extension_default_refresh_interval_is_60_seconds() -> None:
     @satisfies DES-006
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "const REFRESH_INTERVAL_SECONDS = 60;" in source
+    assert "const REFRESH_INTERVAL_SECONDS = 60;" in source  # nosec B101
 
 
 def test_extension_auto_refresh_uses_configurable_interval() -> None:
@@ -580,8 +580,8 @@ def test_extension_auto_refresh_uses_configurable_interval() -> None:
     @satisfies DES-006
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "this._refreshIntervalSeconds," in source
-    assert "REFRESH_INTERVAL_SECONDS," not in source
+    assert "this._refreshIntervalSeconds," in source  # nosec B101
+    assert "REFRESH_INTERVAL_SECONDS," not in source  # nosec B101
 
 
 def test_geminiai_extension_tab_order_label_and_bright_pink_styles() -> None:
@@ -597,20 +597,20 @@ def test_geminiai_extension_tab_order_label_and_bright_pink_styles() -> None:
     extension_source = EXTENSION_PATH.read_text(encoding="utf-8")
     stylesheet_source = STYLESHEET_PATH.read_text(encoding="utf-8")
 
-    assert (
+    assert (  # nosec B101
         "this._providerOrder = ['agy', 'openrouter', 'copilot', 'codex', 'openai', 'geminiai', 'zai', 'deepseek'];"
         in extension_source
     )
-    assert "const PROVIDER_DISPLAY_NAMES = {" in extension_source
-    assert "geminiai: 'GEMINIAI'" in extension_source
-    assert "zai: 'Z.AI'" in extension_source
-    assert "_getProviderDisplayName(providerName)" in extension_source
-    assert "text: _getProviderDisplayName(providerName)" in extension_source
+    assert "const PROVIDER_DISPLAY_NAMES = {" in extension_source  # nosec B101
+    assert "geminiai: 'GEMINIAI'" in extension_source  # nosec B101
+    assert "zai: 'Z.AI'" in extension_source  # nosec B101
+    assert "_getProviderDisplayName(providerName)" in extension_source  # nosec B101
+    assert "text: _getProviderDisplayName(providerName)" in extension_source  # nosec B101
 
-    assert ".aibar-tab-active-geminiai {" in stylesheet_source
-    assert ".aibar-tab-label-geminiai {" in stylesheet_source
-    assert ".aibar-provider-geminiai {" in stylesheet_source
-    assert "#BF5AF2" in stylesheet_source
+    assert ".aibar-tab-active-geminiai {" in stylesheet_source  # nosec B101
+    assert ".aibar-tab-label-geminiai {" in stylesheet_source  # nosec B101
+    assert ".aibar-provider-geminiai {" in stylesheet_source  # nosec B101
+    assert "#BF5AF2" in stylesheet_source  # nosec B101
 
 
 def test_panel_icon_color_thresholds_and_blink_logic_are_defined() -> None:
@@ -620,13 +620,13 @@ def test_panel_icon_color_thresholds_and_blink_logic_are_defined() -> None:
     @satisfies TST-007
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "const PANEL_ICON_COLORS = {" in source
-    assert "if (safePercent > 75)" in source
-    assert "else if (safePercent > 50)" in source
-    assert "else if (safePercent > 25)" in source
-    assert "const shouldBlink = safePercent > 90;" in source
-    assert "GLib.timeout_add_seconds(" in source
-    assert "PANEL_ICON_COLORS.redDim" in source
+    assert "const PANEL_ICON_COLORS = {" in source  # nosec B101
+    assert "if (safePercent > 75)" in source  # nosec B101
+    assert "else if (safePercent > 50)" in source  # nosec B101
+    assert "else if (safePercent > 25)" in source  # nosec B101
+    assert "const shouldBlink = safePercent > 90;" in source  # nosec B101
+    assert "GLib.timeout_add_seconds(" in source  # nosec B101
+    assert "PANEL_ICON_COLORS.redDim" in source  # nosec B101
 
 
 def test_panel_icon_threshold_aggregates_openrouter_usage_percent() -> None:
@@ -644,12 +644,12 @@ def test_panel_icon_threshold_aggregates_openrouter_usage_percent() -> None:
     @satisfies TST-007
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "const openrouterUsage = getPanelUsageValues('openrouter',"
         " this._usageData.openrouter);" in source
     )
-    assert "openrouterMax: openrouterUsage.primary," in source
-    assert "panelValues.openrouterMax," in source
+    assert "openrouterMax: openrouterUsage.primary," in source  # nosec B101
+    assert "panelValues.openrouterMax," in source  # nosec B101
 
 
 def test_provider_color_palette_is_applied_to_tabs_cards_and_progress_fills() -> None:
@@ -659,36 +659,36 @@ def test_provider_color_palette_is_applied_to_tabs_cards_and_progress_fills() ->
     @satisfies REQ-067
     """
     stylesheet_source = STYLESHEET_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         ".aibar-tab-label-agy {" in stylesheet_source
         and "#FF3B30" in stylesheet_source
     )
-    assert (
+    assert (  # nosec B101
         ".aibar-tab-label-openrouter {" in stylesheet_source
         and "#FF8C00" in stylesheet_source
     )
-    assert (
+    assert (  # nosec B101
         ".aibar-tab-label-copilot {" in stylesheet_source
         and "#FFD60A" in stylesheet_source
     )
-    assert (
+    assert (  # nosec B101
         ".aibar-tab-label-codex {" in stylesheet_source
         and "#32D74B" in stylesheet_source
     )
-    assert (
+    assert (  # nosec B101
         ".aibar-tab-label-openai {" in stylesheet_source
         and "#0A84FF" in stylesheet_source
     )
-    assert (
+    assert (  # nosec B101
         ".aibar-tab-label-geminiai {" in stylesheet_source
         and "#BF5AF2" in stylesheet_source
     )
-    assert ".aibar-progress-provider-agy {" in stylesheet_source
-    assert ".aibar-progress-provider-openrouter {" in stylesheet_source
-    assert ".aibar-progress-provider-copilot {" in stylesheet_source
-    assert ".aibar-progress-provider-codex {" in stylesheet_source
-    assert ".aibar-progress-provider-openai {" in stylesheet_source
-    assert ".aibar-progress-provider-geminiai {" in stylesheet_source
+    assert ".aibar-progress-provider-agy {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-provider-openrouter {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-provider-copilot {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-provider-codex {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-provider-openai {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-provider-geminiai {" in stylesheet_source  # nosec B101
 
 
 def test_extension_uses_cached_status_error_for_provider_cards() -> None:
@@ -700,11 +700,11 @@ def test_extension_uses_cached_status_error_for_provider_cards() -> None:
     @satisfies TST-029
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "const providerStatus = this._statusData[providerName];" in source
-    assert "const statusEntry = (" in source
-    assert "const statusError = (" in source
-    assert "const effectiveError = statusError || data.error;" in source
-    assert "statusEntry.retry_after_seconds" in source
+    assert "const providerStatus = this._statusData[providerName];" in source  # nosec B101
+    assert "const statusEntry = (" in source  # nosec B101
+    assert "const statusError = (" in source  # nosec B101
+    assert "const effectiveError = statusError || data.error;" in source  # nosec B101
+    assert "statusEntry.retry_after_seconds" in source  # nosec B101
 
 
 def test_progress_bar_handles_percentages_over_100() -> None:
@@ -718,36 +718,36 @@ def test_progress_bar_handles_percentages_over_100() -> None:
     @satisfies TST-052
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "function _attachOverLimitActors(backgroundActor, fillActor)" in source
-    assert "fillActor._aibarMarkerActor = markerActor;" in source
-    assert "fillActor._aibarOverLimitActor = overLimitActor;" in source
-    assert "function _applyProgressSegmentRadii(fillActor, markerActor, overLimitActor, fillWidth, markerWidth, overLimitWidth)" in source
-    assert "const markerWidth = isOverLimit ? Math.min(2, bgWidth) : 0;" in source
-    assert "const clampedOverLimitPercent = Math.min(normalizedPct - 100, 100);" in source
-    assert "fillWidth = Math.max(0, availableWidth - overLimitWidth);" in source
-    assert "const visibleSegments = segments.filter(segment => segment.actor && segment.width > 0);" in source
-    assert "firstVisible.add_style_class_name('aibar-progress-shape-left');" in source
-    assert "lastVisible.add_style_class_name('aibar-progress-shape-right');" in source
-    assert "visibleSegments[0].actor.add_style_class_name('aibar-progress-shape-full');" in source
-    assert "_applyProgressSegmentRadii(fillActor, markerActor, overLimitActor, fillWidth, effectiveMarkerWidth, overLimitWidth);" in source
-    assert "_applyProgressFillGeometry(bar.barFill, bar.barBg, pct);" in source
-    assert "_applyProgressFillGeometry(card.progressFill, card.progressBg, pct);" in source
-    assert "if (isTextUsageProvider) {" in source
-    assert "card._barData.progress = null;" in source
-    assert "card.progressBg.hide();" in source
-    assert "card.progressLabel.text = `Usage: ${configuredWindowLabel} ${usagePercent.toFixed(1)}%`;" in source
+    assert "function _attachOverLimitActors(backgroundActor, fillActor)" in source  # nosec B101
+    assert "fillActor._aibarMarkerActor = markerActor;" in source  # nosec B101
+    assert "fillActor._aibarOverLimitActor = overLimitActor;" in source  # nosec B101
+    assert "function _applyProgressSegmentRadii(fillActor, markerActor, overLimitActor, fillWidth, markerWidth, overLimitWidth)" in source  # nosec B101
+    assert "const markerWidth = isOverLimit ? Math.min(2, bgWidth) : 0;" in source  # nosec B101
+    assert "const clampedOverLimitPercent = Math.min(normalizedPct - 100, 100);" in source  # nosec B101
+    assert "fillWidth = Math.max(0, availableWidth - overLimitWidth);" in source  # nosec B101
+    assert "const visibleSegments = segments.filter(segment => segment.actor && segment.width > 0);" in source  # nosec B101
+    assert "firstVisible.add_style_class_name('aibar-progress-shape-left');" in source  # nosec B101
+    assert "lastVisible.add_style_class_name('aibar-progress-shape-right');" in source  # nosec B101
+    assert "visibleSegments[0].actor.add_style_class_name('aibar-progress-shape-full');" in source  # nosec B101
+    assert "_applyProgressSegmentRadii(fillActor, markerActor, overLimitActor, fillWidth, effectiveMarkerWidth, overLimitWidth);" in source  # nosec B101
+    assert "_applyProgressFillGeometry(bar.barFill, bar.barBg, pct);" in source  # nosec B101
+    assert "_applyProgressFillGeometry(card.progressFill, card.progressBg, pct);" in source  # nosec B101
+    assert "if (isTextUsageProvider) {" in source  # nosec B101
+    assert "card._barData.progress = null;" in source  # nosec B101
+    assert "card.progressBg.hide();" in source  # nosec B101
+    assert "card.progressLabel.text = `Usage: ${configuredWindowLabel} ${usagePercent.toFixed(1)}%`;" in source  # nosec B101
 
     stylesheet_source = STYLESHEET_PATH.read_text(encoding="utf-8")
-    assert ".aibar-progress-shape-none {" in stylesheet_source
-    assert ".aibar-progress-shape-full {" in stylesheet_source
-    assert ".aibar-progress-shape-left {" in stylesheet_source
-    assert ".aibar-progress-shape-right {" in stylesheet_source
-    assert ".aibar-progress-marker {" in stylesheet_source
-    assert ".aibar-progress-over-limit-fill {" in stylesheet_source
-    assert "border-radius: 3px 0 0 3px;" in stylesheet_source
-    assert "border-radius: 0 3px 3px 0;" in stylesheet_source
-    assert "width: 34px;" in stylesheet_source
-    assert "width: 56px;" in stylesheet_source
+    assert ".aibar-progress-shape-none {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-shape-full {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-shape-left {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-shape-right {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-marker {" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-over-limit-fill {" in stylesheet_source  # nosec B101
+    assert "border-radius: 3px 0 0 3px;" in stylesheet_source  # nosec B101
+    assert "border-radius: 0 3px 3px 0;" in stylesheet_source  # nosec B101
+    assert "width: 34px;" in stylesheet_source  # nosec B101
+    assert "width: 56px;" in stylesheet_source  # nosec B101
 
 
 def test_progress_bar_rounding_handles_small_and_large_overflow_segments() -> None:
@@ -763,16 +763,16 @@ def test_progress_bar_rounding_handles_small_and_large_overflow_segments() -> No
     @satisfies TST-052
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "const PROGRESS_ROUNDED_END_MIN_WIDTH_PX = 3;" in source
-    assert "let effectiveMarkerWidth = markerWidth;" in source
-    assert "overLimitWidth > 0 &&" in source
-    assert "overLimitWidth < PROGRESS_ROUNDED_END_MIN_WIDTH_PX" in source
-    assert "effectiveMarkerWidth = Math.min(bgWidth, markerWidth + overLimitWidth);" in source
-    assert "overLimitWidth = 0;" in source
+    assert "const PROGRESS_ROUNDED_END_MIN_WIDTH_PX = 3;" in source  # nosec B101
+    assert "let effectiveMarkerWidth = markerWidth;" in source  # nosec B101
+    assert "overLimitWidth > 0 &&" in source  # nosec B101
+    assert "overLimitWidth < PROGRESS_ROUNDED_END_MIN_WIDTH_PX" in source  # nosec B101
+    assert "effectiveMarkerWidth = Math.min(bgWidth, markerWidth + overLimitWidth);" in source  # nosec B101
+    assert "overLimitWidth = 0;" in source  # nosec B101
 
     stylesheet_source = STYLESHEET_PATH.read_text(encoding="utf-8")
-    assert ".aibar-progress-marker.aibar-progress-shape-right," in stylesheet_source
-    assert ".aibar-progress-over-limit-fill.aibar-progress-shape-right {" in stylesheet_source
+    assert ".aibar-progress-marker.aibar-progress-shape-right," in stylesheet_source  # nosec B101
+    assert ".aibar-progress-over-limit-fill.aibar-progress-shape-right {" in stylesheet_source  # nosec B101
 
 
 def test_over_limit_styles_use_visible_neutral_contrast() -> None:
@@ -787,12 +787,12 @@ def test_over_limit_styles_use_visible_neutral_contrast() -> None:
     @satisfies TST-052
     """
     stylesheet_source = STYLESHEET_PATH.read_text(encoding="utf-8")
-    assert ".aibar-progress-marker {" in stylesheet_source
-    assert "background-color: #f2f2f2;" in stylesheet_source
-    assert ".aibar-progress-over-limit-fill {" in stylesheet_source
-    assert "background-color: #8c8c8c;" in stylesheet_source
-    assert "background-color: #000;" not in stylesheet_source
-    assert "rgba(255, 255, 255, 0.35)" not in stylesheet_source
+    assert ".aibar-progress-marker {" in stylesheet_source  # nosec B101
+    assert "background-color: #f2f2f2;" in stylesheet_source  # nosec B101
+    assert ".aibar-progress-over-limit-fill {" in stylesheet_source  # nosec B101
+    assert "background-color: #8c8c8c;" in stylesheet_source  # nosec B101
+    assert "background-color: #000;" not in stylesheet_source  # nosec B101
+    assert "rgba(255, 255, 255, 0.35)" not in stylesheet_source  # nosec B101
 
 
 def test_extension_filters_disabled_providers_before_ui_projection() -> None:
@@ -807,19 +807,19 @@ def test_extension_filters_disabled_providers_before_ui_projection() -> None:
     @satisfies TST-057
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "const DEFAULT_ENABLED_PROVIDERS = Object.freeze({" in source
-    assert "function _normalizeEnabledProvidersSection(enabledProviders)" in source
-    assert (
+    assert "const DEFAULT_ENABLED_PROVIDERS = Object.freeze({" in source  # nosec B101
+    assert "function _normalizeEnabledProvidersSection(enabledProviders)" in source  # nosec B101
+    assert (  # nosec B101
         "function _filterProviderObjectByEnabledProviders(providerData, enabledProviders)"
         in source
     )
-    assert "json.enabled_providers" in source
-    assert "this._enabledProviders = _normalizeEnabledProvidersSection(" in source
-    assert "this._usageData = _filterProviderObjectByEnabledProviders(" in source
-    assert source.index("json.enabled_providers") < source.index("this._usageData = _filterProviderObjectByEnabledProviders(")
-    assert "if (this._enabledProviders[providerName] === false)" in source
-    assert "tabData.button.hide();" in source
-    assert "card.container.hide();" in source
+    assert "json.enabled_providers" in source  # nosec B101
+    assert "this._enabledProviders = _normalizeEnabledProvidersSection(" in source  # nosec B101
+    assert "this._usageData = _filterProviderObjectByEnabledProviders(" in source  # nosec B101
+    assert source.index("json.enabled_providers") < source.index("this._usageData = _filterProviderObjectByEnabledProviders(")  # nosec B101
+    assert "if (this._enabledProviders[providerName] === false)" in source  # nosec B101
+    assert "tabData.button.hide();" in source  # nosec B101
+    assert "card.container.hide();" in source  # nosec B101
 
 
 def test_openrouter_key_rows_render_on_card_labels() -> None:
@@ -836,21 +836,21 @@ def test_openrouter_key_rows_render_on_card_labels() -> None:
     @satisfies TST-120
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert (
+    assert (  # nosec B101
         "`Key limit (30d): ${_boldWhiteMarkup(keyLimitText)}`"
     ) in source
-    assert (
+    assert (  # nosec B101
         "`Key spent (30d): ${_boldWhiteMarkup(keySpentText)}`"
     ) in source
-    assert (
+    assert (  # nosec B101
         "`Key remaining (30d): ${_boldWhiteMarkup(keyRemainingText)}`"
     ) in source
-    assert "(providerName === 'codex' || providerName === 'copilot') &&" in source
-    assert (
+    assert "(providerName === 'codex' || providerName === 'copilot') &&" in source  # nosec B101
+    assert (  # nosec B101
         "// Legacy source-pattern anchor: Remaining credits: "
         "<b>${metrics.remaining.toFixed(1)}</b>/${metrics.limit.toFixed(1)}"
     ) in source
-    assert "card.byokLabel.hide();" in source
+    assert "card.byokLabel.hide();" in source  # nosec B101
 
 
 def test_openrouter_account_rows_render_on_tokens_label() -> None:
@@ -870,19 +870,19 @@ def test_openrouter_account_rows_render_on_tokens_label() -> None:
     @satisfies TST-123
     """
     source = EXTENSION_PATH.read_text(encoding="utf-8")
-    assert "const openrouterCredits = (" in source
-    assert "raw.openrouter_credits" in source
-    assert (
+    assert "const openrouterCredits = (" in source  # nosec B101
+    assert "raw.openrouter_credits" in source  # nosec B101
+    assert (  # nosec B101
         "`Account remaining credit: ${_boldWhiteMarkup(accountRemainingText)}`"
     ) in source
-    assert (
+    assert (  # nosec B101
         "`Account usage (all-time): ${_boldWhiteMarkup(accountUsageText)}`"
     ) in source
-    assert (
+    assert (  # nosec B101
         "`Account spent (all-time): ${_boldWhiteMarkup(accountSpentText)}`"
     ) in source
-    assert "card.tokensLabel.clutter_text.set_markup(accountRows.join('\\n'))" in source
-    assert (
+    assert "card.tokensLabel.clutter_text.set_markup(accountRows.join('\\n'))" in source  # nosec B101
+    assert (  # nosec B101
         "card.tokensLabel.text = '';\n                card.tokensLabel.hide();"
     ) in source
 

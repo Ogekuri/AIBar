@@ -86,12 +86,12 @@ def test_print_bootstraps_schema_defaults_when_file_is_missing(
     """
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
     result = _invoke(["--print"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     config_path = config_dir / "config.json"
-    assert config_path.exists()
-    assert _read_document(config_dir)["idle_delay_seconds"] == 300
-    assert stat.S_IMODE(config_path.stat().st_mode) == 0o600
-    assert result.stdout.startswith(
+    assert config_path.exists()  # nosec B101
+    assert _read_document(config_dir)["idle_delay_seconds"] == 300  # nosec B101
+    assert stat.S_IMODE(config_path.stat().st_mode) == 0o600  # nosec B101
+    assert result.stdout.startswith(  # nosec B101
         "Application_Configuration - Current configuration\n"
     )
 
@@ -110,9 +110,9 @@ def test_print_preserves_existing_valid_file_bytes(
     config_path = _write_document(config_dir, {"idle_delay_seconds": 900})
     original_bytes = config_path.read_bytes()
     result = _invoke(["--print", "idle_delay_seconds"])
-    assert result.exit_code == 0, result.output
-    assert result.stdout == "idle_delay_seconds = 900 (custom | default: 300)\n"
-    assert config_path.read_bytes() == original_bytes
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert result.stdout == "idle_delay_seconds = 900 (custom | default: 300)\n"  # nosec B101
+    assert config_path.read_bytes() == original_bytes  # nosec B101
 
 
 def test_get_emits_json_values_for_every_schema_kind(
@@ -149,9 +149,9 @@ def test_get_emits_json_values_for_every_schema_kind(
     }
     for path_text, expected_stdout in expectations.items():
         result = _invoke(["--get", path_text])
-        assert result.exit_code == 0, result.output
-        assert result.stdout == expected_stdout
-        assert result.stderr == ""
+        assert result.exit_code == 0, result.output  # nosec B101
+        assert result.stdout == expected_stdout  # nosec B101
+        assert result.stderr == ""  # nosec B101
 
 
 def test_set_parses_json_types_before_persisting(
@@ -176,10 +176,10 @@ def test_set_parses_json_types_before_persisting(
     ]
     for path_text, raw_value, expected_value in scenarios:
         result = _invoke(["--set", path_text, raw_value])
-        assert result.exit_code == 0, result.output
-        assert result.stdout == ""
-        assert result.stderr == ""
-        assert _read_document(config_dir)[path_text] == expected_value
+        assert result.exit_code == 0, result.output  # nosec B101
+        assert result.stdout == ""  # nosec B101
+        assert result.stderr == ""  # nosec B101
+        assert _read_document(config_dir)[path_text] == expected_value  # nosec B101
 
 
 def test_set_map_entry_and_whole_map_operations(
@@ -193,21 +193,21 @@ def test_set_map_entry_and_whole_map_operations(
     @satisfies TST-093
     """
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
-    assert _invoke(["--set", "enabled_providers:codex", "false"]).exit_code == 0
-    assert _invoke(["--set", "currency_symbols:openai", '"$"']).exit_code == 0
+    assert _invoke(["--set", "enabled_providers:codex", "false"]).exit_code == 0  # nosec B101
+    assert _invoke(["--set", "currency_symbols:openai", '"$"']).exit_code == 0  # nosec B101
     document = _read_document(config_dir)
-    assert document["enabled_providers"] == {"codex": False}
-    assert document["currency_symbols"] == {"openai": "$"}
+    assert document["enabled_providers"] == {"codex": False}  # nosec B101
+    assert document["currency_symbols"] == {"openai": "$"}  # nosec B101
 
     result = _invoke(["--set", "enabled_providers", '{"openai": true, "zai": false}'])
-    assert result.exit_code == 0, result.output
-    assert _read_document(config_dir)["enabled_providers"] == {
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert _read_document(config_dir)["enabled_providers"] == {  # nosec B101
         "openai": True,
         "zai": False,
     }
 
-    assert _invoke(["--unset", "enabled_providers:zai"]).exit_code == 0
-    assert _read_document(config_dir)["enabled_providers"] == {"openai": True}
+    assert _invoke(["--unset", "enabled_providers:zai"]).exit_code == 0  # nosec B101
+    assert _read_document(config_dir)["enabled_providers"] == {"openai": True}  # nosec B101
 
 
 def test_unset_field_removes_key_and_restores_default(
@@ -223,13 +223,13 @@ def test_unset_field_removes_key_and_restores_default(
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
     _write_document(config_dir, {"idle_delay_seconds": 900, "log_enabled": True})
     result = _invoke(["--unset", "idle_delay_seconds"])
-    assert result.exit_code == 0, result.output
-    assert result.stdout == ""
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert result.stdout == ""  # nosec B101
     document = _read_document(config_dir)
-    assert "idle_delay_seconds" not in document
-    assert document["log_enabled"] is True
-    assert _invoke(["--get", "idle_delay_seconds"]).stdout == "300\n"
-    assert _invoke(["--unset", "idle_delay_seconds"]).exit_code == 0
+    assert "idle_delay_seconds" not in document  # nosec B101
+    assert document["log_enabled"] is True  # nosec B101
+    assert _invoke(["--get", "idle_delay_seconds"]).stdout == "300\n"  # nosec B101
+    assert _invoke(["--unset", "idle_delay_seconds"]).exit_code == 0  # nosec B101
 
 
 @pytest.mark.parametrize(
@@ -276,10 +276,10 @@ def test_rejected_operations_exit_one_with_stderr_diagnostic(
     )
     original_bytes = config_path.read_bytes()
     result = _invoke(arguments)
-    assert result.exit_code == 1, result.output
-    assert result.stdout == ""
-    assert expected_error_fragment in result.stderr
-    assert config_path.read_bytes() == original_bytes
+    assert result.exit_code == 1, result.output  # nosec B101
+    assert result.stdout == ""  # nosec B101
+    assert expected_error_fragment in result.stderr  # nosec B101
+    assert config_path.read_bytes() == original_bytes  # nosec B101
 
 
 def test_malformed_configuration_file_is_rejected_without_rewrite(
@@ -303,9 +303,9 @@ def test_malformed_configuration_file_is_rejected_without_rewrite(
         ["--set", "idle_delay_seconds", "600"],
     ):
         result = _invoke(arguments)
-        assert result.exit_code == 1, result.output
-        assert "not valid JSON" in result.stderr
-        assert config_path.read_bytes() == original_bytes
+        assert result.exit_code == 1, result.output  # nosec B101
+        assert "not valid JSON" in result.stderr  # nosec B101
+        assert config_path.read_bytes() == original_bytes  # nosec B101
 
 
 def test_unknown_document_field_is_rejected(
@@ -321,8 +321,8 @@ def test_unknown_document_field_is_rejected(
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
     _write_document(config_dir, {"idle_delay_seconds": 600, "legacy_key": 1})
     result = _invoke(["--get", "idle_delay_seconds"])
-    assert result.exit_code == 1
-    assert "unknown field(s): legacy_key" in result.stderr
+    assert result.exit_code == 1  # nosec B101
+    assert "unknown field(s): legacy_key" in result.stderr  # nosec B101
 
 
 def test_print_raw_emits_unmodified_file_bytes(
@@ -341,9 +341,9 @@ def test_print_raw_emits_unmodified_file_bytes(
     original_bytes = b'{"idle_delay_seconds":900}'
     config_path.write_bytes(original_bytes)
     result = _invoke(["--print-raw"])
-    assert result.exit_code == 0, result.output
-    assert result.stdout_bytes == original_bytes
-    assert config_path.read_bytes() == original_bytes
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert result.stdout_bytes == original_bytes  # nosec B101
+    assert config_path.read_bytes() == original_bytes  # nosec B101
 
 
 def test_print_raw_bootstraps_missing_file(
@@ -358,9 +358,9 @@ def test_print_raw_bootstraps_missing_file(
     """
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
     result = _invoke(["--print-raw"])
-    assert result.exit_code == 0, result.output
-    assert json.loads(result.stdout)["idle_delay_seconds"] == 300
-    assert (config_dir / "config.json").exists()
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert json.loads(result.stdout)["idle_delay_seconds"] == 300  # nosec B101
+    assert (config_dir / "config.json").exists()  # nosec B101
 
 
 def test_print_raw_emits_bytes_of_malformed_file(
@@ -378,8 +378,8 @@ def test_print_raw_emits_bytes_of_malformed_file(
     config_path = config_dir / "config.json"
     config_path.write_bytes(b"{broken")
     result = _invoke(["--print-raw"])
-    assert result.exit_code == 0, result.output
-    assert result.stdout_bytes == b"{broken"
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert result.stdout_bytes == b"{broken"  # nosec B101
 
 
 def test_write_failure_preserves_file_and_removes_temporary_file(
@@ -401,11 +401,11 @@ def test_write_failure_preserves_file_and_removes_temporary_file(
 
     monkeypatch.setattr(config_module.os, "replace", _fail_replace)
     result = _invoke(["--set", "idle_delay_seconds", "900"])
-    assert result.exit_code == 1, result.output
-    assert result.stdout == ""
-    assert "Cannot write" in result.stderr
-    assert config_path.read_bytes() == original_bytes
-    assert [path.name for path in config_dir.iterdir()] == ["config.json"]
+    assert result.exit_code == 1, result.output  # nosec B101
+    assert result.stdout == ""  # nosec B101
+    assert "Cannot write" in result.stderr  # nosec B101
+    assert config_path.read_bytes() == original_bytes  # nosec B101
+    assert [path.name for path in config_dir.iterdir()] == ["config.json"]  # nosec B101
 
 
 def test_set_preserves_existing_file_mode(
@@ -422,9 +422,9 @@ def test_set_preserves_existing_file_mode(
     config_path = _write_document(config_dir, {"idle_delay_seconds": 600})
     config_path.chmod(0o640)
     result = _invoke(["--set", "idle_delay_seconds", "900"])
-    assert result.exit_code == 0, result.output
-    assert stat.S_IMODE(config_path.stat().st_mode) == 0o640
-    assert _read_document(config_dir)["idle_delay_seconds"] == 900
+    assert result.exit_code == 0, result.output  # nosec B101
+    assert stat.S_IMODE(config_path.stat().st_mode) == 0o640  # nosec B101
+    assert _read_document(config_dir)["idle_delay_seconds"] == 900  # nosec B101
 
 
 def test_help_lists_configuration_options(
@@ -439,11 +439,11 @@ def test_help_lists_configuration_options(
     """
     _patch_config_paths(monkeypatch, tmp_path)
     result = _invoke(["--help"])
-    assert result.exit_code == 0, result.output
+    assert result.exit_code == 0, result.output  # nosec B101
     for option in ("--print", "--info", "--print-raw", "--get", "--set", "--unset"):
-        assert option in result.stdout
-    assert "aibar --set idle_delay_seconds 600" in result.stdout
-    assert "aibar --get idle_delay_seconds" in result.stdout
+        assert option in result.stdout  # nosec B101
+    assert "aibar --set idle_delay_seconds 600" in result.stdout  # nosec B101
+    assert "aibar --get idle_delay_seconds" in result.stdout  # nosec B101
 
 
 def test_published_info_examples_are_executable(
@@ -458,7 +458,7 @@ def test_published_info_examples_are_executable(
     """
     config_dir = _patch_config_paths(monkeypatch, tmp_path)
     info_result = _invoke(["--info"])
-    assert info_result.exit_code == 0, info_result.output
+    assert info_result.exit_code == 0, info_result.output  # nosec B101
     command_labels = (
         "Set cmd",
         "Set key",
@@ -475,14 +475,14 @@ def test_published_info_examples_are_executable(
             if not content.startswith(label_prefix):
                 continue
             command_text = content[len(label_prefix) :]
-            assert "..." not in command_text
+            assert "..." not in command_text  # nosec B101
             argument_tokens = shlex.split(command_text)
-            assert argument_tokens[0] in ("--set", "--unset")
+            assert argument_tokens[0] in ("--set", "--unset")  # nosec B101
             example_commands.append(argument_tokens)
             break
-    assert example_commands, "Documentation MUST publish executable examples."
+    assert example_commands, "Documentation MUST publish executable examples."  # nosec B101
     for argument_tokens in example_commands:
         result = _invoke(argument_tokens)
-        assert result.exit_code == 0, (argument_tokens, result.stderr)
-        assert result.stdout == ""
-    assert (config_dir / "config.json").exists()
+        assert result.exit_code == 0, (argument_tokens, result.stderr)  # nosec B101
+        assert result.stdout == ""  # nosec B101
+    assert (config_dir / "config.json").exists()  # nosec B101

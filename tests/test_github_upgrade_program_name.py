@@ -44,7 +44,7 @@ class TestGithubUpgradeProgramName:
         @satisfies REQ-191
         """
         expected_output: str = "aibar"
-        assert PROGRAM_NAME == expected_output
+        assert PROGRAM_NAME == expected_output  # nosec B101
 
     def test_release_api_url_composes_program_name(self) -> None:
         """
@@ -60,7 +60,7 @@ class TestGithubUpgradeProgramName:
         expected_output: str = (
             f"https://api.github.com/repos/Ogekuri/{PROGRAM_NAME}/releases/latest"
         )
-        assert cli._GITHUB_RELEASE_API_URL == expected_output
+        assert cli._GITHUB_RELEASE_API_URL == expected_output  # nosec B101
 
     def test_upgrade_repo_url_composes_program_name(self) -> None:
         """
@@ -73,7 +73,7 @@ class TestGithubUpgradeProgramName:
         @satisfies REQ-191
         """
         expected_output: str = f"git+https://github.com/Ogekuri/{PROGRAM_NAME}"
-        assert cli._GITHUB_UPGRADE_REPO_URL == expected_output
+        assert cli._GITHUB_UPGRADE_REPO_URL == expected_output  # nosec B101
 
     def test_develop_upgrade_pins_fetched_tag_name(self) -> None:
         """
@@ -106,7 +106,7 @@ class TestGithubUpgradeProgramName:
         with patch.object(
             cli, "_fetch_github_latest_release", return_value=arrange_response
         ):
-            assert cli._resolve_github_upgrade_lifecycle_command() == expected_output
+            assert cli._resolve_github_upgrade_lifecycle_command() == expected_output  # nosec B101
 
     def test_develop_force_upgrade_pins_fetched_tag_name(self) -> None:
         """
@@ -142,7 +142,7 @@ class TestGithubUpgradeProgramName:
         with patch.object(sys, "argv", arrange_argv), patch.object(
             cli, "_fetch_github_latest_release", return_value=arrange_response
         ):
-            assert cli._resolve_upgrade_lifecycle_command() == expected_output
+            assert cli._resolve_upgrade_lifecycle_command() == expected_output  # nosec B101
 
     def test_unresolved_tag_returns_none_without_argv(self) -> None:
         """
@@ -166,4 +166,4 @@ class TestGithubUpgradeProgramName:
         with patch.object(
             cli, "_fetch_github_latest_release", return_value=arrange_response
         ):
-            assert cli._resolve_github_upgrade_lifecycle_command() == expected_output
+            assert cli._resolve_github_upgrade_lifecycle_command() == expected_output  # nosec B101
