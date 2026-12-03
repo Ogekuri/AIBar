@@ -184,6 +184,27 @@ _UNINSTALL_LIFECYCLE_COMMAND: list[str] = ["uv", "tool", "uninstall", "aibar"]
 # @satisfies REQ-254
 # @satisfies REQ-255
 _POST_UPGRADE_SUBCOMMAND: list[str] = ["gnome-install"]
+# @brief Environment variable forcing uv to ignore cached resolution data.
+# @details Injected into every lifecycle subprocess environment as
+# `<name>=<value>` so the spawned `uv` process resolves package metadata
+# against the live registry instead of cached resolution data. The plain
+# PyPI upgrade argv (CTN-015, `uv tool install aibar --force`) carries only
+# `--force`, which uv documents as "Force installation of the tool" without
+# refreshing cached data (`--refresh` is the documented cached-data refresh
+# directive), so a uv cache-hit built before the latest release publication
+# resolves the stale release and reinstalls it, leaving a successful
+# `--upgrade` without an upgraded package. Injecting this environment
+# variable keeps the subprocess argv byte-identical to CTN-015.
+# @satisfies CTN-015
+# @satisfies REQ-076
+# @satisfies REQ-077
+_LIFECYCLE_SUBPROCESS_FRESH_RESOLUTION_ENV = "UV_NO_CACHE"
+# @brief Value enabling the uv cache bypass for lifecycle subprocesses.
+# @details Per uv documentation, `UV_NO_CACHE=1` avoids reading from and
+# writing to the uv cache for the current invocation, forcing fresh registry
+# metadata resolution and fresh package preparation for the lifecycle
+# command while leaving the parent process cache untouched.
+_LIFECYCLE_SUBPROCESS_FRESH_RESOLUTION_ENV_VALUE = "1"
 # @brief Forcing options inserted into upgrade lifecycle argv on `--force`.
 # @details Inserted by `_insert_upgrade_force_options` immediately after the
 # `--force` token of the resolved upgrade command so `--upgrade --force`
@@ -957,19 +978,58 @@ def _resolve_upgrade_lifecycle_command() -> list[str] | None:
     return upgrade_command
 
 
+def _resolve_lifecycle_subprocess_env() -> dict[str, str]:
+    """
+    @brief Build the lifecycle subprocess environment with uv cache bypass.
+    @details Copies the current process environment and forces
+    `UV_NO_CACHE=1` via `_LIFECYCLE_SUBPROCESS_FRESH_RESOLUTION_ENV` so the
+    spawned uv lifecycle process never reads cached registry metadata or
+    cached resolution data. The CTN-015 lifecycle argv
+    `uv tool install aibar --force` carries only `--force`, which uv
+    documents as "Force installation of the tool" without any cached-data
+    refresh (`--refresh` is the documented refresh directive), so without
+    this override a uv cache-hit built before the latest release publication
+    resolves the stale release and reinstalls it, leaving `--upgrade` to
+    finish with exit status 0 without upgrading. The argv stays unchanged so
+    the standard-process lifecycle command strings of CTN-015 are preserved.
+    Complexity O(E) over environment entries E; space O(E).
+    @return {dict[str, str]} Subprocess environment copy carrying the
+    `UV_NO_CACHE=1` override plus every inherited parent-process entry.
+    @satisfies CTN-015
+    @satisfies REQ-076
+    @satisfies REQ-077
+    @see _execute_lifecycle_subprocess
+    """
+    environment = dict(os.environ)
+    environment[_LIFECYCLE_SUBPROCESS_FRESH_RESOLUTION_ENV] = (
+        _LIFECYCLE_SUBPROCESS_FRESH_RESOLUTION_ENV_VALUE
+    )
+    return environment
+
+
 def _execute_lifecycle_subprocess(command: list[str]) -> int:
     """
     @brief Execute lifecycle subprocess command for upgrade/uninstall options.
-    @details Runs provided command via `subprocess.run` and returns subprocess
-    exit code. Command execution failures return non-zero status with red error.
+    @details Runs provided command via `subprocess.run` with the
+    fresh-resolution environment from `_resolve_lifecycle_subprocess_env`
+    (`UV_NO_CACHE=1`) and returns the subprocess exit code, so every
+    lifecycle execution resolves against live registry metadata instead of
+    cached resolution data while keeping the argv byte-identical to the
+    CTN-015 lifecycle command strings. Command execution failures return
+    non-zero status with red error.
     @param command {list[str]} Lifecycle command argv.
     @return {int} Subprocess exit code.
     @satisfies CTN-015
     @satisfies REQ-076
     @satisfies REQ-077
+    @see _resolve_lifecycle_subprocess_env
     """
     try:
-        completed = subprocess.run(command, check=False)  # nosec B603
+        completed = subprocess.run(  # nosec B603
+            command,
+            check=False,
+            env=_resolve_lifecycle_subprocess_env(),
+        )
     except OSError as exc:
         _emit_startup_preflight_message(
             message=f"Lifecycle command failed: {exc}.",

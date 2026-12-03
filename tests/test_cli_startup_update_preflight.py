@@ -257,11 +257,16 @@ def test_lifecycle_flags_execute_uv_commands_and_propagate_exit_code(
     """
     observed_commands: list[list[str]] = []
 
-    def _fake_run(command: list[str], check: bool) -> subprocess.CompletedProcess[str]:
+    def _fake_run(
+        command: list[str],
+        check: bool,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         """
         @brief Capture lifecycle subprocess command invocation.
         @param command {list[str]} Subprocess argv.
         @param check {bool} Subprocess check argument.
+        @param env {dict[str, str] | None} Subprocess environment override.
         @return {subprocess.CompletedProcess[str]} Completed process stub.
         """
         assert check is False  # nosec B101
@@ -287,6 +292,83 @@ def test_lifecycle_flags_execute_uv_commands_and_propagate_exit_code(
     else:
         assert startup_state_path.exists()  # nosec B101
         assert startup_cache_sentinel_path.exists()  # nosec B101
+
+
+def test_upgrade_executes_pypi_lifecycle_command_with_fresh_resolution_environment(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """
+    @brief Verify plain `--upgrade` spawns uv with cached-resolution bypass.
+    @details Invokes the CLI with `--upgrade`, captures the lifecycle
+    subprocess invocation, and asserts the exact CTN-015 argv
+    `uv tool install aibar --force` is executed with a child environment that
+    inherits the parent process environment and forces `UV_NO_CACHE=1`, so uv
+    resolves package metadata against the live registry instead of cached
+    resolution data. The uv `--force` token documents "Force installation of
+    the tool" without refreshing cached data (`--refresh` is the documented
+    cached-data refresh directive), so a cached-metadata hit resolves the
+    previously installed release and reinstalls it, leaving a successful
+    `--upgrade` without an upgraded package. The argv stays unchanged so the
+    standard-process lifecycle command strings of CTN-015 are preserved.
+    expected_output: exit status propagated from the stubbed subprocess (7);
+    exactly one captured invocation matching the CTN-015 argv; captured
+    environment carries `UV_NO_CACHE=1` plus the inherited probe variable.
+    @param monkeypatch {pytest.MonkeyPatch} Pytest monkeypatch fixture.
+    @param tmp_path {Path} Temporary filesystem root for HOME isolation.
+    @return {None} Function return value.
+    """
+    observed_commands: list[list[str]] = []
+    observed_environments: list[dict[str, str]] = []
+
+    def _fake_run(
+        command: list[str],
+        check: bool,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        """
+        @brief Capture lifecycle subprocess argv and environment.
+        @param command {list[str]} Subprocess argv.
+        @param check {bool} Subprocess check argument.
+        @param env {dict[str, str] | None} Subprocess environment override.
+        @return {subprocess.CompletedProcess[str]} Completed process stub.
+        """
+        assert check is False  # nosec B101
+        observed_commands.append(command)
+        observed_environments.append(dict(env or {}))
+        return subprocess.CompletedProcess(command, returncode=7)
+
+    def _fake_fetch() -> cli_module.StartupReleaseCheckResponse:
+        """
+        @brief Return deterministic startup release-check substitute.
+        @return {StartupReleaseCheckResponse} Successful response without update notice.
+        """
+        return cli_module.StartupReleaseCheckResponse(
+            latest_version=None,
+            status_code=200,
+            error_message=None,
+            retry_after_seconds=0,
+            raw_tag=None,
+        )
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("AIBAR_LIFECYCLE_ENV_PROBE", "inherited")
+    monkeypatch.setattr("sys.argv", ["aibar", "--upgrade"])
+    monkeypatch.setattr(cli_module.subprocess, "run", _fake_run)
+    monkeypatch.setattr(cli_module, "_fetch_startup_latest_release", _fake_fetch)
+    monkeypatch.setattr(cli_module, "_is_linux_runtime", lambda: True)
+    runner = CliRunner()
+    result = runner.invoke(main, ["--upgrade"])
+
+    assert result.exit_code == 7  # nosec B101
+    assert observed_commands == [
+        ["uv", "tool", "install", "aibar", "--force"]
+    ]  # nosec B101
+    assert len(observed_environments) == 1  # nosec B101
+    assert observed_environments[0].get("UV_NO_CACHE") == "1"  # nosec B101
+    assert (  # nosec B101
+        observed_environments[0].get("AIBAR_LIFECYCLE_ENV_PROBE") == "inherited"
+    )
 
 
 @pytest.mark.parametrize(
@@ -382,11 +464,16 @@ def test_upgrade_force_flag_executes_forced_pypi_command_and_propagates_exit_cod
     """
     observed_commands: list[list[str]] = []
 
-    def _fake_run(command: list[str], check: bool) -> subprocess.CompletedProcess[str]:
+    def _fake_run(
+        command: list[str],
+        check: bool,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         """
         @brief Capture lifecycle subprocess command invocation.
         @param command {list[str]} Subprocess argv.
         @param check {bool} Subprocess check argument.
+        @param env {dict[str, str] | None} Subprocess environment override.
         @return {subprocess.CompletedProcess[str]} Completed process stub.
         """
         assert check is False  # nosec B101
@@ -447,11 +534,16 @@ def test_upgrade_develop_force_executes_forced_github_command_and_propagates_exi
     """
     observed_commands: list[list[str]] = []
 
-    def _fake_run(command: list[str], check: bool) -> subprocess.CompletedProcess[str]:
+    def _fake_run(
+        command: list[str],
+        check: bool,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
         """
         @brief Capture lifecycle subprocess command invocation.
         @param command {list[str]} Subprocess argv.
         @param check {bool} Subprocess check argument.
+        @param env {dict[str, str] | None} Subprocess environment override.
         @return {subprocess.CompletedProcess[str]} Completed process stub.
         """
         assert check is False  # nosec B101
