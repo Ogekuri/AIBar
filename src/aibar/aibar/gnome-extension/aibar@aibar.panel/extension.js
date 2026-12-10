@@ -45,7 +45,13 @@ const PROVIDER_DISPLAY_NAMES = {
 };
 const API_COUNTER_PROVIDERS = new Set(['openai', 'codex', 'geminiai']);
 const PROGRESS_BAR_PROVIDERS = new Set(['agy', 'openrouter', 'copilot', 'codex', 'zai']);
-const AGY_QUOTA_LABELS = Object.freeze(['G 7d', 'G 5h', 'CG 7d', 'CG 5h', 'A 7d']);
+const AGY_QUOTA_LABELS = Object.freeze([
+    'Gemini Models Usage:   5h',
+    'Gemini Models Usage:   7d',
+    'Claude and GPT models: 5h',
+    'Claude and GPT models: 7d',
+    'A 7d',
+]);
 const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);
 const WINDOW_BAR_30D_PROVIDERS = new Set(['copilot', 'openrouter']);
 const DEFAULT_WINDOW_LABELS = Object.freeze({
@@ -2573,21 +2579,22 @@ class AIBarIndicator extends PanelMenu.Button {
                         }
                     }
                     // Positional fallback mirrors the canonical AGY quota order
-                    // (`G 7d`, `G 5h`, ...) and the index-based card bars.
+                    // (Gemini Models 5h, Gemini Models 7d, ...) and the
+                    // index-based card bars.
                     if (
                         fiveHourPct === null &&
-                        quotas[1] &&
-                        typeof quotas[1].percentage === 'number' &&
-                        Number.isFinite(quotas[1].percentage)
-                    )
-                        fiveHourPct = quotas[1].percentage;
-                    if (
-                        weeklyPct === null &&
                         quotas[0] &&
                         typeof quotas[0].percentage === 'number' &&
                         Number.isFinite(quotas[0].percentage)
                     )
-                        weeklyPct = quotas[0].percentage;
+                        fiveHourPct = quotas[0].percentage;
+                    if (
+                        weeklyPct === null &&
+                        quotas[1] &&
+                        typeof quotas[1].percentage === 'number' &&
+                        Number.isFinite(quotas[1].percentage)
+                    )
+                        weeklyPct = quotas[1].percentage;
                     return {
                         primary: toPercent(fiveHourPct),
                         secondary: toPercent(weeklyPct),

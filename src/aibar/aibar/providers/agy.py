@@ -4,7 +4,9 @@
 @details Extracts Antigravity CLI quota metrics by executing `agy -p /usage`
 as one local subprocess, stripping ANSI escape sequences, and parsing
 tab-separated `<group>\\t<field>\\t<value>` rows into normalized per-quota
-used-percentage metrics covering `G 7d`, `G 5h`, `CG 7d`, `CG 5h`, and `A 7d`.
+used-percentage metrics covering `Gemini Models Usage:   5h`,
+`Gemini Models Usage:   7d`, `Claude and GPT models: 5h`,
+`Claude and GPT models: 7d`, and `A 7d`.
 """
 
 import asyncio
@@ -49,20 +51,42 @@ class AntigravityProvider(BaseProvider):
 
     name = ProviderName.AGY
     USAGE_COMMAND: ClassVar[list[str]] = ["agy", "-p", "/usage"]
+    # @brief Canonical AGY quota specifications in render order.
+    # @details Each entry is `(quota_key, label, group, field)`: `label` is the
+    # verbatim row label rendered by CLI panels and GNOME cards, and
+    # `group`/`field` select the source TSV row of `agy -p /usage`. The tuple
+    # order encodes the canonical render order (REQ-278): Gemini Models 5h,
+    # Gemini Models 7d, Claude and GPT models 5h, Claude and GPT models 7d,
+    # then `A 7d` last. Gemini-family labels embed the `Usage:` token so CLI
+    # rows never need the generic prefix (REQ-279).
+    # @satisfies REQ-159
+    # @satisfies REQ-160
+    # @satisfies REQ-161
+    # @satisfies REQ-278
     _QUOTA_SPECS = (
-        ("gemini_weekly", "G 7d", "Gemini Models", "Weekly Limit Remaining"),
-        ("gemini_five_hour", "G 5h", "Gemini Models", "Five Hour Limit Remaining"),
         (
-            "claude_gpt_weekly",
-            "CG 7d",
-            "Claude and GPT models",
+            "gemini_five_hour",
+            "Gemini Models Usage:   5h",
+            "Gemini Models",
+            "Five Hour Limit Remaining",
+        ),
+        (
+            "gemini_weekly",
+            "Gemini Models Usage:   7d",
+            "Gemini Models",
             "Weekly Limit Remaining",
         ),
         (
             "claude_gpt_five_hour",
-            "CG 5h",
+            "Claude and GPT models: 5h",
             "Claude and GPT models",
             "Five Hour Limit Remaining",
+        ),
+        (
+            "claude_gpt_weekly",
+            "Claude and GPT models: 7d",
+            "Claude and GPT models",
+            "Weekly Limit Remaining",
         ),
         (
             "argon_weekly",
@@ -236,10 +260,12 @@ class AntigravityProvider(BaseProvider):
         """
         @brief Map parsed TSV rows into normalized AGY quota records.
         @details Projects each canonical `(quota_key, label, group, field)`
-        specification onto the parsed rows, clamps each remaining percentage
-        to `[0.0, 100.0]`, normalizes the used percentage as
-        `100.0 - remaining`, and omits quotas whose rows are missing so no
-        quota values are fabricated.
+        specification onto the parsed rows in `_QUOTA_SPECS` order, clamps each
+        remaining percentage to `[0.0, 100.0]`, normalizes the used percentage
+        as `100.0 - remaining`, and omits quotas whose rows are missing so no
+        quota values are fabricated. The emitted record order is the canonical
+        AGY render order: Gemini Models 5h, Gemini Models 7d, Claude and GPT
+        models 5h, Claude and GPT models 7d, then `A 7d` (REQ-278).
         @param output {str} ANSI-stripped CLI output text.
         @return {list[dict]} Ordered normalized quota records.
         @satisfies REQ-159
@@ -248,6 +274,7 @@ class AntigravityProvider(BaseProvider):
         @satisfies REQ-162
         @satisfies REQ-163
         @satisfies REQ-164
+        @satisfies REQ-278
         """
         rows = cls._parse_tsv_rows(output)
         quotas: list[dict] = []

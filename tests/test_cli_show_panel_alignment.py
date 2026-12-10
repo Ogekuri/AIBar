@@ -380,16 +380,16 @@ def test_show_default_window_groups_dual_windows_into_one_panel_per_provider(
                     raw={
                         "agy_quotas": [
                             {
-                                "quota_key": "gemini_weekly",
-                                "label": "G 7d",
-                                "remaining_percent": 42.5,
-                                "percentage": 57.5,
-                            },
-                            {
                                 "quota_key": "gemini_five_hour",
-                                "label": "G 5h",
+                                "label": "Gemini Models Usage:   5h",
                                 "remaining_percent": 10.0,
                                 "percentage": 90.0,
+                            },
+                            {
+                                "quota_key": "gemini_weekly",
+                                "label": "Gemini Models Usage:   7d",
+                                "remaining_percent": 42.5,
+                                "percentage": 57.5,
                             },
                         ]
                     },

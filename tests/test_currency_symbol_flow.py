@@ -247,7 +247,7 @@ class TestCliPrintResultUsesCurrencySymbol:
                 "agy_quotas": [
                     {
                         "quota_key": "gemini_weekly",
-                        "label": "G 7d",
+                        "label": "Gemini Models Usage:   7d",
                         "remaining_percent": 42.5,
                         "percentage": 57.5,
                     }

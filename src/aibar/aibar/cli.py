@@ -4087,15 +4087,19 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     """
     @brief Build Antigravity per-quota usage rows for CLI text panels.
     @details Projects the normalized `raw.agy_quotas` array into one
-    `Usage: <label> <progress_bar> <percent>%` row per quota. Quotas without a
-    parseable percentage normalize to `0.0%`. Usage rows delegate to
-    `_build_cli_usage_line(ProviderName.AGY, ...)` so Antigravity renders the
-    standard fixed-width bracketed progress bar like the other bar providers.
-    Quota labels resolve from the `label` field with the round-trip-safe
-    `quota_key` fallback and a `Quota` terminal fallback.
+    `<stored label> <progress_bar> <percent>%` row per quota in stored order
+    (REQ-278). The generic `Usage:` prefix is intentionally omitted because
+    each stored label already carries the model-family description and the
+    quota window token (REQ-279). Quotas without a parseable percentage
+    normalize to `0.0%`. Rows delegate bar rendering to `_progress_bar(...)`
+    so Antigravity renders the standard fixed-width bracketed progress bar
+    like the other bar providers. Quota labels render verbatim (REQ-168) with
+    the round-trip-safe `quota_key` fallback and a `Quota` terminal fallback.
     @param result {ProviderResult} Antigravity provider result.
     @return {list[str]} Ordered quota usage detail lines.
     @satisfies REQ-168
+    @satisfies REQ-278
+    @satisfies REQ-279
     """
     lines: list[str] = []
     quotas = result.raw.get("agy_quotas") if isinstance(result.raw, dict) else None
@@ -4113,7 +4117,10 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
         percentage_value = (
             float(percentage) if isinstance(percentage, (int, float)) else 0.0
         )
-        lines.append(_build_cli_usage_line(ProviderName.AGY, str(label), percentage_value))
+        lines.append(
+            f"{label} {_progress_bar(percentage_value, ProviderName.AGY)}"
+            f" {percentage_value:.1f}%"
+        )
     return lines
 
 

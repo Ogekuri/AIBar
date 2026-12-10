@@ -294,7 +294,7 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-065**: GeminiAI billing fetch MUST query `<billing_dataset>.gcp_billing_export_v1_<table_id>` using explicit column projection and aggregate the latest available invoice month (`MAX(invoice.month)`); when invoice month is unavailable, implementation MUST fallback to `usage_start_time >= TIMESTAMP_TRUNC(CURRENT_TIMESTAMP(), MONTH)`.
 - **REQ-066**: MUST guard every read/write of `~/.cache/aibar/cache.json` and `~/.cache/aibar/idle-time.json` with lock files under `~/.cache/aibar/`, polling every 250 milliseconds, and fail with explicit error after 5 seconds if lock acquisition remains blocked.
 - **REQ-067**: CLI `show` text mode MUST render ANSI provider-colored bordered panels ordered `agy`, `openrouter`, `copilot`, `codex`, `openai`, `geminiai`, `zai`, `deepseek`, keep one shared panel width, and render `Status` first on `OK`.
-- **REQ-128**: CLI `show` text mode MUST render `Usage: <window> <progress_bar> <percent>%` for `agy`, `copilot`, `codex`, and `zai`.
+- **REQ-128**: CLI `show` text mode MUST render `Usage: <window> <progress_bar> <percent>%` for `copilot`, `codex`, and `zai`.
 - **REQ-132**: CLI `show` text mode for `openrouter` MUST render `Usage: <window> <progress_bar> <percent>%` using the standard fixed-width CLI progress-bar format.
 - **REQ-131**: CLI text `show` for `openai` and `geminiai` MUST render `Usage: <window> <percent>%` and MUST NOT print progress bars.
 - **REQ-129**: CLI `show` text mode MUST render Copilot `Cost: <currency_symbol><value>` after one blank line following `Remaining credits` and MUST NOT render `Window <window>` heading text.
@@ -347,8 +347,8 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 
 ### 3.4 Antigravity (AGY) Provider
 - **REQ-158**: MUST implement provider `agy` (Antigravity CLI) that extracts quota metrics by executing `agy -p /usage` as one local subprocess and parsing tab-separated `<group>\t<field>\t<value>` rows after stripping ANSI escape sequences.
-- **REQ-159**: MUST map AGY group `Gemini Models` fields `Weekly Limit Remaining` and `Five Hour Limit Remaining` to quotas labeled `G 7d` and `G 5h`.
-- **REQ-160**: MUST map AGY group `Claude and GPT models` fields `Weekly Limit Remaining` and `Five Hour Limit Remaining` to quotas labeled `CG 7d` and `CG 5h`.
+- **REQ-159**: MUST map AGY group `Gemini Models` fields `Five Hour Limit Remaining` and `Weekly Limit Remaining` to quotas labeled `Gemini Models Usage:   5h` and `Gemini Models Usage:   7d`, in that order.
+- **REQ-160**: MUST map AGY group `Claude and GPT models` fields `Five Hour Limit Remaining` and `Weekly Limit Remaining` to quotas labeled `Claude and GPT models: 5h` and `Claude and GPT models: 7d`, in that order.
 - **REQ-161**: MUST map AGY group `Gemini 4 Argon` field `Gemini 4 Argon Weekly Limit` to quota labeled `A 7d`.
 - **REQ-162**: MUST extract each AGY quota value as the first percentage matching `[0-9]+([.][0-9]+)?%` in the TSV value column; missing rows MUST be omitted, never fabricated.
 - **REQ-163**: MUST normalize each AGY remaining percentage to used percentage `100 - remaining` clamped to `[0.0, 100.0]` for CLI text, `show --json`, and GNOME rendering.
@@ -356,10 +356,12 @@ Performance note: explicit caching optimization uses persistent CLI cache (`~/.c
 - **REQ-165**: MUST treat `agy` as a single fixed-window provider with effective window `30d` that ignores the requested window, fetches all quotas in one subprocess call, and reuses the shared cache and idle-time lifecycle unmodified.
 - **REQ-166**: MUST classify AGY authentication failures when output matches `authentication failed|unauthorized|not authenticated|please log in|login expired` case-insensitively, and MUST return error results when the subprocess exits non-zero or returns no quota rows.
 - **REQ-167**: MUST report `agy` as not configured when the `agy` executable is absent from `PATH` and MUST render a CLI-missing hint instead of an environment-variable hint.
-- **REQ-168**: MUST render AGY quotas as CLI progress-bar usage rows and GNOME per-quota progress bars with labels `G 7d`, `G 5h`, `CG 7d`, `CG 5h`, `A 7d`, styled identically to Z.ai quota rows.
+- **REQ-168**: MUST render AGY quotas as CLI progress-bar usage rows and GNOME per-quota progress bars using the stored quota labels verbatim, styled identically to Z.ai quota rows.
 - **REQ-169**: MUST position `agy` first in CLI panels, GNOME tabs/cards, and GNOME panel status ordering, reusing Claude's former red palette (CLI `\033[91m`, GNOME `#FF3B30`).
-- **REQ-170**: MUST render the AGY GNOME panel status bar with the `G 5h` quota percentage followed by the `G 7d` quota percentage, and MUST drive panel icon thresholds from the maximum AGY quota percentage.
+- **REQ-170**: MUST render the AGY GNOME panel status bar with the Gemini five-hour quota percentage followed by the Gemini weekly quota percentage, and MUST drive panel icon thresholds from the maximum AGY quota percentage.
 - **REQ-171**: MUST exclude `agy` from `setup` currency-symbol prompts and monetary rendering because the AGY surface exposes no cost metrics.
+- **REQ-278**: MUST order AGY quota rendering as Gemini Models `5h`, Gemini Models `7d`, Claude and GPT models `5h`, Claude and GPT models `7d`, then `A 7d`, in CLI panels and GNOME cards.
+- **REQ-279**: CLI `show` AGY `OK` usage rows MUST render `<stored label> <progress_bar> <percent>%` with one-decimal percentage and MUST NOT prepend a generic `Usage:` prefix.
 
 ### 3.5 Nested Session Debug Environment
 - **REQ-178**: `scripts/test-gnome-extension.sh` MUST launch every nested GNOME Shell branch through `scripts/aibar-nested-debug-session.sh` inside a dedicated D-Bus session shared by the nested shell and the debug shell.
@@ -681,7 +683,7 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-121 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `PROGRESS_BAR_PROVIDERS/_populateProviderCard/_applyBarWidths/_applyProgressFillGeometry` + progress-bar geometry stays active only for `agy/openrouter/copilot/codex/zai`, preserving >100 marker and over-limit segment; AGY per-quota bars reuse the same geometry helpers. |
 | REQ-130 | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `TEXT_USAGE_PROVIDERS/_populateProviderCard` + `openai/geminiai` cards render `Usage: <window> <percent>%` text, hide bar actors, and keep non-usage rows visible. |
 | REQ-122 | `src/aibar/aibar/cli.py` + `_should_render_cli_progress_bar/_build_cli_usage_line/_build_result_panel/_progress_bar` + >100 progress-bar rendering is limited to `agy/openrouter/copilot/codex/zai` while preserving marker and over-limit segment. |
-| REQ-128 | `src/aibar/aibar/cli.py` + `_should_render_cli_progress_bar/_build_cli_usage_line/_build_result_panel/_build_agy_quota_lines` + usage rows render `Usage: <window> <progress_bar> <percent>%` for `agy/copilot/codex/zai`. |
+| REQ-128 | `src/aibar/aibar/cli.py` + `_should_render_cli_progress_bar/_build_cli_usage_line/_build_result_panel` + usage rows render `Usage: <window> <progress_bar> <percent>%` for `copilot/codex/zai`; AGY usage rows follow REQ-279. |
 | REQ-132 | `src/aibar/aibar/cli.py` + `_should_render_cli_progress_bar/_build_cli_usage_line/_build_result_panel` + `openrouter` usage rows render the standard fixed-width CLI progress-bar format. |
 | REQ-131 | `src/aibar/aibar/cli.py` + `_should_render_cli_progress_bar/_build_cli_usage_line/_build_result_panel` + `openai/geminiai` usage rows render `Usage: <window> <percent>%` without progress bars. |
 | REQ-133 | `src/aibar/aibar/cli.py` + `_ordered_rendered_panels/_provider_panel_sort_key` and `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js` + `_orderedEnabledProviderNames/_updateUI` + all visible provider surfaces keep canonical order including trailing `deepseek` after disabled-provider filtering. |
@@ -725,8 +727,8 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | TST-060 | `src/aibar/aibar/providers/zai.py` + `_extract_quotas`/`_build_quota` map `unit` 3/6/5 to 5 Hours, Weekly, and Monthly Web Search quotas with per-quota `percentage`/`reset_at`; dedicated standalone test pending (no existing test maps to this module). |
 | TST-061 | `tests/test_geminiai_surface_integration.py` + `tests/test_extension_quota_label.py` + Z.ai last-position, cyan `aibar-tab-label-zai`/`aibar-progress-provider-zai`, `PROGRESS_BAR_PROVIDERS` includes `zai`, and `src/aibar/aibar/cli.py` + `_SHOW_PROVIDER_ORDER`/`_PROVIDER_PANEL_COLOR_CODES` trailing `zai`; `src/aibar/aibar/gnome-extension/.../extension.js` + `_buildPanelButton`/`_updateUI` Z.ai 5 Hours (non-bold) and Weekly (bold) panel status-bar labels. |
 | REQ-158 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider.fetch` + executes `["agy", "-p", "/usage"]` subprocess, strips ANSI escapes via `_ANSI_ESCAPE_PATTERN`, parses TSV rows via `_parse_tsv_rows`. |
-| REQ-159 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._QUOTA_SPECS` + `Gemini Models`/`Weekly Limit Remaining` -> `G 7d` and `Gemini Models`/`Five Hour Limit Remaining` -> `G 5h`. |
-| REQ-160 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._QUOTA_SPECS` + `Claude and GPT models`/`Weekly Limit Remaining` -> `CG 7d` and `Claude and GPT models`/`Five Hour Limit Remaining` -> `CG 5h`. |
+| REQ-159 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._QUOTA_SPECS` + `Gemini Models`/`Five Hour Limit Remaining` -> `Gemini Models Usage:   5h` and `Gemini Models`/`Weekly Limit Remaining` -> `Gemini Models Usage:   7d`. |
+| REQ-160 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._QUOTA_SPECS` + `Claude and GPT models`/`Five Hour Limit Remaining` -> `Claude and GPT models: 5h` and `Claude and GPT models`/`Weekly Limit Remaining` -> `Claude and GPT models: 7d`. |
 | REQ-161 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._QUOTA_SPECS` + `Gemini 4 Argon`/`Gemini 4 Argon Weekly Limit` -> `A 7d`. |
 | REQ-162 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._find_remaining_percent` + first `_PERCENTAGE_PATTERN` match in TSV value column; `_extract_quotas` omits missing rows. |
 | REQ-163 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._extract_quotas` + used percentage `100.0 - remaining` clamped to `[0.0, 100.0]` stored as `percentage`. |
@@ -734,10 +736,12 @@ Automated unit-test coverage is maintained under `tests/`; tests MUST satisfy HD
 | REQ-165 | `src/aibar/aibar/cli.py` + `_FIXED_WINDOW_BY_PROVIDER[ProviderName.AGY] = WindowPeriod.DAY_30`; `src/aibar/aibar/providers/agy.py` single-subprocess fetch consumed by unmodified cache/idle pipeline. |
 | REQ-166 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._AUTH_ERROR_PATTERN` classification and non-zero-exit/no-quota error results. |
 | REQ-167 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider.is_configured` via `shutil.which("agy")`; `src/aibar/aibar/cli.py` + `show` not-configured hint renders CLI-missing text for providers without env vars. |
-| REQ-168 | `src/aibar/aibar/cli.py` + `_build_agy_quota_lines`/`_build_result_panel` AGY branch; `src/aibar/aibar/gnome-extension/.../extension.js` + `_populateProviderCard` AGY per-quota bars with labels `G 7d`/`G 5h`/`CG 7d`/`CG 5h`/`A 7d`. |
+| REQ-168 | `src/aibar/aibar/cli.py` + `_build_agy_quota_lines`/`_build_result_panel` AGY branch; `src/aibar/aibar/gnome-extension/.../extension.js` + `_populateProviderCard` AGY per-quota bars using stored quota labels verbatim (`bar.label.set_text(quota.label)`). |
 | REQ-169 | `src/aibar/aibar/cli.py` + `_SHOW_PROVIDER_ORDER` leading `agy` and `_PROVIDER_PANEL_COLOR_CODES[ProviderName.AGY] = "\033[91m"`; `src/aibar/aibar/gnome-extension/.../extension.js` + `_providerOrder` leading `'agy'`; `stylesheet.css` + `aibar-tab-label-agy`/`aibar-progress-provider-agy` using `#FF3B30`. |
 | REQ-170 | `src/aibar/aibar/gnome-extension/.../extension.js` + `_buildPanelButton` AGY 5h/7d panel labels and `_updateUI` `panelValues.agy5h`/`agy7d`/`agyMax` including `agyMax` in `panelPercents`. |
 | REQ-171 | `src/aibar/aibar/cli.py` + `setup` currency prompt list excludes `ProviderName.AGY`; AGY panels/cards render no cost rows. |
+| REQ-278 | `src/aibar/aibar/providers/agy.py` + `AntigravityProvider._QUOTA_SPECS` canonical order (Gemini Models 5h/7d, Claude and GPT models 5h/7d, `A 7d` last); `src/aibar/aibar/gnome-extension/.../extension.js` + `AGY_QUOTA_LABELS` order and `getPanelUsageValues` AGY positional fallback (`quotas[0]` five-hour, `quotas[1]` weekly). |
+| REQ-279 | `src/aibar/aibar/cli.py` + `_build_agy_quota_lines` rendering `<label> <progress_bar> <percent>%` rows without the generic `Usage:` prefix. |
 | TST-064 | `src/aibar/aibar/providers/agy.py` + `_parse_tsv_rows`/`_extract_quotas`/`_find_remaining_percent` map TSV rows to five quota records with normalized used percentages and auth-error classification; dedicated standalone test pending (no existing test maps to this module). |
 | CTN-018 | `pyproject.toml` + `requires-python = ">= 3.12"`; `.python-version` + `3.12` interpreter pin; `uv.lock` + `requires-python = ">=3.12"`. |
 | CTN-019 | `pyproject.toml` + `[dependency-groups] dev = ["pytest"]` with runtime `[project] dependencies` excluding test-only packages; `uv.lock` regenerated for the dependency-group split. |
