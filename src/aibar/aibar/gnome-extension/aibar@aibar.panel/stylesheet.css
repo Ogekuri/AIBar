@@ -350,11 +350,21 @@
     spacing: 8px;
 }
 
+/**
+ * @brief Style quota-bar side labels without a fixed allocation width.
+ * @details `min-width: 34px` keeps the short `5h`/`7d`/`1w`/`1m` window tokens
+ * on one shared bar-start alignment floor while the absence of a fixed `width`
+ * declaration lets the label actor expand to its natural text width, so the
+ * stored AGY quota labels ("Gemini Models Usage:   5h",
+ * "Gemini Models Usage:   7d", "Claude and GPT models: 5h",
+ * "Claude and GPT models: 7d") render verbatim instead of being clipped by a
+ * 34px allocation inside the fixed-width provider card.
+ * @satisfies REQ-168
+ */
 .aibar-window-label {
     font-size: 0.85em;
     color: #999;
     min-width: 34px;
-    width: 34px;
     text-align: left;
     font-weight: bold;
 }

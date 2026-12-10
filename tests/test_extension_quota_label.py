@@ -4,6 +4,7 @@
 @details Ensures quota-only provider cards use the required credit/reset wording format.
 """
 
+import re
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -885,4 +886,33 @@ def test_openrouter_account_rows_render_on_tokens_label() -> None:
     assert (  # nosec B101
         "card.tokensLabel.text = '';\n                card.tokensLabel.hide();"
     ) in source
+
+
+def test_agy_quota_bar_labels_render_without_fixed_width_clipping() -> None:
+    """
+    @brief Verify AGY quota-bar labels are not clipped by a fixed label width.
+    @details Reproduces the defect where the stored AGY quota labels
+    ("Gemini Models Usage:   5h", "Gemini Models Usage:   7d",
+    "Claude and GPT models: 5h", "Claude and GPT models: 7d") render clipped
+    inside provider cards because the quota-bar label style class declares a
+    fixed CSS allocation width sized for short window tokens. Requires the
+    `.aibar-window-label` rule to keep the `min-width` alignment floor used by
+    the short `5h`/`7d`/`1w`/`1m` tokens while declaring no fixed `width`
+    declaration, so the label actor expands to its natural text width and the
+    verbatim stored label text stays fully visible, and requires the AGY card
+    branch to keep applying the stored label text verbatim.
+    @return {None} Function return value.
+    @satisfies REQ-168
+    """
+    stylesheet_source = STYLESHEET_PATH.read_text(encoding="utf-8")
+    label_rule = re.search(r"\.aibar-window-label\s*\{[^}]*\}", stylesheet_source)
+    assert label_rule is not None  # nosec B101
+    rule_text = label_rule.group(0)
+    assert "min-width: 34px;" in rule_text  # nosec B101
+    assert (
+        re.search(r"(?<![-\w])width:\s*\d+px\s*;", rule_text) is None
+    )  # nosec B101
+
+    source = EXTENSION_PATH.read_text(encoding="utf-8")
+    assert "bar.label.set_text(quotaLabel);" in source  # nosec B101
 
