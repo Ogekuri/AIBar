@@ -4,7 +4,7 @@
 @details Exposes the package version for the multi-provider usage monitoring application.
 """
 
-__version__ = "0.61.9"
+__version__ = "0.61.10"
 
 # @brief Program name of the aibar distribution.
 # @details Single source of truth for the current program/project name

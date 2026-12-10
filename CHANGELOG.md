@@ -1,7 +1,11 @@
 # Changelog
 
-## [0.61.9](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.9) - 2026-12-03
+## [0.61.10](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.10) - 2026-12-10
 ### 🐛  Bug Fixes
+- render canonical AGY quota order and labels for legacy cache [useReq] *(agy)*
+  Add AntigravityProvider.canonicalize_quota_records reconciling cached legacy AGY quota records to the REQ-159/REQ-160 model-family labels and the REQ-278 render order by quota_key with legacy G/CG label alias fallback, never fabricating missing rows.
+  Apply the reconciler in _parse_response, the CLI renderer _build_agy_quota_lines, and the GNOME card path via the new module-level canonicalizeAgyQuotas so payloads cached before the model-family label format render correctly.
+  Add reproducer tests in tests/test_agy_quota_render_normalization.py (failing before the fix, passing after); update WORKFLOW.md call traces and regenerate REFERENCES.md.
 - force fresh uv resolution on lifecycle upgrades via UV_NO_CACHE [useReq] *(cli)*
   Plain `aibar --upgrade` could finish successfully without upgrading: the CTN-015 argv `uv tool install aibar --force` carries no uv cached-data refresh directive, so a uv cache hit resolved the previously installed release and reinstalled it instead of the latest PyPI release.
   spawn every lifecycle subprocess with a UV_NO_CACHE=1 environment copy, keeping the argv byte-identical to CTN-015/REQ-076/REQ-077; add _resolve_lifecycle_subprocess_env helper with Doxygen documentation; add defect reproducer test asserting the exact CTN-015 argv plus UV_NO_CACHE=1 and extend the invoked lifecycle subprocess mocks with the env kwarg; update WORKFLOW.md call traces and regenerate REFERENCES.md
@@ -66,6 +70,10 @@
 - Update .gitignore file.
 
 ### 🚜  Changes
+- rename AGY quota labels to model families, 5h first [useReq] *(agy)*
+  Update AGY quota labels from G/CG prefixes to full model-family labels (Gemini Models / Claude and GPT models) with 5h before 7d per family in _QUOTA_SPECS (REQ-159, REQ-160, REQ-278).
+  Render CLI AGY rows as <label> <bar> <percent>% without the generic Usage: prefix (REQ-279); update REQ-128/REQ-168/REQ-170 wording.
+  Mirror labels and order in the GNOME extension (AGY_QUOTA_LABELS, card bars, panel positional fallback) and align test fixtures.
 - add cli-usereq static source check to preflight [useReq] *(pre-release-check)*
   Add requirements PRJ-058/PRJ-059 mandating a cli-usereq static
   source-code check inside the preflight validation group before any
@@ -1701,7 +1709,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.9\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.9
+- \[0.61.10\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.10
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1764,4 +1772,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.9]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.9
+[0.61.10]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.10

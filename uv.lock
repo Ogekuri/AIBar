@@ -9,7 +9,7 @@ resolution-markers = [
 
 [[package]]
 name = "aibar"
-version = "0.61.9"
+version = "0.61.10"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
