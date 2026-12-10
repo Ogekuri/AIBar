@@ -4086,9 +4086,13 @@ def _build_zai_quota_lines(result: ProviderResult) -> list[str]:
 def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     """
     @brief Build Antigravity per-quota usage rows for CLI text panels.
-    @details Projects the normalized `raw.agy_quotas` array into one
-    `<stored label> <progress_bar> <percent>%` row per quota in stored order
-    (REQ-278). The generic `Usage:` prefix is intentionally omitted because
+    @details Projects the `raw.agy_quotas` array into one
+    `<stored label> <progress_bar> <percent>%` row per quota after
+    reconciling the records through
+    `AntigravityProvider.canonicalize_quota_records(...)`, so cached payloads
+    written before the model-family label format render the canonical
+    REQ-278 render order with the REQ-159/REQ-160 model-family labels. The
+    generic `Usage:` prefix is intentionally omitted because
     each stored label already carries the model-family description and the
     quota window token (REQ-279). Quotas without a parseable percentage
     normalize to `0.0%`. Rows delegate bar rendering to `_progress_bar(...)`
@@ -4105,6 +4109,9 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     quotas = result.raw.get("agy_quotas") if isinstance(result.raw, dict) else None
     if not isinstance(quotas, list):
         return lines
+    from aibar.providers.agy import AntigravityProvider
+
+    quotas = AntigravityProvider.canonicalize_quota_records(quotas)
     for quota in quotas:
         if not isinstance(quota, dict):
             continue

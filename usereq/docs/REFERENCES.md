@@ -62,7 +62,7 @@ from aibar.cli import main
 
 ---
 
-# cli.py | Python | 5806L | 146 symbols | 30 imports | 269 comments
+# cli.py | Python | 5813L | 146 symbols | 31 imports | 269 comments
 > Path: `src/aibar/aibar/cli.py`
 - @brief Command-line interface for aibar.
 - @details Defines command parsing, provider dispatch, formatted output, setup helpers, login flows, and UI launch hooks.
@@ -96,6 +96,7 @@ from aibar.config_cli import (
 from aibar.providers import (
 from aibar.providers.base import (
 from . import PROGRAM_NAME, __version__
+from aibar.providers.agy import AntigravityProvider
 from aibar.config import (
 from aibar.providers.geminiai import GeminiAICredentialStore
 from aibar.providers.copilot import CopilotProvider
@@ -1288,16 +1289,16 @@ freshness line (`Updated: ..., Next: ...`) using provider freshness state.
 - @satisfies REQ-137
 - @satisfies REQ-140
 
-### fn `def _build_agy_quota_lines(result: ProviderResult) -> list[str]` `priv` (L4086-4126)
+### fn `def _build_agy_quota_lines(result: ProviderResult) -> list[str]` `priv` (L4086-4133)
 - @brief Build Antigravity per-quota usage rows for CLI text panels.
-- @details Projects the normalized `raw.agy_quotas` array into one `<stored label> <progress_bar> <percent>%` row per quota in stored order (REQ-278). The generic `Usage:` prefix is intentionally omitted because each stored label already carries the model-family description and the quota window token (REQ-279). Quotas without a parseable percentage normalize to `0.0%`. Rows delegate bar rendering to `_progress_bar(...)` so Antigravity renders the standard fixed-width bracketed progress bar like the other bar providers. Quota labels render verbatim (REQ-168) with the round-trip-safe `quota_key` fallback and a `Quota` terminal fallback.
+- @details Projects the `raw.agy_quotas` array into one `<stored label> <progress_bar> <percent>%` row per quota after reconciling the records through `AntigravityProvider.canonicalize_quota_records(...)`, so cached payloads written before the model-family label format render the canonical REQ-278 render order with the REQ-159/REQ-160 model-family labels. The generic `Usage:` prefix is intentionally omitted because each stored label already carries the model-family description and the quota window token (REQ-279). Quotas without a parseable percentage normalize to `0.0%`. Rows delegate bar rendering to `_progress_bar(...)` so Antigravity renders the standard fixed-width bracketed progress bar like the other bar providers. Quota labels render verbatim (REQ-168) with the round-trip-safe `quota_key` fallback and a `Quota` terminal fallback.
 - @param result {ProviderResult} Antigravity provider result.
 - @return {list[str]} Ordered quota usage detail lines.
 - @satisfies REQ-168
 - @satisfies REQ-278
 - @satisfies REQ-279
 
-### fn `def _build_deepseek_balance_lines(result: ProviderResult) -> list[str]` `priv` (L4127-4203)
+### fn `def _build_deepseek_balance_lines(result: ProviderResult) -> list[str]` `priv` (L4134-4210)
 - @brief Build DeepSeek monetary balance rows for CLI text panels.
 - @details Projects `metrics.remaining` into one `Balance: <currency_symbol><value>` row rendered in bold bright white, then appends `Topped up: <currency_symbol><topped_up_balance>` and `Granted: <currency_symbol><granted_balance>` from the preferred `raw.deepseek_balance_infos[0]` record when those values are finite (REQ-251). The DeepSeek balance API exposes no quota, percentage, request, token, or spend basis, so no `Usage:`, progress-bar, `Requests`, `Tokens`, `Spent`, or `Cost` row is produced (REQ-246, REQ-252). Additional normalized `raw.deepseek_balance_infos` records are appended as `Balance (<currency>): <currency_symbol><value>` rows so multi-currency accounts stay visible without re-parsing API strings.
 - @param result {ProviderResult} DeepSeek provider result.
@@ -1307,9 +1308,9 @@ freshness line (`Updated: ..., Next: ...`) using provider freshness state.
 - @satisfies REQ-251
 - @satisfies REQ-252
 
-### fn `def _build_result_panel(` `priv` (L4204-4208)
+### fn `def _build_result_panel(` `priv` (L4211-4215)
 
-### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4511-4538)
+### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4518-4545)
 - @brief Build one provider panel title/body payload for CLI text rendering.
 - @brief Build human-readable GeminiAI billing service summary.
 - @details Formats deterministic panel lines for one provider/window result and
@@ -1364,9 +1365,9 @@ carrying `last_success_timestamp` and `idle_until_timestamp` freshness values.
 - @satisfies REQ-246
 - @satisfies REQ-106
 
-### fn `def _build_dual_window_section(` `priv` (L4539-4541)
+### fn `def _build_dual_window_section(` `priv` (L4546-4548)
 
-### fn `def _build_dual_window_panel(` `priv` (L4557-4561)
+### fn `def _build_dual_window_panel(` `priv` (L4564-4568)
 - @brief Build one labeled dual-window CLI section.
 - @details Prepends the raw window label (`5h` or `7d`) to the ordered detail
 lines for one dual-window provider section. The helper intentionally preserves
@@ -1377,7 +1378,7 @@ rows remain visible in both windows.
 - @return {list[str]} Section heading followed by the provided detail lines.
 - @satisfies REQ-002
 
-### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4667-4691)
+### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4674-4698)
 - @brief Build one grouped CLI panel for dual-window providers.
 - @brief Render CLI text output for one provider result.
 - @details Produces one provider panel from `5h` and `7d` results while
@@ -1413,13 +1414,13 @@ line.
 - @satisfies REQ-131
 - @satisfies REQ-132
 
-### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4692-4707)
+### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4699-4714)
 - @brief Execute format reset duration.
 - @details Applies format reset duration logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param seconds {float} Input parameter `seconds`.
 - @return {str} Function return value.
 
-### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4708-4740)
+### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4715-4747)
 - @brief Compute fixed-width CLI progress-bar segment widths.
 - @details Normalizes `percent` to a non-negative finite value. Percentages up to `100` allocate provider-color fill plus empty cells. Percentages above `100` allocate one 100%-boundary marker cell and one over-limit segment scaled across the extra `0..100` range, clamped for larger values, and forced visible for any positive over-limit usage. Time complexity O(1). Space complexity O(1).
 - @param percent {float} Raw usage percentage.
@@ -1427,7 +1428,7 @@ line.
 - @return {tuple[int, int, int]} Tuple `(base_width, over_limit_width, marker_width)`.
 - @satisfies REQ-122
 
-### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4741-4765)
+### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4748-4772)
 - @brief Render one fixed-width CLI usage bar.
 - @details Uses provider-color fill for in-limit usage. Percentages above `100` preserve fixed bar width by rendering a bright-white `|` marker at the 100% boundary and a neutral shaded over-limit segment (`▓`) inside the same bar. Time complexity O(width). Space complexity O(width).
 - @param percent {float} Raw usage percentage.
@@ -1437,24 +1438,24 @@ line.
 - @satisfies REQ-122
 - @satisfies REQ-128
 
-### fn `def doctor() -> None` (L4770-4825)
+### fn `def doctor() -> None` (L4777-4832)
 - @brief Execute doctor.
 - @details Applies doctor logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def env() -> None` (L4830-4838)
+### fn `def env() -> None` (L4837-4845)
 - @brief Execute env.
 - @details Applies env logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4839-4851)
+### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4846-4858)
 - @brief Expand home-directory references in one user-provided file path.
 - @details Resolves a leading `~` or `~user` segment through `os.path.expanduser` and `$HOME`-style variable references through `os.path.expandvars`, returning the resolved path text unchanged when no reference applies.
 - @param raw_path {str} Raw path text entered at the setup prompt.
 - @return {str} Path text with home-directory references resolved.
 - @satisfies REQ-265
 
-### fn `def setup() -> None` (L4856-5055)
+### fn `def setup() -> None` (L4863-5062)
 - @brief Execute setup.
 - @details Prompts dedicated provider-activation section first, then prompts `idle_delay_seconds`, `api_call_delay_milliseconds`, `api_call_timeout_milliseconds`, `default_retry_after_seconds`, `gnome_refresh_interval_seconds`, and `billing_data` in order, then prompts dedicated Copilot overage pricing field `copilot_extra_premium_request_cost` (USD/request), then prompts provider currency symbols including `geminiai` (choices: `$`, `£`, `€`, default `$`), then persists all values to `~/.config/aibar/config.json`. Final setup section configures logging flags (`log_enabled`, `debug_enabled`). GeminiAI credential source supports `skip`, `file`, and `paste`; the source accepts a Google service-account key JSON (field `type=service_account`, validated on `project_id`, `private_key`, and `client_email`) and persists the document verbatim to `~/.config/aibar/geminiai_service_account.json`. Also prompts for provider API keys and writes them to `~/.config/aibar/env`.
 - @return {None} Function return value.
@@ -1468,7 +1469,7 @@ line.
 - @satisfies REQ-059
 - @satisfies REQ-257
 
-### fn `def login(provider: str | None) -> None` (L5255-5283)
+### fn `def login(provider: str | None) -> None` (L5262-5290)
 - @brief Execute provider login dispatch.
 - @details With `--provider`, executes the single provider login flow and prints diagnostics with non-zero exit for unsupported provider values. Without `--provider`, delegates to `_login_error_state_providers(...)` so only login-capable providers whose cached last-attempt status is `FAIL` are re-authenticated (the former default `copilot` fallback is removed).
 - @param provider {str | None} Optional provider selector (`copilot`, `geminiai`); `None` selects cached error-state providers.
@@ -1479,18 +1480,18 @@ line.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _login_copilot() -> None` `priv` (L5284-5311)
+### fn `def _login_copilot() -> None` `priv` (L5291-5318)
 - @brief Execute login copilot.
 - @details Applies login copilot logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _login_geminiai() -> None` `priv` (L5312-5336)
+### fn `def _login_geminiai() -> None` `priv` (L5319-5343)
 - @brief Print the GeminiAI service-account authentication guidance.
 - @details GeminiAI authenticates exclusively through the service-account key JSON persisted by `aibar setup`; no interactive OAuth authorization flow exists, so the command prints an informational message and returns with exit status 0.
 - @return {None} Function return value.
 - @satisfies REQ-261
 
-### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5343-5372)
+### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5350-5379)
 - @brief Select login-capable providers whose cached last-attempt status is FAIL.
 - @details Reads `~/.cache/aibar/cache.json` through the locked `load_cli_cache` reader, extracts the canonical `status` section via `_cache_status_section(...)`, and returns one registry-ordered entry per login-capable provider carrying at least one cached window status with `result == "FAIL"`. Providers whose cached window statuses are all `OK` or absent are skipped (REQ-173). Missing, corrupt, or empty cache documents yield an empty selection.
 - @return {list[ProviderName]} Registry-ordered login-capable providers in error state.
@@ -1498,7 +1499,7 @@ line.
 - @satisfies REQ-172
 - @satisfies REQ-173
 
-### fn `def _login_error_state_providers() -> None` `priv` (L5373-5418)
+### fn `def _login_error_state_providers() -> None` `priv` (L5380-5425)
 - @brief Re-authenticate login-capable providers currently in cached error state.
 - @details Selects cached `result=FAIL` login-capable providers via `_select_login_error_providers(...)`. An empty selection prints one informational message and returns with exit status 0 (REQ-174). Each selected provider executes its login flow sequentially in registry order (REQ-172); `SystemExit` raised by a failed flow and any flow exception are captured per provider so remaining providers still execute. When at least one flow fails, one `ClickException` forces a non-zero exit after all flows complete (REQ-175).
 - @return {None} Function return value.
@@ -1507,7 +1508,7 @@ line.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5419-5440)
+### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5426-5447)
 - @brief Resolve the GNOME Shell extension installation target directory.
 - @details Returns `Path(AIBAR_EXT_TARGET_DIR)` when that environment override is set to a non-blank value, otherwise returns the module-level canonical target `~/.local/share/gnome-shell/extensions/aibar@aibar.panel` read at call time so per-test monkeypatching of `_EXT_TARGET_DIR` stays effective. The override lets isolated executions (unit-test suites, CI jobs) guarantee that no install/update/remove operation can mutate the developer's real extension directory (REQ-026, REQ-081).
 - @return {Path} Absolute extension target directory candidate.
@@ -1516,7 +1517,7 @@ line.
 - @satisfies REQ-026
 - @satisfies REQ-081
 
-### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5441-5481)
+### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5448-5488)
 - @brief Validate one GNOME Shell extension `metadata.json` document.
 - @details Decodes `metadata_path` as UTF-8 JSON and enforces the GNOME Shell load contract: the root node MUST be a JSON object, `uuid` MUST be a non-empty string, and `shell-version` MUST be a non-empty array of non-empty strings. Every failure mode (missing file, unreadable file, invalid JSON, contract violation) returns one deterministic diagnostic instead of raising, so `gnome_install` can abort before `os.makedirs`, `shutil.copy2`, `gnome-extensions disable`, or `gnome-extensions enable` execute. This prevents a source tree with placeholder metadata (`{}`) from overwriting a valid installed extension and making it unloadable (REQ-027, REQ-029).
 - @param metadata_path {Path} Candidate extension metadata file path.
@@ -1526,22 +1527,22 @@ line.
 - @satisfies REQ-027
 - @satisfies REQ-030
 
-### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5482-5494)
+### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5489-5501)
 - @brief Resolve GNOME extension source directory from within the `aibar` package.
 - @details Uses `Path(__file__).resolve().parent` to locate the `aibar` package directory, then appends `gnome-extension/<UUID>/`. Works in development (editable install), wheel-installed, and `uv tool install` layouts because the extension directory resides inside the `aibar` Python package subtree.
 - @return {Path} Absolute path to the extension source directory.
 - @satisfies REQ-025, REQ-083
 
-### fn `def _read_extension_state_token(info_stdout: str) -> str | None` `priv` (L5495-5513)
+### fn `def _read_extension_state_token(info_stdout: str) -> str | None` `priv` (L5502-5520)
 - @brief Extract the uppercase state token from `gnome-extensions info` output.
 - @details Scans the decoded stdout lines of one `gnome-extensions info <uuid>` probe for the first `State:` label and returns its uppercase normalized value (for example `ACTIVE`, `INACTIVE`, `ERROR`); returns None when no `State:` line exists. Complexity O(L) over stdout lines L; space O(1).
 - @param info_stdout {str} Decoded stdout of one `gnome-extensions info` probe.
 - @return {str | None} Uppercase state token, or None when the label is absent.
 - @satisfies REQ-032
 
-### fn `def _wait_for_extension_state_inactive(` `priv` (L5514-5515)
+### fn `def _wait_for_extension_state_inactive(` `priv` (L5521-5522)
 
-### fn `def gnome_install() -> None` (L5574-5722)
+### fn `def gnome_install() -> None` (L5581-5729)
 - @brief Install or update the AIBar GNOME Shell extension to the user's local extensions directory.
 - @details Resolves extension source from the installed package path, validates source directory contains `metadata.json` and is non-empty, validates the metadata document against the GNOME Shell load contract (`uuid`, `shell-version`) before any target mutation, then executes one of two flows: install flow (`target` absent) creates target and copies files before enabling extension; update flow (`target` present) disables extension, waits for the asynchronous Shell-side disable transition to settle before copying files, then enables extension. The target directory resolves through `_resolve_extension_target_dir`, so an `AIBAR_EXT_TARGET_DIR` override keeps isolated executions away from the real user extension directory. Update flow masks non-zero disable outcomes caused by missing extension and continues. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1549,7 +1550,7 @@ line.
 - @see _validate_extension_metadata
 - @satisfies PRJ-008, REQ-025, REQ-026, REQ-027, REQ-028, REQ-029, REQ-030, REQ-032, REQ-099
 
-### fn `def gnome_uninstall() -> None` (L5732-5804)
+### fn `def gnome_uninstall() -> None` (L5739-5811)
 - @brief Remove the AIBar GNOME Shell extension from the user's local extensions directory.
 - @details Disables the extension via `gnome-extensions disable`, then removes the entire extension directory resolved by `_resolve_extension_target_dir` (canonical `~/.local/share/gnome-shell/extensions/aibar@aibar.panel/`, overridable through `AIBAR_EXT_TARGET_DIR`). Exits with code 1 if the extension directory does not exist. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1679,32 +1680,32 @@ line.
 |`_build_copilot_extra_premium_cost_line`|fn|priv|3987-4002|def _build_copilot_extra_premium_cost_line(result: Provid...|
 |`_coerce_zai_quota_reset_at`|fn|priv|4003-4038|def _coerce_zai_quota_reset_at(quota: dict[str, object]) ...|
 |`_build_zai_quota_lines`|fn|priv|4039-4085|def _build_zai_quota_lines(result: ProviderResult) -> lis...|
-|`_build_agy_quota_lines`|fn|priv|4086-4126|def _build_agy_quota_lines(result: ProviderResult) -> lis...|
-|`_build_deepseek_balance_lines`|fn|priv|4127-4203|def _build_deepseek_balance_lines(result: ProviderResult)...|
-|`_build_result_panel`|fn|priv|4204-4208|def _build_result_panel(|
-|`_format_billing_service_descriptions`|fn|priv|4511-4538|def _format_billing_service_descriptions(services: list[o...|
-|`_build_dual_window_section`|fn|priv|4539-4541|def _build_dual_window_section(|
-|`_build_dual_window_panel`|fn|priv|4557-4561|def _build_dual_window_panel(|
-|`_print_result`|fn|priv|4667-4691|def _print_result(name: ProviderName, result, label: str ...|
-|`_format_reset_duration`|fn|priv|4692-4707|def _format_reset_duration(seconds: float) -> str|
-|`_progress_bar_layout`|fn|priv|4708-4740|def _progress_bar_layout(percent: float, width: int) -> t...|
-|`_progress_bar`|fn|priv|4741-4765|def _progress_bar(percent: float, provider_name: Provider...|
-|`doctor`|fn|pub|4770-4825|def doctor() -> None|
-|`env`|fn|pub|4830-4838|def env() -> None|
-|`_expand_user_home_path`|fn|priv|4839-4851|def _expand_user_home_path(raw_path: str) -> str|
-|`setup`|fn|pub|4856-5055|def setup() -> None|
-|`login`|fn|pub|5255-5283|def login(provider: str | None) -> None|
-|`_login_copilot`|fn|priv|5284-5311|def _login_copilot() -> None|
-|`_login_geminiai`|fn|priv|5312-5336|def _login_geminiai() -> None|
-|`_select_login_error_providers`|fn|priv|5343-5372|def _select_login_error_providers() -> list[ProviderName]|
-|`_login_error_state_providers`|fn|priv|5373-5418|def _login_error_state_providers() -> None|
-|`_resolve_extension_target_dir`|fn|priv|5419-5440|def _resolve_extension_target_dir() -> Path|
-|`_validate_extension_metadata`|fn|priv|5441-5481|def _validate_extension_metadata(metadata_path: Path) -> ...|
-|`_resolve_extension_source_dir`|fn|priv|5482-5494|def _resolve_extension_source_dir() -> Path|
-|`_read_extension_state_token`|fn|priv|5495-5513|def _read_extension_state_token(info_stdout: str) -> str ...|
-|`_wait_for_extension_state_inactive`|fn|priv|5514-5515|def _wait_for_extension_state_inactive(|
-|`gnome_install`|fn|pub|5574-5722|def gnome_install() -> None|
-|`gnome_uninstall`|fn|pub|5732-5804|def gnome_uninstall() -> None|
+|`_build_agy_quota_lines`|fn|priv|4086-4133|def _build_agy_quota_lines(result: ProviderResult) -> lis...|
+|`_build_deepseek_balance_lines`|fn|priv|4134-4210|def _build_deepseek_balance_lines(result: ProviderResult)...|
+|`_build_result_panel`|fn|priv|4211-4215|def _build_result_panel(|
+|`_format_billing_service_descriptions`|fn|priv|4518-4545|def _format_billing_service_descriptions(services: list[o...|
+|`_build_dual_window_section`|fn|priv|4546-4548|def _build_dual_window_section(|
+|`_build_dual_window_panel`|fn|priv|4564-4568|def _build_dual_window_panel(|
+|`_print_result`|fn|priv|4674-4698|def _print_result(name: ProviderName, result, label: str ...|
+|`_format_reset_duration`|fn|priv|4699-4714|def _format_reset_duration(seconds: float) -> str|
+|`_progress_bar_layout`|fn|priv|4715-4747|def _progress_bar_layout(percent: float, width: int) -> t...|
+|`_progress_bar`|fn|priv|4748-4772|def _progress_bar(percent: float, provider_name: Provider...|
+|`doctor`|fn|pub|4777-4832|def doctor() -> None|
+|`env`|fn|pub|4837-4845|def env() -> None|
+|`_expand_user_home_path`|fn|priv|4846-4858|def _expand_user_home_path(raw_path: str) -> str|
+|`setup`|fn|pub|4863-5062|def setup() -> None|
+|`login`|fn|pub|5262-5290|def login(provider: str | None) -> None|
+|`_login_copilot`|fn|priv|5291-5318|def _login_copilot() -> None|
+|`_login_geminiai`|fn|priv|5319-5343|def _login_geminiai() -> None|
+|`_select_login_error_providers`|fn|priv|5350-5379|def _select_login_error_providers() -> list[ProviderName]|
+|`_login_error_state_providers`|fn|priv|5380-5425|def _login_error_state_providers() -> None|
+|`_resolve_extension_target_dir`|fn|priv|5426-5447|def _resolve_extension_target_dir() -> Path|
+|`_validate_extension_metadata`|fn|priv|5448-5488|def _validate_extension_metadata(metadata_path: Path) -> ...|
+|`_resolve_extension_source_dir`|fn|priv|5489-5501|def _resolve_extension_source_dir() -> Path|
+|`_read_extension_state_token`|fn|priv|5502-5520|def _read_extension_state_token(info_stdout: str) -> str ...|
+|`_wait_for_extension_state_inactive`|fn|priv|5521-5522|def _wait_for_extension_state_inactive(|
+|`gnome_install`|fn|pub|5581-5729|def gnome_install() -> None|
+|`gnome_uninstall`|fn|pub|5739-5811|def gnome_uninstall() -> None|
 
 
 ---
@@ -2649,7 +2650,7 @@ output can be piped into JSON tools.
 
 ---
 
-# extension.js | JavaScript | 2965L | 53 symbols | 9 imports | 69 comments
+# extension.js | JavaScript | 3021L | 56 symbols | 9 imports | 70 comments
 > Path: `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js`
 - @brief GNOME Shell panel extension for aibar metrics.
 - @details Collects usage JSON from the aibar CLI and renders provider-specific quota/cost cards in the GNOME panel popup.
@@ -2683,32 +2684,48 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 - const `const API_COUNTER_PROVIDERS = new Set(['openai', 'codex', 'geminiai']);` (L46)
 - const `const PROGRESS_BAR_PROVIDERS = new Set(['agy', 'openrouter', 'copilot', 'codex', 'zai']);` (L47)
 - const `const AGY_QUOTA_LABELS = Object.freeze([` (L48)
-- const `const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);` (L55)
-- const `const WINDOW_BAR_30D_PROVIDERS = new Set(['copilot', 'openrouter']);` (L56)
-- const `const DEFAULT_WINDOW_LABELS = Object.freeze({` (L57)
-- const `const ALL_PROVIDER_NAMES = Object.freeze([` (L66)
-- const `const DEFAULT_ENABLED_PROVIDERS = Object.freeze({` (L76)
-- const `const PROVIDER_VIEWPORT_MAX_HEIGHT_PX = 260;` (L93)
+- const `const AGY_QUOTA_KEY_ORDER = Object.freeze([` (L55)
+- const `const AGY_LEGACY_LABEL_KEYS = Object.freeze({` (L62)
+- const `const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);` (L69)
+- const `const WINDOW_BAR_30D_PROVIDERS = new Set(['copilot', 'openrouter']);` (L70)
+- const `const DEFAULT_WINDOW_LABELS = Object.freeze({` (L71)
+- const `const ALL_PROVIDER_NAMES = Object.freeze([` (L80)
+- const `const DEFAULT_ENABLED_PROVIDERS = Object.freeze({` (L90)
+- const `const PROVIDER_VIEWPORT_MAX_HEIGHT_PX = 260;` (L107)
 - @brief Maximum popup viewport height for provider cards in pixels.
 - @details Caps popup vertical growth while allowing short provider cards to
 collapse the viewport height to content size. Time complexity O(1). Space
 complexity O(1).
 - @satisfies REQ-120
-- const `const DEFAULT_COPILOT_EXTRA_PREMIUM_REQUEST_COST = 0.04;` (L94)
-- const `const PROGRESS_SEGMENT_SHAPE_CLASSES = Object.freeze([` (L95)
-- const `const PROGRESS_ROUNDED_END_MIN_WIDTH_PX = 3;` (L109)
+- const `const DEFAULT_COPILOT_EXTRA_PREMIUM_REQUEST_COST = 0.04;` (L108)
+- const `const PROGRESS_SEGMENT_SHAPE_CLASSES = Object.freeze([` (L109)
+- const `const PROGRESS_ROUNDED_END_MIN_WIDTH_PX = 3;` (L123)
 - @brief Minimum overflow width that can render its own rounded right cap.
 - @details Overflow widths below this threshold are absorbed into the fixed
 100%-boundary marker so slightly-over-limit bars keep a visible rounded end
 without forcing a 1px neutral segment to carry the right-edge radius. Time
 complexity O(1). Space complexity O(1).
 - @satisfies REQ-121
-### fn `function _getProviderDisplayName(providerName)` (L116-120)
+### fn `function _getProviderDisplayName(providerName)` (L130-134)
 - @brief Resolve provider label text for GNOME tab/card rendering.
 - @param {string} providerName Provider key from JSON payload.
 - @return s {string} Display label for provider tab and card.
 
-### fn `function _normalizeEnabledProvidersSection(enabledProviders)` (L131-140)
+### fn `function canonicalizeAgyQuotas(quotas)` (L150-176)
+- @brief Canonicalize AGY quota records for card bar rendering.
+- @details Re-labels each record from `AGY_QUOTA_LABELS` by `quota_key`,
+resolving the identifier from the record field first and from the legacy
+`G`/`CG` label aliases (`AGY_LEGACY_LABEL_KEYS`) for cached payloads
+written before the model-family format, then sorts the known records into
+the canonical REQ-278 render order. Unrecognized records are preserved
+unchanged at the end with their stored labels, and missing quota rows are
+never fabricated. Idempotent on already-canonical payloads. Time
+complexity O(Q log Q). Space complexity O(Q).
+- @param {any} quotas Candidate `raw.agy_quotas` array from the CLI JSON payload.
+- @return s {any[]} Canonicalized quota records in render order; empty when the input is not an array.
+- @satisfies REQ-278
+
+### fn `function _normalizeEnabledProvidersSection(enabledProviders)` (L187-196)
 - @brief Normalize `enabled_providers` JSON section for extension state.
 - @details Builds one provider-keyed boolean map for all known providers.
 Missing keys normalize to `true` for backward compatibility with CLI JSON
@@ -2717,7 +2734,7 @@ documents emitted before provider-disable support existed.
 - @return s {Object<string, boolean>} Normalized provider-enabled mapping.
 - @satisfies REQ-127
 
-### fn `function _filterProviderObjectByEnabledProviders(providerData, enabledProviders)` (L152-162)
+### fn `function _filterProviderObjectByEnabledProviders(providerData, enabledProviders)` (L208-218)
 - @brief Filter provider-keyed JSON object by normalized enable-state map.
 - @details Copies only provider entries whose normalized enabled flag is not
 `false`. Non-object inputs normalize to `{}` to keep parser state
@@ -2727,7 +2744,7 @@ deterministic.
 - @return s {Object<string, any>} Filtered provider-keyed object.
 - @satisfies REQ-127
 
-### fn `function _orderedEnabledProviderNames(providerOrder, enabledProviders, providerData)` (L177-194)
+### fn `function _orderedEnabledProviderNames(providerOrder, enabledProviders, providerData)` (L233-250)
 - @brief Order visible provider names by canonical extension surface sequence.
 - @details Returns provider keys present in `providerData`, excludes keys whose
 normalized enable-state is `false`, preserves canonical order
@@ -2740,7 +2757,7 @@ in lexical order. Time complexity O(P log P). Space complexity O(P).
 - @satisfies REQ-019
 - @satisfies REQ-133
 
-### fn `function _resetMenuItemFocusVisualState(menuItem)` (L205-211)
+### fn `function _resetMenuItemFocusVisualState(menuItem)` (L261-267)
 - @brief Reset popup menu item pseudo-class state to base visual style.
 - @details Removes `focus` and `active` pseudo classes from the menu item actor so
 focus-loss transitions always return to the original color surface.
@@ -2749,7 +2766,7 @@ Time complexity O(1). Space complexity O(1).
 - @return s {boolean} True when pseudo-class removal API is available and executed.
 - @satisfies DES-006
 
-### fn `function _providerSupportsApiCounters(providerName)` (L221-223)
+### fn `function _providerSupportsApiCounters(providerName)` (L277-279)
 - @brief Check whether provider cards must render API counter labels.
 - @details API-counter providers render `requests` and `tokens` labels on OK states
 with null/undefined counters normalized to zero.
@@ -2757,7 +2774,7 @@ with null/undefined counters normalized to zero.
 - @return s {boolean} True when provider requires API counter label rendering.
 - @satisfies REQ-017
 
-### fn `function _resolveCopilotExtraPremiumCost(data, configuredUnitCost)` (L238-278)
+### fn `function _resolveCopilotExtraPremiumCost(data, configuredUnitCost)` (L294-334)
 - @brief Resolve Copilot premium-request overage monetary value.
 - @details Computes overage primarily from `metrics.remaining`: returns `0` when
 `remaining >= 0`; returns `-remaining * unit_cost` when `remaining < 0`.
@@ -2770,25 +2787,25 @@ Falls back to raw `premium_requests_extra_cost` or
 - @satisfies REQ-117
 - @satisfies REQ-118
 
-### fn `function _formatLocalDateTime(value)` (L286-297)
+### fn `function _formatLocalDateTime(value)` (L342-353)
 - @brief Format one Date object as local datetime for provider freshness labels.
 - @details Produces `%Y-%m-%d %H:%M` in runtime local timezone; invalid Date values return null.
 - @param {Date} value Date object to format.
 - @return s {string | null} Formatted local datetime string or null.
 
-### fn `function _coerceRetryAfterSeconds(value)` (L304-314)
+### fn `function _coerceRetryAfterSeconds(value)` (L360-370)
 - @brief Normalize retry-after value to positive integer seconds.
 - @param {any} value Retry-after candidate value.
 - @return s {number | null} Integer retry-after seconds or null when unavailable.
 
-### fn `function _classifyPanelFailureCategory(statusEntry)` (L323-338)
+### fn `function _classifyPanelFailureCategory(statusEntry)` (L379-394)
 - @brief Classify panel-failure category from cache status metadata.
 - @details Returns one of `oauth`, `rate_limit`, or `other` by inspecting
 normalized status error text and optional HTTP status code.
 - @param {any} statusEntry Window-specific cache status entry.
 - @return s {'oauth' | 'rate_limit' | 'other'} Failure category.
 
-### fn `function _panelProviderFailureState(statusData, providerName, windows)` (L349-372)
+### fn `function _panelProviderFailureState(statusData, providerName, windows)` (L405-428)
 - @brief Build provider-scoped panel failure state for one provider.
 - @details Resolves per-window FAIL entries from status data and computes
 `hasFailure` plus failure category for panel collapse logic.
@@ -2797,24 +2814,24 @@ normalized status error text and optional HTTP status code.
 - @param {string[]} windows Ordered window keys to inspect.
 - @return s {{hasFailure: boolean, category: 'oauth' | 'rate_limit' | 'other'}} Provider failure state.
 
-### fn `function _buildHttpStatusRetryLabel(statusCodeRaw, retryAfterRaw)` (L381-391)
+### fn `function _buildHttpStatusRetryLabel(statusCodeRaw, retryAfterRaw)` (L437-447)
 - @brief Build normalized HTTP status/retry metadata label.
 - @param {any} statusCodeRaw HTTP status candidate value.
 - @param {any} retryAfterRaw Retry-after candidate value.
 - @return s {string} Diagnostic label text or empty string.
 - @satisfies REQ-037
 
-### fn `function _escapeMarkup(value)` (L398-405)
+### fn `function _escapeMarkup(value)` (L454-461)
 - @brief Escape text for safe Pango markup insertion.
 - @param {string} value Raw text.
 - @return s {string} Markup-safe text.
 
-### fn `function _boldWhiteMarkup(value)` (L412-414)
+### fn `function _boldWhiteMarkup(value)` (L468-470)
 - @brief Wrap one value as bright-white bold Pango markup.
 - @param {string} value Raw text value.
 - @return s {string} Bright-white bold markup snippet.
 
-### fn `function _buildFallbackFreshnessState(statusEntry, idleDelaySeconds)` (L426-447)
+### fn `function _buildFallbackFreshnessState(statusEntry, idleDelaySeconds)` (L482-503)
 - @brief Build provider freshness fallback from cache-status `updated_at` metadata.
 - @details Converts `statusEntry.updated_at` to epoch seconds and derives
 `idle_until_timestamp` using configured idle-delay seconds when the `freshness`
@@ -2824,7 +2841,7 @@ section is unavailable from CLI JSON output.
 - @return s {{last_success_timestamp: number, idle_until_timestamp: number} | null} Fallback freshness state or null.
 - @satisfies REQ-017
 
-### fn `function _resolveProviderFreshnessState(freshnessData, providerName, statusEntry, idleDelaySeconds)` (L460-474)
+### fn `function _resolveProviderFreshnessState(freshnessData, providerName, statusEntry, idleDelaySeconds)` (L516-530)
 - @brief Resolve provider freshness state from canonical CLI freshness source.
 - @details Uses `freshness.<provider>` and falls back to status-derived timestamps only
 when freshness state is unavailable in CLI JSON.
@@ -2835,36 +2852,36 @@ when freshness state is unavailable in CLI JSON.
 - @return s {{last_success_timestamp: number, idle_until_timestamp: number} | null} Resolved freshness state.
 - @satisfies REQ-017
 
-### fn `function _getAiBarPath()` (L481-491)
+### fn `function _getAiBarPath()` (L537-547)
 - @brief Resolve aibar executable path.
 - @details Prefers PATH discovery and falls back to AIBAR_PATH from the env file.
 - @return s {string} Resolved executable path or fallback command name.
 
-### fn `function _loadEnvFromFile()` (L498-550)
+### fn `function _loadEnvFromFile()` (L554-606)
 - @brief Load key-value environment variables from aibar env file.
 - @details Parses export syntax, quoted values, and inline comments.
 - @return s {Object<string,string>} Parsed environment map.
 
-### fn `function _getProviderProgressClass(providerName)` (L557-559)
+### fn `function _getProviderProgressClass(providerName)` (L613-615)
 - @brief Map percentage usage to CSS progress severity class.
 - @param {number} pct Usage percentage.
 - @return s {string} CSS class suffix for progress state.
 
-### fn `function _isDisplayedZeroPercent(pct)` (L568-575)
+### fn `function _isDisplayedZeroPercent(pct)` (L624-631)
 - @brief Check whether a percentage renders as `0.0%` in one-decimal UI output.
 - @details Mirrors display rounding semantics so fallback reset text is shown when
 usage is effectively zero from the user's perspective (e.g. internal 0.04 -> 0.0%).
 - @param {number} pct Usage percentage candidate.
 - @return s {boolean} True when value is finite, non-negative, and rounds to 0.0.
 
-### fn `function _isDisplayedFullPercent(pct)` (L584-589)
+### fn `function _isDisplayedFullPercent(pct)` (L640-645)
 - @brief Check whether a percentage renders as `100.0%` in one-decimal UI output.
 - @details Mirrors display rounding semantics so near-full values are treated as
 full usage for limit-reached warning rendering.
 - @param {number} pct Usage percentage candidate.
 - @return s {boolean} True when value is finite and rounds to `100.0`.
 
-### fn `function _attachOverLimitActors(backgroundActor, fillActor)` (L604-618)
+### fn `function _attachOverLimitActors(backgroundActor, fillActor)` (L660-674)
 - @brief Attach over-limit visualization actors to one progress background.
 - @details Appends one bright-neutral 100%-boundary marker actor and one opaque
 neutral over-limit fill actor to the same horizontal background container used
@@ -2877,7 +2894,7 @@ complexity O(1).
 - @return s {void} No return value.
 - @satisfies REQ-121
 
-### fn `function _applyProgressSegmentRadii(fillActor, markerActor, overLimitActor, fillWidth, markerWidth, overLimitWidth)` (L636-666)
+### fn `function _applyProgressSegmentRadii(fillActor, markerActor, overLimitActor, fillWidth, markerWidth, overLimitWidth)` (L692-722)
 - @brief Apply rounded-edge shape classes to the currently visible progress segments.
 - @details Ensures the bar start and end caps are rounded on whichever actors
 actually touch the outer edges of the progress bar. This keeps sub-100 bars,
@@ -2893,7 +2910,7 @@ visible. Time complexity O(1). Space complexity O(1).
 - @return s {void} No return value.
 - @satisfies REQ-121
 
-### fn `function _applyProgressFillGeometry(fillActor, backgroundActor, pct)` (L686-734)
+### fn `function _applyProgressFillGeometry(fillActor, backgroundActor, pct)` (L742-790)
 - @brief Apply deterministic progress-fill geometry with over-limit segment support.
 - @details Computes fixed-width progress geometry from percentage and current
 background width. Percentages up to `100` render provider-color fill plus background.
@@ -2911,13 +2928,13 @@ Space complexity O(1).
 - @satisfies REQ-119
 - @satisfies REQ-121
 
-### class `class AIBarIndicator extends PanelMenu.Button` : PanelMenu.Button (L738-1037)
+### class `class AIBarIndicator extends PanelMenu.Button` : PanelMenu.Button (L794-1093)
 - @brief Panel indicator widget that manages popup rendering and refresh lifecycle. */
 - @brief Execute init.
 - @details Applies init logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects.
 - @return s {any} Function return value.
 
-### fn `const createWindowBar = (labelText) =>` (L1225-1271)
+### fn `const createWindowBar = (labelText) =>` (L1281-1327)
 - @brief Allocate one quota bar with a vertical reset-label container.
 - @details Uses Clutter.Orientation; allocates actors without I/O.
 Time O(1); space O(1).
@@ -2925,7 +2942,7 @@ Time O(1); space O(1).
 - @return {Object<string, any>} Container, row, fill and label actors.
 - @satisfies REQ-187
 
-### fn `const updateWindowBar = (bar, pct, resetTime, useDays, allowResetPendingHint = true) =>` (L1664-1728)
+### fn `const updateWindowBar = (bar, pct, resetTime, useDays, allowResetPendingHint = true) =>` (L1720-1784)
 - @brief Execute populate provider card.
 - @details Projects provider payload and cached status into one card surface.
 Failed states render a strict block with `Status: FAIL` and `Reason: ...`
@@ -2973,11 +2990,11 @@ cost basis (`deepseek`) therefore never render the row, because
 - @satisfies REQ-277
 - @satisfies REQ-252
 
-### fn `const setResetLabel = (baseText) =>` (L1670-1676)
+### fn `const setResetLabel = (baseText) =>` (L1726-1732)
 
-### fn `const showResetPendingHint = () =>` (L1683-1685)
+### fn `const showResetPendingHint = () =>` (L1739-1741)
 
-### fn `const toPercent = (value) =>` (L2462-2467)
+### fn `const toPercent = (value) =>` (L2518-2523)
 - @brief Execute update u i.
 - @details Applies update u i logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects.
 Resolves provider-window failure metadata from cache `status` section and forwards it
@@ -2995,7 +3012,7 @@ After card refresh, re-sizes the popup provider viewport to the visible card hei
 - @satisfies REQ-120
 - @satisfies REQ-127
 
-### fn `const getPanelUsageValues = (providerName, data) =>` (L2488-2674)
+### fn `const getPanelUsageValues = (providerName, data) =>` (L2544-2730)
 - @brief Resolve panel icon threshold percentage inputs for one provider payload.
 - @details Returns `{primary, secondary[, max]}` percentages consumed by the
 `_updateUI(...)` panel aggregation. Provider sources: AGY reads
@@ -3015,7 +3032,7 @@ provider quotas Q. Space complexity O(1).
 - @satisfies REQ-149
 - @satisfies REQ-170
 
-### class `export default class AIBarExtension extends Extension` : Extension (L2939-2965)
+### class `export default class AIBarExtension extends Extension` : Extension (L2995-3021)
 - @brief GNOME extension lifecycle adapter for AIBarIndicator registration.
 - @brief Execute enable.
 - @details Extends Extension (GNOME Shell 45+ API) to integrate with the extension lifecycle.
@@ -3039,47 +3056,50 @@ Uses this.uuid (provided by the Extension base class) as the status-area key.
 |`API_COUNTER_PROVIDERS`|const||46||
 |`PROGRESS_BAR_PROVIDERS`|const||47||
 |`AGY_QUOTA_LABELS`|const||48||
-|`TEXT_USAGE_PROVIDERS`|const||55||
-|`WINDOW_BAR_30D_PROVIDERS`|const||56||
-|`DEFAULT_WINDOW_LABELS`|const||57||
-|`ALL_PROVIDER_NAMES`|const||66||
-|`DEFAULT_ENABLED_PROVIDERS`|const||76||
-|`PROVIDER_VIEWPORT_MAX_HEIGHT_PX`|const||93||
-|`DEFAULT_COPILOT_EXTRA_PREMIUM_REQUEST_COST`|const||94||
-|`PROGRESS_SEGMENT_SHAPE_CLASSES`|const||95||
-|`PROGRESS_ROUNDED_END_MIN_WIDTH_PX`|const||109||
-|`_getProviderDisplayName`|fn||116-120|function _getProviderDisplayName(providerName)|
-|`_normalizeEnabledProvidersSection`|fn||131-140|function _normalizeEnabledProvidersSection(enabledProviders)|
-|`_filterProviderObjectByEnabledProviders`|fn||152-162|function _filterProviderObjectByEnabledProviders(provider...|
-|`_orderedEnabledProviderNames`|fn||177-194|function _orderedEnabledProviderNames(providerOrder, enab...|
-|`_resetMenuItemFocusVisualState`|fn||205-211|function _resetMenuItemFocusVisualState(menuItem)|
-|`_providerSupportsApiCounters`|fn||221-223|function _providerSupportsApiCounters(providerName)|
-|`_resolveCopilotExtraPremiumCost`|fn||238-278|function _resolveCopilotExtraPremiumCost(data, configured...|
-|`_formatLocalDateTime`|fn||286-297|function _formatLocalDateTime(value)|
-|`_coerceRetryAfterSeconds`|fn||304-314|function _coerceRetryAfterSeconds(value)|
-|`_classifyPanelFailureCategory`|fn||323-338|function _classifyPanelFailureCategory(statusEntry)|
-|`_panelProviderFailureState`|fn||349-372|function _panelProviderFailureState(statusData, providerN...|
-|`_buildHttpStatusRetryLabel`|fn||381-391|function _buildHttpStatusRetryLabel(statusCodeRaw, retryA...|
-|`_escapeMarkup`|fn||398-405|function _escapeMarkup(value)|
-|`_boldWhiteMarkup`|fn||412-414|function _boldWhiteMarkup(value)|
-|`_buildFallbackFreshnessState`|fn||426-447|function _buildFallbackFreshnessState(statusEntry, idleDe...|
-|`_resolveProviderFreshnessState`|fn||460-474|function _resolveProviderFreshnessState(freshnessData, pr...|
-|`_getAiBarPath`|fn||481-491|function _getAiBarPath()|
-|`_loadEnvFromFile`|fn||498-550|function _loadEnvFromFile()|
-|`_getProviderProgressClass`|fn||557-559|function _getProviderProgressClass(providerName)|
-|`_isDisplayedZeroPercent`|fn||568-575|function _isDisplayedZeroPercent(pct)|
-|`_isDisplayedFullPercent`|fn||584-589|function _isDisplayedFullPercent(pct)|
-|`_attachOverLimitActors`|fn||604-618|function _attachOverLimitActors(backgroundActor, fillActor)|
-|`_applyProgressSegmentRadii`|fn||636-666|function _applyProgressSegmentRadii(fillActor, markerActo...|
-|`_applyProgressFillGeometry`|fn||686-734|function _applyProgressFillGeometry(fillActor, background...|
-|`AIBarIndicator`|class||738-1037|class AIBarIndicator extends PanelMenu.Button|
-|`createWindowBar`|fn||1225-1271|const createWindowBar = (labelText) =>|
-|`updateWindowBar`|fn||1664-1728|const updateWindowBar = (bar, pct, resetTime, useDays, al...|
-|`setResetLabel`|fn||1670-1676|const setResetLabel = (baseText) =>|
-|`showResetPendingHint`|fn||1683-1685|const showResetPendingHint = () =>|
-|`toPercent`|fn||2462-2467|const toPercent = (value) =>|
-|`getPanelUsageValues`|fn||2488-2674|const getPanelUsageValues = (providerName, data) =>|
-|`AIBarExtension`|class||2939-2965|export default class AIBarExtension extends Extension|
+|`AGY_QUOTA_KEY_ORDER`|const||55||
+|`AGY_LEGACY_LABEL_KEYS`|const||62||
+|`TEXT_USAGE_PROVIDERS`|const||69||
+|`WINDOW_BAR_30D_PROVIDERS`|const||70||
+|`DEFAULT_WINDOW_LABELS`|const||71||
+|`ALL_PROVIDER_NAMES`|const||80||
+|`DEFAULT_ENABLED_PROVIDERS`|const||90||
+|`PROVIDER_VIEWPORT_MAX_HEIGHT_PX`|const||107||
+|`DEFAULT_COPILOT_EXTRA_PREMIUM_REQUEST_COST`|const||108||
+|`PROGRESS_SEGMENT_SHAPE_CLASSES`|const||109||
+|`PROGRESS_ROUNDED_END_MIN_WIDTH_PX`|const||123||
+|`_getProviderDisplayName`|fn||130-134|function _getProviderDisplayName(providerName)|
+|`canonicalizeAgyQuotas`|fn||150-176|function canonicalizeAgyQuotas(quotas)|
+|`_normalizeEnabledProvidersSection`|fn||187-196|function _normalizeEnabledProvidersSection(enabledProviders)|
+|`_filterProviderObjectByEnabledProviders`|fn||208-218|function _filterProviderObjectByEnabledProviders(provider...|
+|`_orderedEnabledProviderNames`|fn||233-250|function _orderedEnabledProviderNames(providerOrder, enab...|
+|`_resetMenuItemFocusVisualState`|fn||261-267|function _resetMenuItemFocusVisualState(menuItem)|
+|`_providerSupportsApiCounters`|fn||277-279|function _providerSupportsApiCounters(providerName)|
+|`_resolveCopilotExtraPremiumCost`|fn||294-334|function _resolveCopilotExtraPremiumCost(data, configured...|
+|`_formatLocalDateTime`|fn||342-353|function _formatLocalDateTime(value)|
+|`_coerceRetryAfterSeconds`|fn||360-370|function _coerceRetryAfterSeconds(value)|
+|`_classifyPanelFailureCategory`|fn||379-394|function _classifyPanelFailureCategory(statusEntry)|
+|`_panelProviderFailureState`|fn||405-428|function _panelProviderFailureState(statusData, providerN...|
+|`_buildHttpStatusRetryLabel`|fn||437-447|function _buildHttpStatusRetryLabel(statusCodeRaw, retryA...|
+|`_escapeMarkup`|fn||454-461|function _escapeMarkup(value)|
+|`_boldWhiteMarkup`|fn||468-470|function _boldWhiteMarkup(value)|
+|`_buildFallbackFreshnessState`|fn||482-503|function _buildFallbackFreshnessState(statusEntry, idleDe...|
+|`_resolveProviderFreshnessState`|fn||516-530|function _resolveProviderFreshnessState(freshnessData, pr...|
+|`_getAiBarPath`|fn||537-547|function _getAiBarPath()|
+|`_loadEnvFromFile`|fn||554-606|function _loadEnvFromFile()|
+|`_getProviderProgressClass`|fn||613-615|function _getProviderProgressClass(providerName)|
+|`_isDisplayedZeroPercent`|fn||624-631|function _isDisplayedZeroPercent(pct)|
+|`_isDisplayedFullPercent`|fn||640-645|function _isDisplayedFullPercent(pct)|
+|`_attachOverLimitActors`|fn||660-674|function _attachOverLimitActors(backgroundActor, fillActor)|
+|`_applyProgressSegmentRadii`|fn||692-722|function _applyProgressSegmentRadii(fillActor, markerActo...|
+|`_applyProgressFillGeometry`|fn||742-790|function _applyProgressFillGeometry(fillActor, background...|
+|`AIBarIndicator`|class||794-1093|class AIBarIndicator extends PanelMenu.Button|
+|`createWindowBar`|fn||1281-1327|const createWindowBar = (labelText) =>|
+|`updateWindowBar`|fn||1720-1784|const updateWindowBar = (bar, pct, resetTime, useDays, al...|
+|`setResetLabel`|fn||1726-1732|const setResetLabel = (baseText) =>|
+|`showResetPendingHint`|fn||1739-1741|const showResetPendingHint = () =>|
+|`toPercent`|fn||2518-2523|const toPercent = (value) =>|
+|`getPanelUsageValues`|fn||2544-2730|const getPanelUsageValues = (providerName, data) =>|
+|`AIBarExtension`|class||2995-3021|export default class AIBarExtension extends Extension|
 
 
 ---
@@ -3105,7 +3125,7 @@ from aibar.providers.zai import ZaiProvider
 
 ---
 
-# agy.py | Python | 348L | 11 symbols | 8 imports | 25 comments
+# agy.py | Python | 413L | 12 symbols | 8 imports | 32 comments
 > Path: `src/aibar/aibar/providers/agy.py`
 - @brief Antigravity (AGY) quota usage provider.
 - @details Extracts Antigravity CLI quota metrics by executing `agy -p /usage`
@@ -3129,58 +3149,54 @@ from aibar.config import resolve_currency_symbol
 
 ## Definitions
 
-### class `class AntigravityProvider(BaseProvider)` : BaseProvider (L40-114)
+### class `class AntigravityProvider(BaseProvider)` : BaseProvider (L40-174)
 - @brief Define Antigravity (AGY) quota provider component.
 - @details Encapsulates Antigravity quota retrieval and normalization for AIBar runtime flows. The provider executes one local `agy -p /usage` subprocess call, strips ANSI escape sequences from the combined output, and parses tab-separated rows into the five canonical quota records carrying remaining percentages normalized to used percentages.
 - @satisfies REQ-158
 - @satisfies REQ-165
-- fn `def is_configured(self) -> bool` (L99-107)
-  - @brief Canonical AGY quota specifications in render order.
-  - @brief Report whether the Antigravity CLI executable is available.
-  - @details Each entry is `(quota_key, label, group, field)`: `label` is the
-verbatim row label rendered by CLI panels and GNOME cards, and
-`group`/`field` select the source TSV row of `agy -p /usage`. The tuple
-order encodes the canonical render order (REQ-278): Gemini Models 5h,
-Gemini Models 7d, Claude and GPT models 5h, Claude and GPT models 7d,
-then `A 7d` last. Gemini-family labels embed the `Usage:` token so CLI
-rows never need the generic prefix (REQ-279).
-  - @details Resolves the `agy` executable from `PATH` via `shutil.which`.
-  - @return {bool} True when the `agy` executable is found in `PATH`.
+- fn `def canonicalize_quota_records(cls, quotas: object) -> list[dict]` (L114-158)
+  - @brief Reconcile AGY quota records to the canonical label set and order.
+  - @details Rewrites each record label from `_QUOTA_SPECS` by `quota_key`, resolving the identifier from the record field first and from the legacy `G`/`CG` label aliases for cache payloads written before the model-family format, then sorts the known records into the canonical REQ-278 render order. Records with unrecognized identifiers are preserved unchanged at the end with their stored labels, and missing quota rows are never fabricated. Idempotent on already-canonical payloads; complexity O(Q log Q), space O(Q).
+  - @param quotas {object} Candidate `agy_quotas` records from a live fetch or a cached payload.
+  - @return {list[dict]} Canonicalized quota records in render order; empty when the input is not a list.
   - @satisfies REQ-159
   - @satisfies REQ-160
-  - @satisfies REQ-161
   - @satisfies REQ-278
+- fn `def is_configured(self) -> bool` (L159-167)
+  - @brief Report whether the Antigravity CLI executable is available.
+  - @details Resolves the `agy` executable from `PATH` via `shutil.which`.
+  - @return {bool} True when the `agy` executable is found in `PATH`.
   - @satisfies REQ-167
-- fn `def get_config_help(self) -> str` (L108-114)
+- fn `def get_config_help(self) -> str` (L168-174)
   - @brief Render Antigravity configuration guidance.
   - @return {str} Human-readable configuration help text.
 
-### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L120-132)
+### fn `async def fetch(self, window: WindowPeriod = WindowPeriod.DAY_7) -> ProviderResult` (L180-192)
 
-### fn `def _strip_ansi(output: str) -> str` `priv` `@staticmethod` (L190-200)
+### fn `def _strip_ansi(output: str) -> str` `priv` `@staticmethod` (L250-260)
 - @brief Remove ANSI escape sequences from CLI output text.
 - @details Strips `\x1b[...` escape sequences (any letter terminator) so terminal color codes never interfere with TSV metric parsing.
 - @param output {str} Raw CLI output text.
 - @return {str} Output text with ANSI escapes removed.
 - @satisfies REQ-158
 
-### fn `def _is_auth_error(output: str) -> bool` `priv` `@staticmethod` (L202-213)
+### fn `def _is_auth_error(output: str) -> bool` `priv` `@staticmethod` (L262-273)
 - @brief Detect Antigravity authentication failure text.
 - @details Matches `authentication failed`, `unauthorized`, `not authenticated`, `please log in`, or `login expired` case-insensitively in the CLI output.
 - @param output {str} ANSI-stripped CLI output text.
 - @return {bool} True when output indicates an authentication failure.
 - @satisfies REQ-166
 
-### fn `def _parse_tsv_rows(output: str) -> list[list[str]]` `priv` `@staticmethod` (L215-230)
+### fn `def _parse_tsv_rows(output: str) -> list[list[str]]` `priv` `@staticmethod` (L275-290)
 - @brief Parse tab-separated `<group>\\t<field>\\t<value>` rows.
 - @details Splits each output line on tab characters and keeps rows with at least three columns, trimming surrounding whitespace per column.
 - @param output {str} ANSI-stripped CLI output text.
 - @return {list[list[str]]} Parsed TSV rows with three or more columns.
 - @satisfies REQ-158
 
-### fn `def _find_remaining_percent(` `priv` `@classmethod` (L232-233)
+### fn `def _find_remaining_percent(` `priv` `@classmethod` (L292-293)
 
-### fn `def _extract_quotas(cls, output: str) -> list[dict]` `priv` `@classmethod` (L259-295)
+### fn `def _extract_quotas(cls, output: str) -> list[dict]` `priv` `@classmethod` (L319-355)
 - @brief Map parsed TSV rows into normalized AGY quota records.
 - @details Projects each canonical `(quota_key, label, group, field)` specification onto the parsed rows in `_QUOTA_SPECS` order, clamps each remaining percentage to `[0.0, 100.0]`, normalizes the used percentage as `100.0 - remaining`, and omits quotas whose rows are missing so no quota values are fabricated. The emitted record order is the canonical AGY render order: Gemini Models 5h, Gemini Models 7d, Claude and GPT models 5h, Claude and GPT models 7d, then `A 7d` (REQ-278).
 - @param output {str} ANSI-stripped CLI output text.
@@ -3193,9 +3209,9 @@ rows never need the generic prefix (REQ-279).
 - @satisfies REQ-164
 - @satisfies REQ-278
 
-### fn `def _parse_response(` `priv` (L296-297)
+### fn `def _parse_response(` `priv` (L356-357)
 
-### fn `def _max_percentage(quotas: list[dict]) -> float` `priv` `@staticmethod` (L334-348)
+### fn `def _max_percentage(quotas: list[dict]) -> float` `priv` `@staticmethod` (L399-413)
 - @brief Compute the maximum quota used percentage for aggregation.
 - @param quotas {list[dict]} Normalized AGY quota records.
 - @return {float} Maximum used percentage clamped to `>= 0`.
@@ -3204,17 +3220,18 @@ rows never need the generic prefix (REQ-279).
 ## Symbol Index
 |Symbol|Kind|Vis|Lines|Sig|
 |---|---|---|---|---|
-|`AntigravityProvider`|class|pub|40-114|class AntigravityProvider(BaseProvider)|
-|`AntigravityProvider.is_configured`|fn|pub|99-107|def is_configured(self) -> bool|
-|`AntigravityProvider.get_config_help`|fn|pub|108-114|def get_config_help(self) -> str|
-|`fetch`|fn|pub|120-132|async def fetch(self, window: WindowPeriod = WindowPeriod...|
-|`_strip_ansi`|fn|priv|190-200|def _strip_ansi(output: str) -> str|
-|`_is_auth_error`|fn|priv|202-213|def _is_auth_error(output: str) -> bool|
-|`_parse_tsv_rows`|fn|priv|215-230|def _parse_tsv_rows(output: str) -> list[list[str]]|
-|`_find_remaining_percent`|fn|priv|232-233|def _find_remaining_percent(|
-|`_extract_quotas`|fn|priv|259-295|def _extract_quotas(cls, output: str) -> list[dict]|
-|`_parse_response`|fn|priv|296-297|def _parse_response(|
-|`_max_percentage`|fn|priv|334-348|def _max_percentage(quotas: list[dict]) -> float|
+|`AntigravityProvider`|class|pub|40-174|class AntigravityProvider(BaseProvider)|
+|`AntigravityProvider.canonicalize_quota_records`|fn|pub|114-158|def canonicalize_quota_records(cls, quotas: object) -> li...|
+|`AntigravityProvider.is_configured`|fn|pub|159-167|def is_configured(self) -> bool|
+|`AntigravityProvider.get_config_help`|fn|pub|168-174|def get_config_help(self) -> str|
+|`fetch`|fn|pub|180-192|async def fetch(self, window: WindowPeriod = WindowPeriod...|
+|`_strip_ansi`|fn|priv|250-260|def _strip_ansi(output: str) -> str|
+|`_is_auth_error`|fn|priv|262-273|def _is_auth_error(output: str) -> bool|
+|`_parse_tsv_rows`|fn|priv|275-290|def _parse_tsv_rows(output: str) -> list[list[str]]|
+|`_find_remaining_percent`|fn|priv|292-293|def _find_remaining_percent(|
+|`_extract_quotas`|fn|priv|319-355|def _extract_quotas(cls, output: str) -> list[dict]|
+|`_parse_response`|fn|priv|356-357|def _parse_response(|
+|`_max_percentage`|fn|priv|399-413|def _max_percentage(quotas: list[dict]) -> float|
 
 
 ---

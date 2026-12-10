@@ -52,6 +52,20 @@ const AGY_QUOTA_LABELS = Object.freeze([
     'Claude and GPT models: 7d',
     'A 7d',
 ]);
+const AGY_QUOTA_KEY_ORDER = Object.freeze([
+    'gemini_five_hour',
+    'gemini_weekly',
+    'claude_gpt_five_hour',
+    'claude_gpt_weekly',
+    'argon_weekly',
+]);
+const AGY_LEGACY_LABEL_KEYS = Object.freeze({
+    'G 5h': 'gemini_five_hour',
+    'G 7d': 'gemini_weekly',
+    'CG 5h': 'claude_gpt_five_hour',
+    'CG 7d': 'claude_gpt_weekly',
+    'A 7d': 'argon_weekly',
+});
 const TEXT_USAGE_PROVIDERS = new Set(['openai', 'geminiai', 'deepseek']);
 const WINDOW_BAR_30D_PROVIDERS = new Set(['copilot', 'openrouter']);
 const DEFAULT_WINDOW_LABELS = Object.freeze({
@@ -117,6 +131,48 @@ function _getProviderDisplayName(providerName) {
     if (providerName in PROVIDER_DISPLAY_NAMES)
         return PROVIDER_DISPLAY_NAMES[providerName];
     return providerName.toUpperCase();
+}
+
+/**
+ * @brief Canonicalize AGY quota records for card bar rendering.
+ * @details Re-labels each record from `AGY_QUOTA_LABELS` by `quota_key`,
+ * resolving the identifier from the record field first and from the legacy
+ * `G`/`CG` label aliases (`AGY_LEGACY_LABEL_KEYS`) for cached payloads
+ * written before the model-family format, then sorts the known records into
+ * the canonical REQ-278 render order. Unrecognized records are preserved
+ * unchanged at the end with their stored labels, and missing quota rows are
+ * never fabricated. Idempotent on already-canonical payloads. Time
+ * complexity O(Q log Q). Space complexity O(Q).
+ * @param {any} quotas Candidate `raw.agy_quotas` array from the CLI JSON payload.
+ * @returns {any[]} Canonicalized quota records in render order; empty when the input is not an array.
+ * @satisfies REQ-278
+ */
+function canonicalizeAgyQuotas(quotas) {
+    if (!Array.isArray(quotas))
+        return [];
+    const known = [];
+    const unknown = [];
+    for (const quota of quotas) {
+        if (!quota || typeof quota !== 'object')
+            continue;
+        let quotaKey = quota.quota_key;
+        if (typeof quotaKey !== 'string' || quotaKey === '')
+            quotaKey = AGY_LEGACY_LABEL_KEYS[quota.label] || '';
+        const orderIndex = AGY_QUOTA_KEY_ORDER.indexOf(quotaKey);
+        if (orderIndex === -1) {
+            unknown.push(quota);
+            continue;
+        }
+        known.push({
+            orderIndex,
+            quotaKey,
+            quotaKeyLabel: AGY_QUOTA_LABELS[orderIndex],
+            record: quota,
+        });
+    }
+    known.sort((a, b) => a.orderIndex - b.orderIndex);
+    const canonical = known.map(entry => ({...entry.record, quota_key: entry.quotaKey, label: entry.quotaKeyLabel}));
+    return canonical.concat(unknown);
 }
 
 /**
@@ -1606,7 +1662,7 @@ class AIBarIndicator extends PanelMenu.Button {
                 for (const bar of card.zaiQuotaBars)
                     bar.container.hide();
             }
-            const agyQuotas = Array.isArray(raw.agy_quotas) ? raw.agy_quotas : [];
+            const agyQuotas = canonicalizeAgyQuotas(raw.agy_quotas);
             const agyBars = Array.isArray(card.agyQuotaBars) ? card.agyQuotaBars : [];
             const agyBarData = [];
             const agyProgressClass = _getProviderProgressClass('agy');

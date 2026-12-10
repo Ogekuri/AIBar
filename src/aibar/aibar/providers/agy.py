@@ -96,6 +96,66 @@ class AntigravityProvider(BaseProvider):
         ),
     )
 
+    # @brief Legacy label aliases for cache payloads written before the
+    # model-family label format.
+    # @details Maps the retired `G`/`CG` labels to their canonical
+    # `quota_key` so cached records written by earlier provider versions
+    # reconcile to the REQ-278 render order and the REQ-159/REQ-160 labels
+    # without fabricating quota values.
+    _LEGACY_LABEL_ALIASES: ClassVar[dict[str, str]] = {
+        "G 5h": "gemini_five_hour",
+        "G 7d": "gemini_weekly",
+        "CG 5h": "claude_gpt_five_hour",
+        "CG 7d": "claude_gpt_weekly",
+        "A 7d": "argon_weekly",
+    }
+
+    @classmethod
+    def canonicalize_quota_records(cls, quotas: object) -> list[dict]:
+        """
+        @brief Reconcile AGY quota records to the canonical label set and order.
+        @details Rewrites each record label from `_QUOTA_SPECS` by
+        `quota_key`, resolving the identifier from the record field first and
+        from the legacy `G`/`CG` label aliases for cache payloads written
+        before the model-family format, then sorts the known records into the
+        canonical REQ-278 render order. Records with unrecognized identifiers
+        are preserved unchanged at the end with their stored labels, and
+        missing quota rows are never fabricated. Idempotent on
+        already-canonical payloads; complexity O(Q log Q), space O(Q).
+        @param quotas {object} Candidate `agy_quotas` records from a live
+        fetch or a cached payload.
+        @return {list[dict]} Canonicalized quota records in render order;
+        empty when the input is not a list.
+        @satisfies REQ-159
+        @satisfies REQ-160
+        @satisfies REQ-278
+        """
+        if not isinstance(quotas, list):
+            return []
+        canonical_labels = {spec[0]: spec[1] for spec in cls._QUOTA_SPECS}
+        canonical_order: dict[str, int] = {}
+        for index, spec in enumerate(cls._QUOTA_SPECS):
+            canonical_order[spec[0]] = index
+        known: list[tuple[int, dict]] = []
+        unknown: list[dict] = []
+        for quota in quotas:
+            if not isinstance(quota, dict):
+                continue
+            record = dict(quota)
+            quota_key = record.get("quota_key")
+            if not isinstance(quota_key, str) or not quota_key:
+                quota_key = cls._LEGACY_LABEL_ALIASES.get(
+                    str(record.get("label") or ""), ""
+                )
+            if quota_key in canonical_labels:
+                record["quota_key"] = quota_key
+                record["label"] = canonical_labels[quota_key]
+                known.append((canonical_order[quota_key], record))
+            else:
+                unknown.append(record)
+        known.sort(key=lambda entry: entry[0])
+        return [record for _order, record in known] + unknown
+
     def is_configured(self) -> bool:
         """
         @brief Report whether the Antigravity CLI executable is available.
@@ -300,18 +360,23 @@ class AntigravityProvider(BaseProvider):
         @brief Project normalized AGY quota records into a provider result.
         @details Derives the representative aggregate percentage as the maximum
         quota used percentage so the status bar and panel icon reflect the
-        most-consumed quota, and attaches the normalized `agy_quotas` array to
+        most-consumed quota, canonicalizes the quota records through
+        `canonicalize_quota_records` so fetched and re-projected payloads
+        always carry the REQ-159/REQ-160 model-family labels in the REQ-278
+        render order, and attaches the normalized `agy_quotas` array to
         `raw` for deterministic CLI and GNOME rendering.
         @param quotas {list[dict]} Normalized AGY quota records.
         @param window {WindowPeriod} Effective window (always `30d`).
         @return {ProviderResult} Normalized AGY result with per-quota raw data.
         @satisfies REQ-163
         @satisfies REQ-164
+        @satisfies REQ-278
         """
         from aibar.config import resolve_currency_symbol
 
         currency_symbol = resolve_currency_symbol({}, self.name.value)
-        max_percentage = self._max_percentage(quotas)
+        canonical_quotas = self.canonicalize_quota_records(quotas)
+        max_percentage = self._max_percentage(canonical_quotas)
         metrics = UsageMetrics(
             cost=None,
             total_cost=None,
@@ -327,7 +392,7 @@ class AntigravityProvider(BaseProvider):
             provider=self.name,
             window=window,
             metrics=metrics,
-            raw={"agy_quotas": quotas},
+            raw={"agy_quotas": canonical_quotas},
         )
 
     @staticmethod
