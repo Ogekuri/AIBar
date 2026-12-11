@@ -1,7 +1,9 @@
 # Changelog
 
-## [0.61.10](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.10) - 2026-12-10
+## [0.61.11](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.11) - 2026-12-11
 ### 🐛  Bug Fixes
+- render AGY quota-bar labels verbatim without clipping [useReq] *(gnome-extension)*
+  Removed the fixed 'width: 34px' declaration from the '.aibar-window-label' rule so AGY quota-bar side labels ('Gemini Models Usage: 5h/7d', 'Claude and GPT models: 5h/7d') expand to their natural text width and render verbatim per REQ-168 instead of being clipped inside the fixed-width provider card. The 'min-width: 34px' floor keeps short window tokens (5h/7d/1w/1m) on the shared bar-start alignment floor. Added reproducer test test_agy_quota_bar_labels_render_without_fixed_width_clipping in tests/test_extension_quota_label.py (fails before the fix, passes after). Updated usereq/docs/WORKFLOW.md AGY card-rendering node; regenerated REFERENCES.md unchanged.
 - render canonical AGY quota order and labels for legacy cache [useReq] *(agy)*
   Add AntigravityProvider.canonicalize_quota_records reconciling cached legacy AGY quota records to the REQ-159/REQ-160 model-family labels and the REQ-278 render order by quota_key with legacy G/CG label alias fallback, never fabricating missing rows.
   Apply the reconciler in _parse_response, the CLI renderer _build_agy_quota_lines, and the GNOME card path via the new module-level canonicalizeAgyQuotas so payloads cached before the model-family label format render correctly.
@@ -1709,7 +1711,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.10\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.10
+- \[0.61.11\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.11
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1772,4 +1774,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.10]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.10
+[0.61.11]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.11
