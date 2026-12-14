@@ -59,11 +59,11 @@ def test_agy_reset_cache_and_cli() -> None:
         clock.now.return_value = _NOW
         _, lines = cli._build_result_panel(ProviderName.AGY, cached)
         assert lines[2].startswith("Gemini Models Usage:   5h")  # nosec B101
-        assert lines[3].startswith("Claude and GPT models: 5h")  # nosec B101
-        assert lines[4] == "Resets in: 1h 2m"  # nosec B101
+        assert lines[3] == "Resets in: 1h 2m"  # nosec B101
+        assert lines[4].startswith("Claude and GPT models: 5h")  # nosec B101
         assert lines[5].startswith("Gemini Models Usage:   7d")  # nosec B101
-        assert lines[6].startswith("Claude and GPT models: 7d")  # nosec B101
-        assert lines[7] == "Resets in: 1d 0h 0m"  # nosec B101
+        assert lines[6] == "Resets in: 1d 0h 0m"  # nosec B101
+        assert lines[7].startswith("Claude and GPT models: 7d")  # nosec B101
         assert lines[8].startswith("A 7d ")  # nosec B101
         clock.now.return_value = _NOW + timedelta(hours=2)
         updated = cli._build_agy_quota_lines(cached)
