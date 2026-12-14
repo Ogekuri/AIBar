@@ -4000,6 +4000,22 @@ def _build_copilot_extra_premium_cost_line(result: ProviderResult) -> str | None
     return "Cost: " + _format_bright_white_bold(f"{currency_symbol}{extra_cost:.4f}")
 
 
+def _quota_reset_from_epoch_ms(epoch_ms: object) -> datetime | None:
+    """
+    @brief Decode a cached quota reset timestamp for AGY or Z.ai.
+    @param epoch_ms {object} Candidate Unix timestamp in milliseconds.
+    @return {datetime | None} UTC reset time when representable.
+    @satisfies REQ-145
+    @satisfies REQ-168
+    """
+    if not isinstance(epoch_ms, (int, float)) or isinstance(epoch_ms, bool):
+        return None
+    try:
+        return datetime.fromtimestamp(float(epoch_ms) / 1000.0, tz=UTC)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
 def _coerce_zai_quota_reset_at(quota: dict[str, object]) -> datetime | None:
     """
     @brief Resolve a Z.ai quota reset datetime from round-trip-safe fields.
@@ -4016,12 +4032,9 @@ def _coerce_zai_quota_reset_at(quota: dict[str, object]) -> datetime | None:
     @return {datetime | None} UTC reset datetime or None when unavailable/invalid.
     @satisfies REQ-137
     """
-    epoch_ms = quota.get("reset_at_epoch_ms")
-    if isinstance(epoch_ms, (int, float)) and not isinstance(epoch_ms, bool):
-        try:
-            return datetime.fromtimestamp(float(epoch_ms) / 1000.0, tz=UTC)
-        except (OverflowError, OSError, ValueError):
-            pass
+    reset = _quota_reset_from_epoch_ms(quota.get("reset_at_epoch_ms"))
+    if reset is not None:
+        return reset
     reset_at = quota.get("reset_at")
     if isinstance(reset_at, datetime):
         return reset_at
@@ -4083,9 +4096,10 @@ def _build_zai_quota_lines(result: ProviderResult) -> list[str]:
                 )
     return lines
 
+
 def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     """
-    @brief Build Antigravity per-quota usage rows for CLI text panels.
+    @brief Build Antigravity usage rows followed by available reset countdowns.
     @details Projects the `raw.agy_quotas` array into one
     `<stored label> <progress_bar> <percent>%` row per quota after
     reconciling the records through
@@ -4112,6 +4126,7 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     from aibar.providers.agy import AntigravityProvider
 
     quotas = AntigravityProvider.canonicalize_quota_records(quotas)
+    now = datetime.now(UTC)
     for quota in quotas:
         if not isinstance(quota, dict):
             continue
@@ -4128,6 +4143,10 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
             f"{label} {_progress_bar(percentage_value, ProviderName.AGY)}"
             f" {percentage_value:.1f}%"
         )
+        reset_at = _quota_reset_from_epoch_ms(quota.get("reset_at_epoch_ms"))
+        if reset_at is not None and reset_at > now:
+            duration = _format_reset_duration((reset_at - now).total_seconds())
+            lines.append(f"Resets in: {duration}")
     return lines
 
 

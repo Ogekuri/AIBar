@@ -176,6 +176,30 @@ function canonicalizeAgyQuotas(quotas) {
 }
 
 /**
+ * @brief Show the remaining time below a quota bar or clear its previous label.
+ * @param {St.Label} label Reset label belonging to the current quota.
+ * @param {number | undefined} resetMs Absolute reset time in Unix milliseconds.
+ * @param {string} prefix Provider-specific countdown wording.
+ * @returns {void}
+ * @satisfies REQ-145
+ * @satisfies REQ-168
+ */
+function _setQuotaResetLabel(label, resetMs, prefix) {
+    const remaining = Number.isFinite(resetMs) ? new Date(resetMs).getTime() - Date.now() : 0;
+    if (!(remaining > 0)) {
+        label.set_text('');
+        label.hide();
+        return;
+    }
+    const minutes = Math.floor(remaining / 60000);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+    const dayText = days > 0 ? `${days}d ` : '';
+    label.set_text(`${prefix} ${dayText}${hours % 24}h ${minutes % 60}m`);
+    label.show();
+}
+
+/**
  * @brief Normalize `enabled_providers` JSON section for extension state.
  * @details Builds one provider-keyed boolean map for all known providers.
  * Missing keys normalize to `true` for backward compatibility with CLI JSON
@@ -1434,9 +1458,9 @@ class AIBarIndicator extends PanelMenu.Button {
      * existing provider-specific card rules, including Copilot
      * `Cost: <currency_symbol><value>` row. `agy/openrouter/copilot/codex/zai`
      * keep progress bars, while `openai/geminiai` render
-     * `Usage: <window> <percent>%` text without bar widgets. Z.ai renders one
-     * per-quota progress bar with its `Reset in:` label in the same location as
-     * other providers. Dual-window
+     * `Usage: <window> <percent>%` text without bar widgets. Future quota
+     * resets appear below each bar as `Reset in:` for Z.ai and `Resets in:`
+     * for AGY. Dual-window
      * providers preserve fixed left labels `5h` and `7d`; progress-width
      * geometry recalculation must not blank those labels. OpenRouter cards hide
      * the `requests`/`tokens` labels (the key API exposes no per-key request/token
@@ -1465,6 +1489,7 @@ class AIBarIndicator extends PanelMenu.Button {
      * @satisfies REQ-130
      * @satisfies REQ-155
      * @satisfies REQ-157
+     * @satisfies REQ-168
      * @satisfies REQ-269
      * @satisfies REQ-270
      * @satisfies REQ-274
@@ -1596,29 +1621,7 @@ class AIBarIndicator extends PanelMenu.Button {
                 bar.label.set_text(quotaLabel);
                 bar.pctLabel.set_text(`${quotaPercentage.toFixed(1)}%`);
                 bar.barFill.style_class = `aibar-progress-fill ${progressClass}`;
-                let resetText = '';
-                const resetMs = (
-                    typeof quota.reset_at_epoch_ms === 'number' &&
-                    Number.isFinite(quota.reset_at_epoch_ms)
-                ) ? quota.reset_at_epoch_ms : null;
-                if (resetMs !== null) {
-                    const resetDate = new Date(resetMs);
-                    const now = new Date();
-                    const diffMs = resetDate - now;
-                    if (diffMs > 0) {
-                        const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-                        const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                        const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-                        resetText = days > 0
-                            ? `Reset in: ${days}d ${hours}h ${mins}m`
-                            : `Reset in: ${hours}h ${mins}m`;
-                    }
-                }
-                bar.resetLabel.set_text(resetText);
-                if (resetText.length > 0)
-                    bar.resetLabel.show();
-                else
-                    bar.resetLabel.hide();
+                _setQuotaResetLabel(bar.resetLabel, quota.reset_at_epoch_ms, 'Reset in:');
                 const pctValue = quotaPercentage;
                 GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                     _applyProgressFillGeometry(bar.barFill, bar.barBg, pctValue);
@@ -1681,8 +1684,7 @@ class AIBarIndicator extends PanelMenu.Button {
                 bar.label.set_text(quotaLabel);
                 bar.pctLabel.set_text(`${quotaPercentage.toFixed(1)}%`);
                 bar.barFill.style_class = `aibar-progress-fill ${agyProgressClass}`;
-                bar.resetLabel.text = '';
-                bar.resetLabel.hide();
+                _setQuotaResetLabel(bar.resetLabel, quota.reset_at_epoch_ms, 'Resets in:');
                 const pctValue = quotaPercentage;
                 GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                     _applyProgressFillGeometry(bar.barFill, bar.barBg, pctValue);

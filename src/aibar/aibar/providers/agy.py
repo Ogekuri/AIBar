@@ -3,7 +3,7 @@
 @brief Antigravity (AGY) quota usage provider.
 @details Extracts Antigravity CLI quota metrics by executing `agy -p /usage`
 as one local subprocess, stripping ANSI escape sequences, and parsing
-tab-separated `<group>\\t<field>\\t<value>` rows into normalized per-quota
+tab-separated rows with optional reset times into normalized per-quota
 used-percentage metrics covering `Gemini Models Usage:   5h`,
 `Gemini Models Usage:   7d`, `Claude and GPT models: 5h`,
 `Claude and GPT models: 7d`, and `A 7d`.
@@ -13,6 +13,7 @@ import asyncio
 import re
 import shutil
 import subprocess  # nosec B404
+from datetime import datetime
 from typing import ClassVar
 
 from aibar.providers.base import (
@@ -274,7 +275,7 @@ class AntigravityProvider(BaseProvider):
     @staticmethod
     def _parse_tsv_rows(output: str) -> list[list[str]]:
         """
-        @brief Parse tab-separated `<group>\\t<field>\\t<value>` rows.
+        @brief Parse tab-separated quota rows with an optional reset column.
         @details Splits each output line on tab characters and keeps rows with
         at least three columns, trimming surrounding whitespace per column.
         @param output {str} ANSI-stripped CLI output text.
@@ -288,20 +289,20 @@ class AntigravityProvider(BaseProvider):
                 rows.append(parts)
         return rows
 
-    @classmethod
-    def _find_remaining_percent(
-        cls, rows: list[list[str]], group: str, field: str
-    ) -> float | None:
+    @staticmethod
+    def _find_quota_values(
+        rows: list[list[str]], group: str, field: str
+    ) -> tuple[float, int | None] | None:
         """
-        @brief Resolve one quota remaining percentage from parsed TSV rows.
-        @details Matches the first row whose group and field columns equal the
-        requested names, then extracts the first percentage matching
-        `[0-9]+([.][0-9]+)?%` in the value column.
+        @brief Read the remaining percentage and optional reset from one TSV row.
+        @details Keep the first matching percentage even if its reset is invalid.
         @param rows {list[list[str]]} Parsed TSV rows.
         @param group {str} Expected group column value.
         @param field {str} Expected field column value.
-        @return {float | None} Remaining percentage or None when absent.
+        @return {tuple | None} Remaining percentage and optional epoch milliseconds.
+        @satisfies REQ-158
         @satisfies REQ-162
+        @satisfies REQ-164
         """
         for parts in rows:
             if parts[0] != group or parts[1] != field:
@@ -309,10 +310,16 @@ class AntigravityProvider(BaseProvider):
             match = _PERCENTAGE_PATTERN.search(parts[2])
             if match is None:
                 continue
-            try:
-                return float(match.group(0)[:-1])
-            except ValueError:
-                continue
+            remaining = float(match.group(0)[:-1])
+            reset_ms = None
+            if len(parts) >= 4 and parts[3]:
+                try:
+                    reset = datetime.fromisoformat(parts[3])
+                    if reset.tzinfo is not None:
+                        reset_ms = int(reset.timestamp() * 1000)
+                except ValueError:
+                    pass
+            return remaining, reset_ms
         return None
 
     @classmethod
@@ -339,18 +346,20 @@ class AntigravityProvider(BaseProvider):
         rows = cls._parse_tsv_rows(output)
         quotas: list[dict] = []
         for quota_key, label, group, field in cls._QUOTA_SPECS:
-            remaining = cls._find_remaining_percent(rows, group, field)
-            if remaining is None:
+            values = cls._find_quota_values(rows, group, field)
+            if values is None:
                 continue
+            remaining, reset_ms = values
             remaining = max(0.0, min(100.0, remaining))
-            quotas.append(
-                {
-                    "quota_key": quota_key,
-                    "label": label,
-                    "remaining_percent": remaining,
-                    "percentage": 100.0 - remaining,
-                }
-            )
+            quota = {
+                "quota_key": quota_key,
+                "label": label,
+                "remaining_percent": remaining,
+                "percentage": 100.0 - remaining,
+            }
+            if reset_ms is not None:
+                quota["reset_at_epoch_ms"] = reset_ms
+            quotas.append(quota)
         return quotas
 
     def _parse_response(
