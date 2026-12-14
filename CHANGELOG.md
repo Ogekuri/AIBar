@@ -1,6 +1,9 @@
 # Changelog
 
-## [0.61.11](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.11) - 2026-12-11
+## [0.61.12](https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.12) - 2026-12-14
+### ⛰️  Features
+- Add .usereq.conf file.
+
 ### 🐛  Bug Fixes
 - render AGY quota-bar labels verbatim without clipping [useReq] *(gnome-extension)*
   Removed the fixed 'width: 34px' declaration from the '.aibar-window-label' rule so AGY quota-bar side labels ('Gemini Models Usage: 5h/7d', 'Claude and GPT models: 5h/7d') expand to their natural text width and render verbatim per REQ-168 instead of being clipped inside the fixed-width provider card. The 'min-width: 34px' floor keeps short window tokens (5h/7d/1w/1m) on the shared bar-start alignment floor. Added reproducer test test_agy_quota_bar_labels_render_without_fixed_width_clipping in tests/test_extension_quota_label.py (fails before the fix, passes after). Updated usereq/docs/WORKFLOW.md AGY card-rendering node; regenerated REFERENCES.md unchanged.
@@ -72,6 +75,12 @@
 - Update .gitignore file.
 
 ### 🚜  Changes
+- fallback paired empty resets [useReq] *(AGY)*
+- print resets per quota source [useReq] *(AGY)*
+- show independent reset timers [useReq] *(AGY)*
+- share one-sided reset timers [useReq] *(AGY)*
+- pair quota bars by window [useReq] *(AGY)*
+- show quota reset countdowns in CLI and GNOME [useReq] *(agy)*
 - rename AGY quota labels to model families, 5h first [useReq] *(agy)*
   Update AGY quota labels from G/CG prefixes to full model-family labels (Gemini Models / Claude and GPT models) with 5h before 7d per family in _QUOTA_SPECS (REQ-159, REQ-160, REQ-278).
   Render CLI AGY rows as <label> <bar> <percent>% without the generic Usage: prefix (REQ-279); update REQ-128/REQ-168/REQ-170 wording.
@@ -1711,7 +1720,7 @@
 - \[0.59.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.59.0
 - \[0.60.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.60.0
 - \[0.61.0\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.0
-- \[0.61.11\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.11
+- \[0.61.12\]: https://github.com/Ogekuri/AIBar/releases/tag/v0.61.12
 
 [0.1.0]: https://github.com/Ogekuri/AIBar/releases/tag/v0.1.0
 [0.2.0]: https://github.com/Ogekuri/AIBar/compare/v0.1.0..v0.2.0
@@ -1774,4 +1783,4 @@
 [0.59.0]: https://github.com/Ogekuri/AIBar/compare/v0.58.0..v0.59.0
 [0.60.0]: https://github.com/Ogekuri/AIBar/compare/v0.59.0..v0.60.0
 [0.61.0]: https://github.com/Ogekuri/AIBar/compare/v0.60.0..v0.61.0
-[0.61.11]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.11
+[0.61.12]: https://github.com/Ogekuri/AIBar/compare/v0.61.0..v0.61.12
