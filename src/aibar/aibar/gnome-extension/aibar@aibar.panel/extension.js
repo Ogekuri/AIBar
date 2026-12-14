@@ -200,6 +200,63 @@ function _setQuotaResetLabel(label, resetMs, prefix) {
 }
 
 /**
+ * @brief Identify AGY reset fields eligible for paired countdown fallback.
+ * @param {Object} quota Canonical AGY quota record.
+ * @returns {boolean} Whether its reset field is absent or empty.
+ * @satisfies REQ-168
+ */
+function _isAgyResetMissing(quota) {
+    const resetMs = quota.reset_at_epoch_ms;
+    return quota.reset_at_source_nonempty === false &&
+        (resetMs === undefined || resetMs === null ||
+            (typeof resetMs === 'string' && resetMs.trim() === ''));
+}
+
+/**
+ * @brief Resolve display-only reset fallbacks between present AGY pair records.
+ * @details A marker explicitly set to false permits borrowing the paired
+ * record's future reset. Legacy records without the marker are ineligible.
+ * Source quota records remain unchanged and absent pair records are ignored.
+ * @param {Object[]} quotas Canonical AGY quota records.
+ * @returns {Map<Object, number>} Quota objects mapped to paired future resets.
+ * @satisfies REQ-168
+ */
+function _buildAgyResetFallbacks(quotas) {
+    const fallbacks = new Map();
+    if (!Array.isArray(quotas))
+        return fallbacks;
+
+    const quotasByKey = new Map();
+    for (const quota of quotas) {
+        if (quota && typeof quota === 'object' &&
+            typeof quota.quota_key === 'string' && !quotasByKey.has(quota.quota_key)) {
+            quotasByKey.set(quota.quota_key, quota);
+        }
+    }
+
+    const now = Date.now();
+    for (const [firstKey, secondKey] of [
+        ['gemini_five_hour', 'claude_gpt_five_hour'],
+        ['gemini_weekly', 'claude_gpt_weekly'],
+    ]) {
+        const firstQuota = quotasByKey.get(firstKey);
+        const secondQuota = quotasByKey.get(secondKey);
+        if (!firstQuota || !secondQuota)
+            continue;
+
+        const firstResetMs = firstQuota.reset_at_epoch_ms;
+        const secondResetMs = secondQuota.reset_at_epoch_ms;
+        const firstIsFuture = Number.isFinite(firstResetMs) && firstResetMs > now;
+        const secondIsFuture = Number.isFinite(secondResetMs) && secondResetMs > now;
+        if (!firstIsFuture && _isAgyResetMissing(firstQuota) && secondIsFuture)
+            fallbacks.set(firstQuota, secondResetMs);
+        if (!secondIsFuture && _isAgyResetMissing(secondQuota) && firstIsFuture)
+            fallbacks.set(secondQuota, firstResetMs);
+    }
+    return fallbacks;
+}
+
+/**
  * @brief Normalize `enabled_providers` JSON section for extension state.
  * @details Builds one provider-keyed boolean map for all known providers.
  * Missing keys normalize to `true` for backward compatibility with CLI JSON
@@ -1670,6 +1727,7 @@ class AIBarIndicator extends PanelMenu.Button {
             const agyBars = Array.isArray(card.agyQuotaBars) ? card.agyQuotaBars : [];
             const agyBarData = [];
             const agyProgressClass = _getProviderProgressClass('agy');
+            const agyResetFallbacks = _buildAgyResetFallbacks(agyQuotas);
             for (let i = 0; i < agyBars.length; i++) {
                 const bar = agyBars[i];
                 const quota = agyQuotas[i];
@@ -1685,7 +1743,10 @@ class AIBarIndicator extends PanelMenu.Button {
                 bar.label.set_text(quotaLabel);
                 bar.pctLabel.set_text(`${quotaPercentage.toFixed(1)}%`);
                 bar.barFill.style_class = `aibar-progress-fill ${agyProgressClass}`;
-                _setQuotaResetLabel(bar.resetLabel, quota.reset_at_epoch_ms, 'Resets in:');
+                const resetMs = agyResetFallbacks.has(quota)
+                    ? agyResetFallbacks.get(quota)
+                    : quota.reset_at_epoch_ms;
+                _setQuotaResetLabel(bar.resetLabel, resetMs, 'Resets in:');
                 const pctValue = quotaPercentage;
                 GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                     _applyProgressFillGeometry(bar.barFill, bar.barBg, pctValue);

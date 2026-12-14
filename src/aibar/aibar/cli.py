@@ -4104,7 +4104,9 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     `AntigravityProvider.canonicalize_quota_records(...)`, then renders
     Gemini/Claude 5h rows, Gemini/Claude 7d rows, and `A 7d` last. Each
     available future reset remains below its source quota row, including when
-    paired rows have identical timestamps.
+    paired rows have identical timestamps. A future reset is reused for a
+    paired quota only when `reset_at_source_nonempty` is explicitly false;
+    legacy rows without the marker do not inherit timers.
     Cached legacy labels remain canonicalized, the generic `Usage:` prefix is
     omitted, and fixed-width AGY progress bars use verbatim labels. Complexity
     O(Q log Q). Side effects: none.
@@ -4123,7 +4125,7 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     quotas = AntigravityProvider.canonicalize_quota_records(quotas)
     now = datetime.now(UTC)
 
-    def append_quota(quota: dict) -> None:
+    def append_quota(quota: dict, reset_at_epoch_ms: object) -> None:
         label = (
             quota.get("label")
             or quota.get("quota_key")
@@ -4137,10 +4139,29 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
             f"{label} {_progress_bar(percentage_value, ProviderName.AGY)}"
             f" {percentage_value:.1f}%"
         )
-        reset_at = _quota_reset_from_epoch_ms(quota.get("reset_at_epoch_ms"))
+        reset_at = _quota_reset_from_epoch_ms(reset_at_epoch_ms)
         if reset_at is not None and reset_at > now:
             duration = _format_reset_duration((reset_at - now).total_seconds())
             lines.append(f"Resets in: {duration}")
+
+    def reset_field_is_missing(quota: dict) -> bool:
+        reset_value = quota.get("reset_at_epoch_ms")
+        return quota.get("reset_at_source_nonempty") is False and (
+            reset_value is None
+            or isinstance(reset_value, str) and not reset_value.strip()
+        )
+
+    def reset_for_display(quota: dict, paired_quotas: list[dict]) -> object:
+        reset_value = quota.get("reset_at_epoch_ms")
+        reset_at = _quota_reset_from_epoch_ms(reset_value)
+        if reset_at is not None or not reset_field_is_missing(quota):
+            return reset_value
+        for paired_quota in paired_quotas:
+            paired_reset_value = paired_quota.get("reset_at_epoch_ms")
+            paired_reset_at = _quota_reset_from_epoch_ms(paired_reset_value)
+            if paired_reset_at is not None and paired_reset_at > now:
+                return paired_reset_value
+        return reset_value
 
     quotas_by_key: dict[str, list[dict]] = {}
     unkeyed_quotas: list[dict] = []
@@ -4159,19 +4180,35 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
         ("argon_weekly",),
     )
     for quota_group in quota_groups:
+        grouped_by_key: dict[str, list[dict]] = {}
         grouped_quotas: list[dict] = []
         for quota_key in quota_group:
-            grouped_quotas.extend(quotas_by_key.pop(quota_key, []))
+            keyed_quotas = quotas_by_key.pop(quota_key, [])
+            grouped_by_key[quota_key] = keyed_quotas
+            grouped_quotas.extend(keyed_quotas)
         if not grouped_quotas:
             continue
-        for quota in grouped_quotas:
-            append_quota(quota)
+        if len(quota_group) == 2:
+            first_key, second_key = quota_group
+            for quota in grouped_by_key[first_key]:
+                append_quota(
+                    quota,
+                    reset_for_display(quota, grouped_by_key[second_key]),
+                )
+            for quota in grouped_by_key[second_key]:
+                append_quota(
+                    quota,
+                    reset_for_display(quota, grouped_by_key[first_key]),
+                )
+        else:
+            for quota in grouped_quotas:
+                append_quota(quota, quota.get("reset_at_epoch_ms"))
 
     for remaining_quotas in quotas_by_key.values():
         for quota in remaining_quotas:
-            append_quota(quota)
+            append_quota(quota, quota.get("reset_at_epoch_ms"))
     for quota in unkeyed_quotas:
-        append_quota(quota)
+        append_quota(quota, quota.get("reset_at_epoch_ms"))
     return lines
 
 

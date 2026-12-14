@@ -292,17 +292,21 @@ class AntigravityProvider(BaseProvider):
     @staticmethod
     def _find_quota_values(
         rows: list[list[str]], group: str, field: str
-    ) -> tuple[float, int | None] | None:
+    ) -> tuple[float, int | None, bool] | None:
         """
         @brief Read the remaining percentage and optional reset from one TSV row.
-        @details Keep the first matching percentage even if its reset is invalid.
+        @details Keep the first matching percentage, preserve whether the
+        optional reset column is non-empty, and emit epoch milliseconds only
+        for a valid timezone-aware ISO 8601 reset.
         @param rows {list[list[str]]} Parsed TSV rows.
         @param group {str} Expected group column value.
         @param field {str} Expected field column value.
-        @return {tuple | None} Remaining percentage and optional epoch milliseconds.
+        @return {tuple | None} Remaining percentage, optional epoch milliseconds,
+        and whether the source reset column is non-empty.
         @satisfies REQ-158
         @satisfies REQ-162
         @satisfies REQ-164
+        @satisfies REQ-168
         """
         for parts in rows:
             if parts[0] != group or parts[1] != field:
@@ -312,14 +316,15 @@ class AntigravityProvider(BaseProvider):
                 continue
             remaining = float(match.group(0)[:-1])
             reset_ms = None
-            if len(parts) >= 4 and parts[3]:
+            reset_source_nonempty = len(parts) >= 4 and bool(parts[3].strip())
+            if reset_source_nonempty:
                 try:
                     reset = datetime.fromisoformat(parts[3])
                     if reset.tzinfo is not None:
                         reset_ms = int(reset.timestamp() * 1000)
-                except ValueError:
+                except (OverflowError, OSError, ValueError):
                     pass
-            return remaining, reset_ms
+            return remaining, reset_ms, reset_source_nonempty
         return None
 
     @classmethod
@@ -330,7 +335,10 @@ class AntigravityProvider(BaseProvider):
         specification onto the parsed rows in `_QUOTA_SPECS` order, clamps each
         remaining percentage to `[0.0, 100.0]`, normalizes the used percentage
         as `100.0 - remaining`, and omits quotas whose rows are missing so no
-        quota values are fabricated. The emitted record order is window-paired:
+        quota values are fabricated. Each record stores
+        `reset_at_source_nonempty` so an empty reset remains distinguishable
+        from malformed non-empty source text after JSON/cache round-trips. The
+        emitted record order is window-paired:
         Gemini Models 5h, Claude and GPT models 5h, Gemini Models 7d, Claude
         and GPT models 7d, then `A 7d` (REQ-278).
         @param output {str} ANSI-stripped CLI output text.
@@ -341,6 +349,7 @@ class AntigravityProvider(BaseProvider):
         @satisfies REQ-162
         @satisfies REQ-163
         @satisfies REQ-164
+        @satisfies REQ-168
         @satisfies REQ-278
         """
         rows = cls._parse_tsv_rows(output)
@@ -349,13 +358,14 @@ class AntigravityProvider(BaseProvider):
             values = cls._find_quota_values(rows, group, field)
             if values is None:
                 continue
-            remaining, reset_ms = values
+            remaining, reset_ms, reset_source_nonempty = values
             remaining = max(0.0, min(100.0, remaining))
             quota = {
                 "quota_key": quota_key,
                 "label": label,
                 "remaining_percent": remaining,
                 "percentage": 100.0 - remaining,
+                "reset_at_source_nonempty": reset_source_nonempty,
             }
             if reset_ms is not None:
                 quota["reset_at_epoch_ms"] = reset_ms
