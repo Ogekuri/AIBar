@@ -85,5 +85,6 @@ const sharedBars = sharedQuotas.map(() => ({
 card.agyQuotaBars = sharedBars;
 indicator._populateProviderCard(card, 'agy', {raw: {agy_quotas: sharedQuotas}});
 assert.deepEqual(sharedBars.map(bar => bar.resetLabel.text),
-    ['', 'Resets in: 1h 2m', '', 'Resets in: 1d 0h 0m', '']);
-assert.deepEqual(sharedBars.map(bar => bar.resetLabel.visible), [false, true, false, true, false]);
+    ['Resets in: 1h 2m', 'Resets in: 1h 2m',
+        'Resets in: 1d 0h 0m', 'Resets in: 1d 0h 0m', '']);
+assert.deepEqual(sharedBars.map(bar => bar.resetLabel.visible), [true, true, true, true, false]);

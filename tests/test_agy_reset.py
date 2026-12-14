@@ -72,10 +72,10 @@ def test_agy_reset_cache_and_cli() -> None:
         ]
 
 
-def test_agy_matching_resets_render_once_after_window_pair() -> None:
-    """@brief Share a countdown after model rows with matching resets.
-    @details Paired quotas with identical future timestamps render two usage
-    rows followed by one countdown in both windows.
+def test_agy_matching_resets_render_under_each_quota_row() -> None:
+    """@brief Keep equal reset countdowns under their source quota rows.
+    @details Paired quotas with identical future timestamps render each usage
+    row followed by its own countdown in both windows.
     @return {None} No return value.
     @satisfies REQ-168, REQ-278, TST-064
     """
@@ -88,12 +88,14 @@ def test_agy_matching_resets_render_once_after_window_pair() -> None:
         lines = cli._build_agy_quota_lines(result)
 
     assert lines[0].startswith("Gemini Models Usage:   5h")  # nosec B101
-    assert lines[1].startswith("Claude and GPT models: 5h")  # nosec B101
-    assert lines[2] == "Resets in: 1h 2m"  # nosec B101
-    assert lines[3].startswith("Gemini Models Usage:   7d")  # nosec B101
-    assert lines[4].startswith("Claude and GPT models: 7d")  # nosec B101
+    assert lines[1] == "Resets in: 1h 2m"  # nosec B101
+    assert lines[2].startswith("Claude and GPT models: 5h")  # nosec B101
+    assert lines[3] == "Resets in: 1h 2m"  # nosec B101
+    assert lines[4].startswith("Gemini Models Usage:   7d")  # nosec B101
     assert lines[5] == "Resets in: 1d 0h 0m"  # nosec B101
-    assert lines[6].startswith("A 7d ")  # nosec B101
+    assert lines[6].startswith("Claude and GPT models: 7d")  # nosec B101
+    assert lines[7] == "Resets in: 1d 0h 0m"  # nosec B101
+    assert lines[8].startswith("A 7d ")  # nosec B101
 
 
 def test_agy_distinct_resets_render_under_each_quota_row() -> None:

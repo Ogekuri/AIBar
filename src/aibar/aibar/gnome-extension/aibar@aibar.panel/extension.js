@@ -1670,25 +1670,6 @@ class AIBarIndicator extends PanelMenu.Button {
             const agyBars = Array.isArray(card.agyQuotaBars) ? card.agyQuotaBars : [];
             const agyBarData = [];
             const agyProgressClass = _getProviderProgressClass('agy');
-            const sharedAgyResetLabels = new Map();
-            for (const [firstKey, secondKey] of [
-                ['gemini_five_hour', 'claude_gpt_five_hour'],
-                ['gemini_weekly', 'claude_gpt_weekly'],
-            ]) {
-                const firstQuota = agyQuotas.find(quota => quota.quota_key === firstKey);
-                const secondQuota = agyQuotas.find(quota => quota.quota_key === secondKey);
-                if (!firstQuota || !secondQuota)
-                    continue;
-                const firstResetMs = firstQuota.reset_at_epoch_ms;
-                const secondResetMs = secondQuota.reset_at_epoch_ms;
-                const firstHasReset = Number.isFinite(firstResetMs);
-                const secondHasReset = Number.isFinite(secondResetMs);
-                if (firstHasReset && secondHasReset &&
-                    firstResetMs === secondResetMs && firstResetMs > Date.now()) {
-                    sharedAgyResetLabels.set(firstKey, null);
-                    sharedAgyResetLabels.set(secondKey, firstResetMs);
-                }
-            }
             for (let i = 0; i < agyBars.length; i++) {
                 const bar = agyBars[i];
                 const quota = agyQuotas[i];
@@ -1704,10 +1685,7 @@ class AIBarIndicator extends PanelMenu.Button {
                 bar.label.set_text(quotaLabel);
                 bar.pctLabel.set_text(`${quotaPercentage.toFixed(1)}%`);
                 bar.barFill.style_class = `aibar-progress-fill ${agyProgressClass}`;
-                const resetMs = sharedAgyResetLabels.has(quota.quota_key)
-                    ? sharedAgyResetLabels.get(quota.quota_key)
-                    : quota.reset_at_epoch_ms;
-                _setQuotaResetLabel(bar.resetLabel, resetMs, 'Resets in:');
+                _setQuotaResetLabel(bar.resetLabel, quota.reset_at_epoch_ms, 'Resets in:');
                 const pctValue = quotaPercentage;
                 GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                     _applyProgressFillGeometry(bar.barFill, bar.barBg, pctValue);

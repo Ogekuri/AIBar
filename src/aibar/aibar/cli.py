@@ -4102,9 +4102,9 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     @brief Build window-paired Antigravity usage rows and reset countdowns.
     @details Reconciles `raw.agy_quotas` through
     `AntigravityProvider.canonicalize_quota_records(...)`, then renders
-    Gemini/Claude 5h rows, Gemini/Claude 7d rows, and `A 7d` last. Matching
-    future timestamps in a model pair produce one countdown after both rows;
-    distinct or one-sided future timestamps remain below their own quota rows.
+    Gemini/Claude 5h rows, Gemini/Claude 7d rows, and `A 7d` last. Each
+    available future reset remains below its source quota row, including when
+    paired rows have identical timestamps.
     Cached legacy labels remain canonicalized, the generic `Usage:` prefix is
     omitted, and fixed-width AGY progress bars use verbatim labels. Complexity
     O(Q log Q). Side effects: none.
@@ -4123,7 +4123,7 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     quotas = AntigravityProvider.canonicalize_quota_records(quotas)
     now = datetime.now(UTC)
 
-    def append_quota(quota: dict, include_reset: bool = True) -> None:
+    def append_quota(quota: dict) -> None:
         label = (
             quota.get("label")
             or quota.get("quota_key")
@@ -4137,8 +4137,6 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
             f"{label} {_progress_bar(percentage_value, ProviderName.AGY)}"
             f" {percentage_value:.1f}%"
         )
-        if not include_reset:
-            return
         reset_at = _quota_reset_from_epoch_ms(quota.get("reset_at_epoch_ms"))
         if reset_at is not None and reset_at > now:
             duration = _format_reset_duration((reset_at - now).total_seconds())
@@ -4166,25 +4164,6 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
             grouped_quotas.extend(quotas_by_key.pop(quota_key, []))
         if not grouped_quotas:
             continue
-        if len(quota_group) == 2 and len(grouped_quotas) == 2:
-            first_reset = _quota_reset_from_epoch_ms(
-                grouped_quotas[0].get("reset_at_epoch_ms")
-            )
-            second_reset = _quota_reset_from_epoch_ms(
-                grouped_quotas[1].get("reset_at_epoch_ms")
-            )
-            if (
-                first_reset is not None
-                and first_reset == second_reset
-                and first_reset > now
-            ):
-                for quota in grouped_quotas:
-                    append_quota(quota, include_reset=False)
-                duration = _format_reset_duration(
-                    (first_reset - now).total_seconds()
-                )
-                lines.append(f"Resets in: {duration}")
-                continue
         for quota in grouped_quotas:
             append_quota(quota)
 
