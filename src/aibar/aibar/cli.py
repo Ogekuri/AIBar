@@ -4102,9 +4102,10 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     @brief Build window-paired Antigravity usage rows and reset countdowns.
     @details Reconciles `raw.agy_quotas` through
     `AntigravityProvider.canonicalize_quota_records(...)`, then renders
-    Gemini/Claude 5h rows, Gemini/Claude 7d rows, and `A 7d` last. Matching
-    future reset timestamps in a model pair produce one countdown after both
-    rows; otherwise each valid future countdown stays below its quota row.
+    Gemini/Claude 5h rows, Gemini/Claude 7d rows, and `A 7d` last. A sole
+    future timestamp or matching future timestamps in a model pair produce
+    one countdown after both rows; distinct future timestamps remain below
+    their respective quota rows.
     Cached legacy labels remain canonicalized, the generic `Usage:` prefix is
     omitted, and fixed-width AGY progress bars use verbatim labels. Complexity
     O(Q log Q). Side effects: none.
@@ -4173,15 +4174,22 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
             second_reset = _quota_reset_from_epoch_ms(
                 grouped_quotas[1].get("reset_at_epoch_ms")
             )
+            shared_reset = None
+            if first_reset is not None and second_reset is not None:
+                if first_reset == second_reset:
+                    shared_reset = first_reset
+            elif first_reset is not None:
+                shared_reset = first_reset
+            elif second_reset is not None:
+                shared_reset = second_reset
             if (
-                first_reset is not None
-                and first_reset == second_reset
-                and first_reset > now
+                shared_reset is not None
+                and shared_reset > now
             ):
                 for quota in grouped_quotas:
                     append_quota(quota, include_reset=False)
                 duration = _format_reset_duration(
-                    (first_reset - now).total_seconds()
+                    (shared_reset - now).total_seconds()
                 )
                 lines.append(f"Resets in: {duration}")
                 continue
