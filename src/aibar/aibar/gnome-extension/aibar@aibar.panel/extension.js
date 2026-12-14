@@ -1677,14 +1677,20 @@ class AIBarIndicator extends PanelMenu.Button {
             ]) {
                 const firstQuota = agyQuotas.find(quota => quota.quota_key === firstKey);
                 const secondQuota = agyQuotas.find(quota => quota.quota_key === secondKey);
-                const resetMs = firstQuota && firstQuota.reset_at_epoch_ms;
-                if (
-                    Number.isFinite(resetMs) &&
-                    resetMs === (secondQuota && secondQuota.reset_at_epoch_ms) &&
-                    resetMs > Date.now()
-                ) {
+                if (!firstQuota || !secondQuota)
+                    continue;
+                const firstResetMs = firstQuota.reset_at_epoch_ms;
+                const secondResetMs = secondQuota.reset_at_epoch_ms;
+                const firstHasReset = Number.isFinite(firstResetMs);
+                const secondHasReset = Number.isFinite(secondResetMs);
+                let sharedResetMs = null;
+                if (firstHasReset && secondHasReset && firstResetMs === secondResetMs)
+                    sharedResetMs = firstResetMs;
+                else if (firstHasReset !== secondHasReset)
+                    sharedResetMs = firstHasReset ? firstResetMs : secondResetMs;
+                if (Number.isFinite(sharedResetMs) && sharedResetMs > Date.now()) {
                     sharedAgyResetLabels.set(firstKey, null);
-                    sharedAgyResetLabels.set(secondKey, resetMs);
+                    sharedAgyResetLabels.set(secondKey, sharedResetMs);
                 }
             }
             for (let i = 0; i < agyBars.length; i++) {

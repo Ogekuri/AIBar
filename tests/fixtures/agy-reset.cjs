@@ -44,8 +44,8 @@ for (const key of ['updateAtLabel', 'errorLabel', 'progressContainer', 'progress
 
 indicator._populateProviderCard(card, 'agy', {raw: {agy_quotas: quotas}});
 assert.deepEqual(bars.map(bar => bar.resetLabel.text),
-    ['Resets in: 1h 2m', '', 'Resets in: 1d 0h 0m', '', '']);
-assert.deepEqual(bars.map(bar => bar.resetLabel.visible), [true, false, true, false, false]);
+    ['', 'Resets in: 1h 2m', '', 'Resets in: 1d 0h 0m', '']);
+assert.deepEqual(bars.map(bar => bar.resetLabel.visible), [false, true, false, true, false]);
 
 const sharedQuotas = quotas.map(quota => ({...quota}));
 for (const quota of sharedQuotas) {
