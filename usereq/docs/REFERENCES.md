@@ -62,7 +62,7 @@ from aibar.cli import main
 
 ---
 
-# cli.py | Python | 5832L | 147 symbols | 31 imports | 270 comments
+# cli.py | Python | 5878L | 148 symbols | 31 imports | 270 comments
 > Path: `src/aibar/aibar/cli.py`
 - @brief Command-line interface for aibar.
 - @details Defines command parsing, provider dispatch, formatted output, setup helpers, login flows, and UI launch hooks.
@@ -1214,16 +1214,18 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-137
 - @satisfies REQ-140
 
-### fn `def _build_agy_quota_lines(result: ProviderResult) -> list[str]` `priv` (L4100-4150)
-- @brief Build Antigravity usage rows followed by available reset countdowns.
-- @details Projects the `raw.agy_quotas` array into one `<stored label> <progress_bar> <percent>%` row per quota after reconciling the records through `AntigravityProvider.canonicalize_quota_records(...)`, so cached payloads written before the model-family label format render the canonical REQ-278 render order with the REQ-159/REQ-160 model-family labels. The generic `Usage:` prefix is intentionally omitted because each stored label already carries the model-family description and the quota window token (REQ-279). Quotas without a parseable percentage normalize to `0.0%`. Rows delegate bar rendering to `_progress_bar(...)` so Antigravity renders the standard fixed-width bracketed progress bar like the other bar providers. Quota labels render verbatim (REQ-168) with the round-trip-safe `quota_key` fallback and a `Quota` terminal fallback.
+### fn `def _build_agy_quota_lines(result: ProviderResult) -> list[str]` `priv` (L4100-4196)
+- @brief Build window-paired Antigravity usage rows and reset countdowns.
+- @details Reconciles `raw.agy_quotas` through `AntigravityProvider.canonicalize_quota_records(...)`, then renders Gemini/Claude 5h rows, Gemini/Claude 7d rows, and `A 7d` last. Matching future reset timestamps in a model pair produce one countdown after both rows; otherwise each valid future countdown stays below its quota row. Cached legacy labels remain canonicalized, the generic `Usage:` prefix is omitted, and fixed-width AGY progress bars use verbatim labels. Complexity O(Q log Q). Side effects: none.
 - @param result {ProviderResult} Antigravity provider result.
 - @return {list[str]} Ordered quota usage detail lines.
 - @satisfies REQ-168
 - @satisfies REQ-278
 - @satisfies REQ-279
 
-### fn `def _build_deepseek_balance_lines(result: ProviderResult) -> list[str]` `priv` (L4153-4227)
+### fn `def append_quota(quota: dict, include_reset: bool = True) -> None` (L4126-4145)
+
+### fn `def _build_deepseek_balance_lines(result: ProviderResult) -> list[str]` `priv` (L4199-4273)
 - @brief Build DeepSeek monetary balance rows for CLI text panels.
 - @details Projects `metrics.remaining` into one `Balance: <currency_symbol><value>` row rendered in bold bright white, then appends `Topped up: <currency_symbol><topped_up_balance>` and `Granted: <currency_symbol><granted_balance>` from the preferred `raw.deepseek_balance_infos[0]` record when those values are finite (REQ-251). The DeepSeek balance API exposes no quota, percentage, request, token, or spend basis, so no `Usage:`, progress-bar, `Requests`, `Tokens`, `Spent`, or `Cost` row is produced (REQ-246, REQ-252). Additional normalized `raw.deepseek_balance_infos` records are appended as `Balance (<currency>): <currency_symbol><value>` rows so multi-currency accounts stay visible without re-parsing API strings.
 - @param result {ProviderResult} DeepSeek provider result.
@@ -1233,7 +1235,7 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-251
 - @satisfies REQ-252
 
-### fn `def _build_result_panel(name: ProviderName, result: ProviderResult, label: str | None = None, freshness_state: IdleTimeState | None = None,) -> tuple[str, list[str]]` `priv` (L4230-4534)
+### fn `def _build_result_panel(name: ProviderName, result: ProviderResult, label: str | None = None, freshness_state: IdleTimeState | None = None,) -> tuple[str, list[str]]` `priv` (L4276-4580)
 - @brief Build one provider panel title/body payload for CLI text rendering.
 - @details Formats deterministic panel lines for one provider/window result and preserves provider-specific metrics/error rendering rules used by `show`. `FAIL` states emit `Status: FAIL`, `Reason: <reason>`, and `Updated/Next` separated by blank lines. `OK` states emit `Status: OK` first, render `agy/openrouter/copilot/codex` usage rows as `Usage: <window> <progress_bar> <percent>%`, render `openai/geminiai` usage rows as `Usage: <window> <percent>%`, render `deepseek` as monetary balance rows only (`Balance: <currency_symbol><remaining>`), default OpenRouter usage display to `0.0%` when quota inputs are unavailable so the CLI stays aligned with GNOME single-window progress-bar behavior, do not emit `Window <window>` headings, insert one blank separator between Copilot `Remaining credits` and `Cost` rows, and end with one right-aligned freshness line. OpenRouter `OK` blocks render the currency-symbol-prefixed key rows `Key limit (30d)`, `Key spent (30d)`, and `Key remaining (30d)` followed by the account rows `Account remaining credit`, `Account usage (all-time)`, and `Account spent (all-time)` after one blank separator, each omitted when its value is absent (REQ-269, REQ-273, REQ-275, REQ-277), and MUST NOT render `Requests`/`Tokens` rows because the key API exposes no request/token counters (REQ-155).
 - @param name {ProviderName} Provider name enum value.
@@ -1263,14 +1265,14 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-245
 - @satisfies REQ-246
 
-### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4537-4562)
+### fn `def _format_billing_service_descriptions(services: list[object]) -> str | None` `priv` (L4583-4608)
 - @brief Build human-readable GeminiAI billing service summary.
 - @details Extracts ordered `service_description` values from billing service entries and returns all valid names in source order as one comma-separated summary string.
 - @param services {list[object]} Billing service entries from GeminiAI raw billing payload.
 - @return {str | None} Comma-separated service names summary without surrounding parentheses, or `None` when no valid names exist.
 - @satisfies REQ-106
 
-### fn `def _build_dual_window_section(window_label: str, detail_lines: list[str],) -> list[str]` `priv` (L4565-4580)
+### fn `def _build_dual_window_section(window_label: str, detail_lines: list[str],) -> list[str]` `priv` (L4611-4626)
 - @brief Build one labeled dual-window CLI section.
 - @details Prepends the raw window label (`5h` or `7d`) to the ordered detail lines for one dual-window provider section. The helper intentionally preserves duplicate metric text across sections so identical `Usage` or `Resets in` rows remain visible in both windows.
 - @param window_label {str} Window label text rendered as the section heading.
@@ -1278,7 +1280,7 @@ to preserve multi-line example formatting without text wrapping.
 - @return {list[str]} Section heading followed by the provided detail lines.
 - @satisfies REQ-002
 
-### fn `def _build_dual_window_panel(name: ProviderName, result_5h: ProviderResult, result_7d: ProviderResult, freshness_state: IdleTimeState | None = None,) -> tuple[str, list[str]]` `priv` (L4583-4690)
+### fn `def _build_dual_window_panel(name: ProviderName, result_5h: ProviderResult, result_7d: ProviderResult, freshness_state: IdleTimeState | None = None,) -> tuple[str, list[str]]` `priv` (L4629-4736)
 - @brief Build one grouped CLI panel for dual-window providers.
 - @details Produces one provider panel from `5h` and `7d` results while keeping explicit `5h` and `7d` section labels and preserving duplicate section content when both windows render identical metric text. `FAIL` states emit `Status: FAIL`, `Reason: <reason>`, and `Updated/Next` separated by blank lines. `OK` states emit `Status: OK` first, preserve usage rows formatted as `Usage: <window> <progress_bar> <percent>%`, avoid `Window <window>` headings, and append one trailing right-aligned freshness line.
 - @param name {ProviderName} Provider enum value.
@@ -1293,7 +1295,7 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-128
 - @satisfies REQ-129
 
-### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4693-4715)
+### fn `def _print_result(name: ProviderName, result, label: str | None = None) -> None` `priv` (L4739-4761)
 - @brief Render CLI text output for one provider result.
 - @details Formats provider-specific usage text, reset countdown, remaining credits, cost, requests, and token counts for one provider/window result. `openai/geminiai` usage rows omit progress bars while other providers keep existing bar rendering. Cost is formatted using `metrics.currency_symbol` (never hardcoded `$`).
 - @param name {ProviderName} Provider name enum value.
@@ -1309,13 +1311,13 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-131
 - @satisfies REQ-132
 
-### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4718-4731)
+### fn `def _format_reset_duration(seconds: float) -> str` `priv` (L4764-4777)
 - @brief Execute format reset duration.
 - @details Applies format reset duration logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @param seconds {float} Input parameter `seconds`.
 - @return {str} Function return value.
 
-### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4734-4764)
+### fn `def _progress_bar_layout(percent: float, width: int) -> tuple[int, int, int]` `priv` (L4780-4810)
 - @brief Compute fixed-width CLI progress-bar segment widths.
 - @details Normalizes `percent` to a non-negative finite value. Percentages up to `100` allocate provider-color fill plus empty cells. Percentages above `100` allocate one 100%-boundary marker cell and one over-limit segment scaled across the extra `0..100` range, clamped for larger values, and forced visible for any positive over-limit usage. Time complexity O(1). Space complexity O(1).
 - @param percent {float} Raw usage percentage.
@@ -1323,7 +1325,7 @@ to preserve multi-line example formatting without text wrapping.
 - @return {tuple[int, int, int]} Tuple `(base_width, over_limit_width, marker_width)`.
 - @satisfies REQ-122
 
-### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4767-4789)
+### fn `def _progress_bar(percent: float, provider_name: ProviderName, width: int = 20) -> str` `priv` (L4813-4835)
 - @brief Render one fixed-width CLI usage bar.
 - @details Uses provider-color fill for in-limit usage. Percentages above `100` preserve fixed bar width by rendering a bright-white `|` marker at the 100% boundary and a neutral shaded over-limit segment (`▓`) inside the same bar. Time complexity O(width). Space complexity O(width).
 - @param percent {float} Raw usage percentage.
@@ -1333,24 +1335,24 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-122
 - @satisfies REQ-128
 
-### fn `def doctor() -> None` (L4796-4849)
+### fn `def doctor() -> None` (L4842-4895)
 - @brief Execute doctor.
 - @details Applies doctor logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def env() -> None` (L4856-4862)
+### fn `def env() -> None` (L4902-4908)
 - @brief Execute env.
 - @details Applies env logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4865-4875)
+### fn `def _expand_user_home_path(raw_path: str) -> str` `priv` (L4911-4921)
 - @brief Expand home-directory references in one user-provided file path.
 - @details Resolves a leading `~` or `~user` segment through `os.path.expanduser` and `$HOME`-style variable references through `os.path.expandvars`, returning the resolved path text unchanged when no reference applies.
 - @param raw_path {str} Raw path text entered at the setup prompt.
 - @return {str} Path text with home-directory references resolved.
 - @satisfies REQ-265
 
-### fn `def setup() -> None` (L4882-5265)
+### fn `def setup() -> None` (L4928-5311)
 - @brief Execute setup.
 - @details Prompts dedicated provider-activation section first, then prompts `idle_delay_seconds`, `api_call_delay_milliseconds`, `api_call_timeout_milliseconds`, `default_retry_after_seconds`, `gnome_refresh_interval_seconds`, and `billing_data` in order, then prompts dedicated Copilot overage pricing field `copilot_extra_premium_request_cost` (USD/request), then prompts provider currency symbols including `geminiai` (choices: `$`, `£`, `€`, default `$`), then persists all values to `~/.config/aibar/config.json`. Final setup section configures logging flags (`log_enabled`, `debug_enabled`). GeminiAI credential source supports `skip`, `file`, and `paste`; the source accepts a Google service-account key JSON (field `type=service_account`, validated on `project_id`, `private_key`, and `client_email`) and persists the document verbatim to `~/.config/aibar/geminiai_service_account.json`. Also prompts for provider API keys and writes them to `~/.config/aibar/env`.
 - @return {None} Function return value.
@@ -1364,7 +1366,7 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-059
 - @satisfies REQ-257
 
-### fn `def login(provider: str | None) -> None` (L5281-5307)
+### fn `def login(provider: str | None) -> None` (L5327-5353)
 - @brief Execute provider login dispatch.
 - @details With `--provider`, executes the single provider login flow and prints diagnostics with non-zero exit for unsupported provider values. Without `--provider`, delegates to `_login_error_state_providers(...)` so only login-capable providers whose cached last-attempt status is `FAIL` are re-authenticated (the former default `copilot` fallback is removed).
 - @param provider {str | None} Optional provider selector (`copilot`, `geminiai`); `None` selects cached error-state providers.
@@ -1375,18 +1377,18 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _login_copilot() -> None` `priv` (L5310-5335)
+### fn `def _login_copilot() -> None` `priv` (L5356-5381)
 - @brief Execute login copilot.
 - @details Applies login copilot logic for AIBar runtime behavior with explicit input/output contracts and deterministic side effects.
 - @return {None} Function return value.
 
-### fn `def _login_geminiai() -> None` `priv` (L5338-5360)
+### fn `def _login_geminiai() -> None` `priv` (L5384-5406)
 - @brief Print the GeminiAI service-account authentication guidance.
 - @details GeminiAI authenticates exclusively through the service-account key JSON persisted by `aibar setup`; no interactive OAuth authorization flow exists, so the command prints an informational message and returns with exit status 0.
 - @return {None} Function return value.
 - @satisfies REQ-261
 
-### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5369-5396)
+### fn `def _select_login_error_providers() -> list[ProviderName]` `priv` (L5415-5442)
 - @brief Select login-capable providers whose cached last-attempt status is FAIL.
 - @details Reads `~/.cache/aibar/cache.json` through the locked `load_cli_cache` reader, extracts the canonical `status` section via `_cache_status_section(...)`, and returns one registry-ordered entry per login-capable provider carrying at least one cached window status with `result == "FAIL"`. Providers whose cached window statuses are all `OK` or absent are skipped (REQ-173). Missing, corrupt, or empty cache documents yield an empty selection.
 - @return {list[ProviderName]} Registry-ordered login-capable providers in error state.
@@ -1394,7 +1396,7 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-172
 - @satisfies REQ-173
 
-### fn `def _login_error_state_providers() -> None` `priv` (L5399-5442)
+### fn `def _login_error_state_providers() -> None` `priv` (L5445-5488)
 - @brief Re-authenticate login-capable providers currently in cached error state.
 - @details Selects cached `result=FAIL` login-capable providers via `_select_login_error_providers(...)`. An empty selection prints one informational message and returns with exit status 0 (REQ-174). Each selected provider executes its login flow sequentially in registry order (REQ-172); `SystemExit` raised by a failed flow and any flow exception are captured per provider so remaining providers still execute. When at least one flow fails, one `ClickException` forces a non-zero exit after all flows complete (REQ-175).
 - @return {None} Function return value.
@@ -1403,7 +1405,7 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-174
 - @satisfies REQ-175
 
-### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5445-5464)
+### fn `def _resolve_extension_target_dir() -> Path` `priv` (L5491-5510)
 - @brief Resolve the GNOME Shell extension installation target directory.
 - @details Returns `Path(AIBAR_EXT_TARGET_DIR)` when that environment override is set to a non-blank value, otherwise returns the module-level canonical target `~/.local/share/gnome-shell/extensions/aibar@aibar.panel` read at call time so per-test monkeypatching of `_EXT_TARGET_DIR` stays effective. The override lets isolated executions (unit-test suites, CI jobs) guarantee that no install/update/remove operation can mutate the developer's real extension directory (REQ-026, REQ-081).
 - @return {Path} Absolute extension target directory candidate.
@@ -1412,7 +1414,7 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-026
 - @satisfies REQ-081
 
-### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5467-5505)
+### fn `def _validate_extension_metadata(metadata_path: Path) -> str | None` `priv` (L5513-5551)
 - @brief Validate one GNOME Shell extension `metadata.json` document.
 - @details Decodes `metadata_path` as UTF-8 JSON and enforces the GNOME Shell load contract: the root node MUST be a JSON object, `uuid` MUST be a non-empty string, and `shell-version` MUST be a non-empty array of non-empty strings. Every failure mode (missing file, unreadable file, invalid JSON, contract violation) returns one deterministic diagnostic instead of raising, so `gnome_install` can abort before `os.makedirs`, `shutil.copy2`, `gnome-extensions disable`, or `gnome-extensions enable` execute. This prevents a source tree with placeholder metadata (`{}`) from overwriting a valid installed extension and making it unloadable (REQ-027, REQ-029).
 - @param metadata_path {Path} Candidate extension metadata file path.
@@ -1422,20 +1424,20 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-027
 - @satisfies REQ-030
 
-### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5508-5518)
+### fn `def _resolve_extension_source_dir() -> Path` `priv` (L5554-5564)
 - @brief Resolve GNOME extension source directory from within the `aibar` package.
 - @details Uses `Path(__file__).resolve().parent` to locate the `aibar` package directory, then appends `gnome-extension/<UUID>/`. Works in development (editable install), wheel-installed, and `uv tool install` layouts because the extension directory resides inside the `aibar` Python package subtree.
 - @return {Path} Absolute path to the extension source directory.
 - @satisfies REQ-025, REQ-083
 
-### fn `def _read_extension_state_token(info_stdout: str) -> str | None` `priv` (L5521-5537)
+### fn `def _read_extension_state_token(info_stdout: str) -> str | None` `priv` (L5567-5583)
 - @brief Extract the uppercase state token from `gnome-extensions info` output.
 - @details Scans the decoded stdout lines of one `gnome-extensions info <uuid>` probe for the first `State:` label and returns its uppercase normalized value (for example `ACTIVE`, `INACTIVE`, `ERROR`); returns None when no `State:` line exists. Complexity O(L) over stdout lines L; space O(1).
 - @param info_stdout {str} Decoded stdout of one `gnome-extensions info` probe.
 - @return {str | None} Uppercase state token, or None when the label is absent.
 - @satisfies REQ-032
 
-### fn `def _wait_for_extension_state_inactive(timeout_seconds: float, poll_interval_seconds: float) -> bool` `priv` (L5540-5587)
+### fn `def _wait_for_extension_state_inactive(timeout_seconds: float, poll_interval_seconds: float) -> bool` `priv` (L5586-5633)
 - @brief Block until GNOME Shell reports the AIBar extension no longer ACTIVE.
 - @details `gnome-extensions disable` returns before GNOME Shell finishes the asynchronous disable transition (Shell 45+ unloads the extension after the CLI reply), so an immediate re-enable request can arrive while the extension is still DISABLING and be dropped, leaving the extension unloaded after `--upgrade`. This poller executes `gnome-extensions info <uuid>` probes every `poll_interval_seconds` until the probed state token differs from `ACTIVE` (for example `INACTIVE`), or until `timeout_seconds` elapse. Returns True (settled, nothing to wait for) when the `gnome-extensions` binary is absent, when the info probe exits non-zero (extension unknown to Shell), or when a probe process cannot be spawned; returns False on timeout so the caller can emit a warning and continue the update flow. Complexity O(T/P * L) over timeout T, poll interval P, and stdout lines L; space O(1).
 - @param timeout_seconds {float} Upper bound for the settlement wait.
@@ -1446,7 +1448,7 @@ to preserve multi-line example formatting without text wrapping.
 - @satisfies REQ-032
 - @satisfies REQ-099
 
-### fn `def gnome_install() -> None` (L5600-5746)
+### fn `def gnome_install() -> None` (L5646-5792)
 - @brief Install or update the AIBar GNOME Shell extension to the user's local extensions directory.
 - @details Resolves extension source from the installed package path, validates source directory contains `metadata.json` and is non-empty, validates the metadata document against the GNOME Shell load contract (`uuid`, `shell-version`) before any target mutation, then executes one of two flows: install flow (`target` absent) creates target and copies files before enabling extension; update flow (`target` present) disables extension, waits for the asynchronous Shell-side disable transition to settle before copying files, then enables extension. The target directory resolves through `_resolve_extension_target_dir`, so an `AIBAR_EXT_TARGET_DIR` override keeps isolated executions away from the real user extension directory. Update flow masks non-zero disable outcomes caused by missing extension and continues. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1454,7 +1456,7 @@ to preserve multi-line example formatting without text wrapping.
 - @see _validate_extension_metadata
 - @satisfies PRJ-008, REQ-025, REQ-026, REQ-027, REQ-028, REQ-029, REQ-030, REQ-032, REQ-099
 
-### fn `def gnome_uninstall() -> None` (L5758-5828)
+### fn `def gnome_uninstall() -> None` (L5804-5874)
 - @brief Remove the AIBar GNOME Shell extension from the user's local extensions directory.
 - @details Disables the extension via `gnome-extensions disable`, then removes the entire extension directory resolved by `_resolve_extension_target_dir` (canonical `~/.local/share/gnome-shell/extensions/aibar@aibar.panel/`, overridable through `AIBAR_EXT_TARGET_DIR`). Exits with code 1 if the extension directory does not exist. Produces colored Click-styled terminal output for all status messages.
 - @return {None} Function return value.
@@ -1585,32 +1587,33 @@ to preserve multi-line example formatting without text wrapping.
 |`_quota_reset_from_epoch_ms`|fn|priv|4003-4016|def _quota_reset_from_epoch_ms(epoch_ms: object) -> datet...|
 |`_coerce_zai_quota_reset_at`|fn|priv|4019-4049|def _coerce_zai_quota_reset_at(quota: dict[str, object]) ...|
 |`_build_zai_quota_lines`|fn|priv|4052-4097|def _build_zai_quota_lines(result: ProviderResult) -> lis...|
-|`_build_agy_quota_lines`|fn|priv|4100-4150|def _build_agy_quota_lines(result: ProviderResult) -> lis...|
-|`_build_deepseek_balance_lines`|fn|priv|4153-4227|def _build_deepseek_balance_lines(result: ProviderResult)...|
-|`_build_result_panel`|fn|priv|4230-4534|def _build_result_panel(name: ProviderName, result: Provi...|
-|`_format_billing_service_descriptions`|fn|priv|4537-4562|def _format_billing_service_descriptions(services: list[o...|
-|`_build_dual_window_section`|fn|priv|4565-4580|def _build_dual_window_section(window_label: str, detail_...|
-|`_build_dual_window_panel`|fn|priv|4583-4690|def _build_dual_window_panel(name: ProviderName, result_5...|
-|`_print_result`|fn|priv|4693-4715|def _print_result(name: ProviderName, result, label: str ...|
-|`_format_reset_duration`|fn|priv|4718-4731|def _format_reset_duration(seconds: float) -> str|
-|`_progress_bar_layout`|fn|priv|4734-4764|def _progress_bar_layout(percent: float, width: int) -> t...|
-|`_progress_bar`|fn|priv|4767-4789|def _progress_bar(percent: float, provider_name: Provider...|
-|`doctor`|fn|pub|4796-4849|def doctor() -> None|
-|`env`|fn|pub|4856-4862|def env() -> None|
-|`_expand_user_home_path`|fn|priv|4865-4875|def _expand_user_home_path(raw_path: str) -> str|
-|`setup`|fn|pub|4882-5265|def setup() -> None|
-|`login`|fn|pub|5281-5307|def login(provider: str | None) -> None|
-|`_login_copilot`|fn|priv|5310-5335|def _login_copilot() -> None|
-|`_login_geminiai`|fn|priv|5338-5360|def _login_geminiai() -> None|
-|`_select_login_error_providers`|fn|priv|5369-5396|def _select_login_error_providers() -> list[ProviderName]|
-|`_login_error_state_providers`|fn|priv|5399-5442|def _login_error_state_providers() -> None|
-|`_resolve_extension_target_dir`|fn|priv|5445-5464|def _resolve_extension_target_dir() -> Path|
-|`_validate_extension_metadata`|fn|priv|5467-5505|def _validate_extension_metadata(metadata_path: Path) -> ...|
-|`_resolve_extension_source_dir`|fn|priv|5508-5518|def _resolve_extension_source_dir() -> Path|
-|`_read_extension_state_token`|fn|priv|5521-5537|def _read_extension_state_token(info_stdout: str) -> str ...|
-|`_wait_for_extension_state_inactive`|fn|priv|5540-5587|def _wait_for_extension_state_inactive(timeout_seconds: f...|
-|`gnome_install`|fn|pub|5600-5746|def gnome_install() -> None|
-|`gnome_uninstall`|fn|pub|5758-5828|def gnome_uninstall() -> None|
+|`_build_agy_quota_lines`|fn|priv|4100-4196|def _build_agy_quota_lines(result: ProviderResult) -> lis...|
+|`append_quota`|fn|pub|4126-4145|def append_quota(quota: dict, include_reset: bool = True)...|
+|`_build_deepseek_balance_lines`|fn|priv|4199-4273|def _build_deepseek_balance_lines(result: ProviderResult)...|
+|`_build_result_panel`|fn|priv|4276-4580|def _build_result_panel(name: ProviderName, result: Provi...|
+|`_format_billing_service_descriptions`|fn|priv|4583-4608|def _format_billing_service_descriptions(services: list[o...|
+|`_build_dual_window_section`|fn|priv|4611-4626|def _build_dual_window_section(window_label: str, detail_...|
+|`_build_dual_window_panel`|fn|priv|4629-4736|def _build_dual_window_panel(name: ProviderName, result_5...|
+|`_print_result`|fn|priv|4739-4761|def _print_result(name: ProviderName, result, label: str ...|
+|`_format_reset_duration`|fn|priv|4764-4777|def _format_reset_duration(seconds: float) -> str|
+|`_progress_bar_layout`|fn|priv|4780-4810|def _progress_bar_layout(percent: float, width: int) -> t...|
+|`_progress_bar`|fn|priv|4813-4835|def _progress_bar(percent: float, provider_name: Provider...|
+|`doctor`|fn|pub|4842-4895|def doctor() -> None|
+|`env`|fn|pub|4902-4908|def env() -> None|
+|`_expand_user_home_path`|fn|priv|4911-4921|def _expand_user_home_path(raw_path: str) -> str|
+|`setup`|fn|pub|4928-5311|def setup() -> None|
+|`login`|fn|pub|5327-5353|def login(provider: str | None) -> None|
+|`_login_copilot`|fn|priv|5356-5381|def _login_copilot() -> None|
+|`_login_geminiai`|fn|priv|5384-5406|def _login_geminiai() -> None|
+|`_select_login_error_providers`|fn|priv|5415-5442|def _select_login_error_providers() -> list[ProviderName]|
+|`_login_error_state_providers`|fn|priv|5445-5488|def _login_error_state_providers() -> None|
+|`_resolve_extension_target_dir`|fn|priv|5491-5510|def _resolve_extension_target_dir() -> Path|
+|`_validate_extension_metadata`|fn|priv|5513-5551|def _validate_extension_metadata(metadata_path: Path) -> ...|
+|`_resolve_extension_source_dir`|fn|priv|5554-5564|def _resolve_extension_source_dir() -> Path|
+|`_read_extension_state_token`|fn|priv|5567-5583|def _read_extension_state_token(info_stdout: str) -> str ...|
+|`_wait_for_extension_state_inactive`|fn|priv|5586-5633|def _wait_for_extension_state_inactive(timeout_seconds: f...|
+|`gnome_install`|fn|pub|5646-5792|def gnome_install() -> None|
+|`gnome_uninstall`|fn|pub|5804-5874|def gnome_uninstall() -> None|
 
 
 ---
@@ -2559,7 +2562,7 @@ tree renderer prefixes with the owner detail prefix.
 
 ---
 
-# extension.js | JavaScript | 3023L | 98 symbols | 9 imports | 71 comments
+# extension.js | JavaScript | 3028L | 98 symbols | 9 imports | 68 comments
 > Path: `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js`
 - @brief GNOME Shell panel extension for aibar metrics.
 - @details Collects usage JSON from the aibar CLI and renders provider-specific quota/cost cards in the GNOME panel popup.
@@ -2625,7 +2628,7 @@ complexity O(1). Space complexity O(1).
 resolving the identifier from the record field first and from the legacy
 `G`/`CG` label aliases (`AGY_LEGACY_LABEL_KEYS`) for cached payloads
 written before the model-family format, then sorts the known records into
-the canonical REQ-278 render order. Unrecognized records are preserved
+the window-paired REQ-278 render order. Unrecognized records are preserved
 unchanged at the end with their stored labels, and missing quota rows are
 never fabricated. Idempotent on already-canonical payloads. Time
 complexity O(Q log Q). Space complexity O(Q).
@@ -2826,7 +2829,7 @@ Space complexity O(1).
 - @satisfies REQ-119
 - @satisfies REQ-121
 
-### class `class AIBarIndicator extends PanelMenu.Button` : PanelMenu.Button (L818-2989)
+### class `class AIBarIndicator extends PanelMenu.Button` : PanelMenu.Button (L818-2994)
 - @brief Panel indicator widget that manages popup rendering and refresh lifecycle.
 - @brief Execute init.
 - @details Applies init logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects. @returns {any} Function return value.
@@ -2893,7 +2896,7 @@ Time O(1); space O(1).
   - @param {string} labelText Quota window label.
   - @return {Object<string, any>} Container, row, fill and label actors.
   - @satisfies REQ-187
-- fn `_populateProviderCard(card, providerName, data, statusEntry = null, freshnessState = null)` (L1501-2170)
+- fn `_populateProviderCard(card, providerName, data, statusEntry = null, freshnessState = null)` (L1502-2191)
   - @brief Execute populate provider card.
   - @details Projects provider payload and cached status into one card surface.
 Failed states render a strict block with `Status: FAIL` and `Reason: ...`
@@ -2933,6 +2936,7 @@ cost basis (`deepseek`) therefore never render the row, because
   - @satisfies REQ-155
   - @satisfies REQ-157
   - @satisfies REQ-168
+  - @satisfies REQ-278
   - @satisfies REQ-269
   - @satisfies REQ-270
   - @satisfies REQ-274
@@ -2940,30 +2944,30 @@ cost basis (`deepseek`) therefore never render the row, because
   - @satisfies REQ-276
   - @satisfies REQ-277
   - @satisfies REQ-252
-- fn `const statusError = (statusEntry && statusEntry.result === 'FAIL' && typeof statusEntry.error === 'string' && statusEntry.error.length > 0)` (L1525-1578)
-- fn `const retryAfterSeconds = (statusEntry && typeof statusEntry.retry_after_seconds !== 'undefined')` (L1533-1578)
-- fn `const quotaPercentage = (typeof quota.percentage === 'number' && Number.isFinite(quota.percentage)) ? quota.percentage : 0` (L1617-1629)
-- fn `const quotaPercentage = (typeof quota.percentage === 'number' && Number.isFinite(quota.percentage)) ? quota.percentage : 0` (L1680-1692)
-- fn `const updateWindowBar = (bar, pct, resetTime, useDays, allowResetPendingHint = true) =>` (L1722-1786)
-- fn `const setResetLabel = (baseText) =>` (L1728-1734)
-- fn `const showResetPendingHint = () =>` (L1741-1743)
-- fn `const configuredWindowLabel = (this._windowLabels && typeof this._windowLabels[providerName] === 'string' && this._windowLabels[providerName].length > 0)` (L1809-1858)
-- fn `const metricsCost = (supportsCostRow && metrics.cost !== null && metrics.cost !== undefined)` (L1926-1968)
-- fn `const deepseekRecord = (Array.isArray(raw.deepseek_balance_infos) && raw.deepseek_balance_infos.length > 0 && raw.deepseek_balance_infos[0] && typeof raw.deepseek_balance_infos[0] === 'object')` (L2001-2008)
-- fn `const deepseekValueText = (`${deepseekCurrency}${deepseekRowValue.toFixed(2)}`)` (L2022-2031)
-- fn `const requestCount = (metrics.requests !== null && metrics.requests !== undefined)` (L2038-2065)
-- fn `const inputTokens = (metrics.input_tokens !== null && metrics.input_tokens !== undefined)` (L2044-2065)
-- fn `const outputTokens = (metrics.output_tokens !== null && metrics.output_tokens !== undefined)` (L2050-2065)
-- fn `const openrouterCredits = (raw.openrouter_credits && typeof raw.openrouter_credits === 'object')` (L2100-2115)
-- fn `_startAutoRefresh()` (L2178-2190)
+- fn `const statusError = (statusEntry && statusEntry.result === 'FAIL' && typeof statusEntry.error === 'string' && statusEntry.error.length > 0)` (L1526-1579)
+- fn `const retryAfterSeconds = (statusEntry && typeof statusEntry.retry_after_seconds !== 'undefined')` (L1534-1579)
+- fn `const quotaPercentage = (typeof quota.percentage === 'number' && Number.isFinite(quota.percentage)) ? quota.percentage : 0` (L1618-1630)
+- fn `const quotaPercentage = (typeof quota.percentage === 'number' && Number.isFinite(quota.percentage)) ? quota.percentage : 0` (L1698-1713)
+- fn `const updateWindowBar = (bar, pct, resetTime, useDays, allowResetPendingHint = true) =>` (L1743-1807)
+- fn `const setResetLabel = (baseText) =>` (L1749-1755)
+- fn `const showResetPendingHint = () =>` (L1762-1764)
+- fn `const configuredWindowLabel = (this._windowLabels && typeof this._windowLabels[providerName] === 'string' && this._windowLabels[providerName].length > 0)` (L1830-1879)
+- fn `const metricsCost = (supportsCostRow && metrics.cost !== null && metrics.cost !== undefined)` (L1947-1989)
+- fn `const deepseekRecord = (Array.isArray(raw.deepseek_balance_infos) && raw.deepseek_balance_infos.length > 0 && raw.deepseek_balance_infos[0] && typeof raw.deepseek_balance_infos[0] === 'object')` (L2022-2029)
+- fn `const deepseekValueText = (`${deepseekCurrency}${deepseekRowValue.toFixed(2)}`)` (L2043-2052)
+- fn `const requestCount = (metrics.requests !== null && metrics.requests !== undefined)` (L2059-2086)
+- fn `const inputTokens = (metrics.input_tokens !== null && metrics.input_tokens !== undefined)` (L2065-2086)
+- fn `const outputTokens = (metrics.output_tokens !== null && metrics.output_tokens !== undefined)` (L2071-2086)
+- fn `const openrouterCredits = (raw.openrouter_credits && typeof raw.openrouter_credits === 'object')` (L2121-2136)
+- fn `_startAutoRefresh()` (L2199-2211)
   - @brief Execute start auto refresh.
   - @details Applies start auto refresh logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects.
   - @satisfies DES-006
-- fn `_refreshData(forceRefresh = false)` (L2198-2234)
+- fn `_refreshData(forceRefresh = false)` (L2219-2255)
   - @brief Execute refresh data.
   - @details Applies refresh data logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects; optionally appends `--force` to bypass CLI idle-time gating.
   - @param {boolean} forceRefresh When true, execute `aibar show --json --force`; otherwise execute `aibar show --json`.
-- fn `_parseOutput(output)` (L2256-2372)
+- fn `_parseOutput(output)` (L2277-2393)
   - @brief Execute parse output.
   - @details Parses CLI JSON output supporting canonical cache schema sections
 (`payload`, `status`, `freshness`, `extension`, `enabled_providers`).
@@ -2981,12 +2985,12 @@ labels.
   - @satisfies REQ-003
   - @satisfies REQ-118
   - @satisfies REQ-127
-- fn `const hasFreshnessSection = (json.freshness && typeof json.freshness === 'object' && !Array.isArray(json.freshness))` (L2288-2307)
-- fn `const extensionData = (json.extension && typeof json.extension === 'object' && !Array.isArray(json.extension))` (L2293-2307)
-- fn `_panelCostText(data)` (L2379-2390)
+- fn `const hasFreshnessSection = (json.freshness && typeof json.freshness === 'object' && !Array.isArray(json.freshness))` (L2309-2328)
+- fn `const extensionData = (json.extension && typeof json.extension === 'object' && !Array.isArray(json.extension))` (L2314-2328)
+- fn `_panelCostText(data)` (L2400-2411)
   - @brief Build short cost label text for panel status row.
   - @param {Object<string, any> | null} data Provider payload object.
-- fn `_panelBalanceText(data)` (L2402-2413)
+- fn `_panelBalanceText(data)` (L2423-2434)
   - @brief Build panel status token for DeepSeek monetary balance rendering.
   - @details DeepSeek exposes no usage percentage; the panel therefore renders
 the normalized `metrics.remaining` balance as `<currency_symbol><value>` so
@@ -2994,17 +2998,17 @@ the provider stays visible without entering the icon percentage aggregation.
   - @param {Object<string, any> | null} data DeepSeek provider payload object.
   - @satisfies REQ-248
   - @satisfies REQ-249
-- fn `_panelCopilotExtraCostText(data)` (L2423-2439)
+- fn `_panelCopilotExtraCostText(data)` (L2444-2460)
   - @brief Build panel status token for Copilot cost label rendering.
   - @details Uses payload `metrics.cost` as primary source and falls back to
 computed premium-request overage when metrics cost is unavailable.
   - @param {Object<string, any> | null} data Copilot provider payload object.
   - @satisfies REQ-118
-- fn `_updateIconColor(maxPercent)` (L2447-2482)
+- fn `_updateIconColor(maxPercent)` (L2468-2503)
   - @brief Update panel icon color and blink behavior from max usage percentage.
   - @param {number} maxPercent Maximum percentage rendered in panel status labels.
   - @satisfies REQ-069
-- fn `_updateUI()` (L2502-2908)
+- fn `_updateUI()` (L2523-2913)
   - @brief Execute update u i.
   - @details Applies update u i logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects.
 Resolves provider-window failure metadata from cache `status` section and forwards it
@@ -3020,8 +3024,8 @@ After card refresh, re-sizes the popup provider viewport to the visible card hei
   - @satisfies REQ-118
   - @satisfies REQ-120
   - @satisfies REQ-127
-- fn `const toPercent = (value) =>` (L2520-2525)
-- fn `const getPanelUsageValues = (providerName, data) =>` (L2546-2732)
+- fn `const toPercent = (value) =>` (L2541-2546)
+- fn `const getPanelUsageValues = (providerName, data) =>` (L2567-2737)
   - @brief Resolve panel icon threshold percentage inputs for one provider payload.
   - @details Returns `{primary, secondary[, max]}` percentages consumed by the
 `_updateUI(...)` panel aggregation. Provider sources: AGY reads
@@ -3040,36 +3044,36 @@ provider quotas Q. Space complexity O(1).
   - @satisfies REQ-139
   - @satisfies REQ-149
   - @satisfies REQ-170
-- fn `const statusEntry = (providerStatus && typeof providerStatus === 'object' && !Array.isArray(providerStatus) && windowKey && providerStatus[windowKey] && typeof providerStatus[windowKey] === 'object')` (L2881-2918)
+- fn `const statusEntry = (providerStatus && typeof providerStatus === 'object' && !Array.isArray(providerStatus) && windowKey && providerStatus[windowKey] && typeof providerStatus[windowKey] === 'object')` (L2886-2923)
   - @brief Execute handle error.
   - @details Sets panel label to `Err`, hides all percentage labels, clears panel summary label, and caps displayed error text to 40 characters.
   - @param {any} message Input parameter `message`. @returns {any} Function return value.
   - @satisfies REQ-018
-- fn `_handleError(message)` (L2918-2953)
+- fn `_handleError(message)` (L2923-2958)
   - @brief Execute handle error.
   - @details Sets panel label to `Err`, hides all percentage labels, clears panel
 summary label, and caps displayed error text to 40 characters.
   - @param {any} message Input parameter `message`.
   - @satisfies REQ-018
-- fn `_openTerminalWithCommand(command)` (L2961-2970)
+- fn `_openTerminalWithCommand(command)` (L2966-2975)
   - @brief Execute open terminal with command.
   - @details Applies open terminal with command logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects.
   - @param {any} command Input parameter `command`.
-- fn `destroy()` (L2977-2988)
+- fn `destroy()` (L2982-2993)
   - @brief Execute destroy.
   - @details Applies destroy logic for GNOME extension runtime behavior with deterministic UI and subprocess side effects.
 
-### class `export default class AIBarExtension extends Extension` : Extension (L2997-3023)
+### class `export default class AIBarExtension extends Extension` : Extension (L3002-3028)
 - @brief GNOME extension lifecycle adapter for AIBarIndicator registration.
 - @brief Execute enable.
 - @details Extends Extension (GNOME Shell 45+ API) to integrate with the extension lifecycle.
 Uses this.uuid (provided by the Extension base class) as the status-area key.
 - @details Instantiates AIBarIndicator and adds it to the GNOME panel status area. @returns {void}
 - @satisfies PRJ-004
-- fn `enable()` (L3003-3008)
+- fn `enable()` (L3008-3013)
   - @brief Execute enable.
   - @details Instantiates AIBarIndicator and adds it to the GNOME panel status area.
-- fn `disable()` (L3015-3022)
+- fn `disable()` (L3020-3027)
   - @brief Execute disable.
   - @details Destroys the AIBarIndicator and releases the panel status area slot.
 
@@ -3127,7 +3131,7 @@ Uses this.uuid (provided by the Extension base class) as the status-area key.
 |`_attachOverLimitActors`|fn||684-698|function _attachOverLimitActors(backgroundActor, fillActor)|
 |`_applyProgressSegmentRadii`|fn||716-746|function _applyProgressSegmentRadii(fillActor, markerActo...|
 |`_applyProgressFillGeometry`|fn||766-814|function _applyProgressFillGeometry(fillActor, background...|
-|`AIBarIndicator`|class||818-2989|class AIBarIndicator extends PanelMenu.Button|
+|`AIBarIndicator`|class||818-2994|class AIBarIndicator extends PanelMenu.Button|
 |`AIBarIndicator._init`|fn||825-848|_init()|
 |`AIBarIndicator._buildPanelButton`|fn||857-990|_buildPanelButton()|
 |`AIBarIndicator._buildPopupMenu`|fn||1002-1076|_buildPopupMenu()|
@@ -3139,41 +3143,41 @@ Uses this.uuid (provided by the Extension base class) as the status-area key.
 |`AIBarIndicator._updateProviderCard`|fn||1235-1248|_updateProviderCard(providerName, data, statusEntry = nul...|
 |`AIBarIndicator._createProviderCard`|fn||1258-1450|_createProviderCard(providerName)|
 |`AIBarIndicator.createWindowBar`|fn||1305-1351|const createWindowBar = (labelText) =>|
-|`AIBarIndicator._populateProviderCard`|fn||1501-2170|_populateProviderCard(card, providerName, data, statusEnt...|
-|`AIBarIndicator.statusError`|fn||1525-1578|const statusError = (statusEntry && statusEntry.result ==...|
-|`AIBarIndicator.retryAfterSeconds`|fn||1533-1578|const retryAfterSeconds = (statusEntry && typeof statusEn...|
-|`AIBarIndicator.quotaPercentage`|fn||1617-1629|const quotaPercentage = (typeof quota.percentage === 'num...|
-|`AIBarIndicator.quotaPercentage`|fn||1680-1692|const quotaPercentage = (typeof quota.percentage === 'num...|
-|`AIBarIndicator.updateWindowBar`|fn||1722-1786|const updateWindowBar = (bar, pct, resetTime, useDays, al...|
-|`AIBarIndicator.setResetLabel`|fn||1728-1734|const setResetLabel = (baseText) =>|
-|`AIBarIndicator.showResetPendingHint`|fn||1741-1743|const showResetPendingHint = () =>|
-|`AIBarIndicator.configuredWindowLabel`|fn||1809-1858|const configuredWindowLabel = (this._windowLabels && type...|
-|`AIBarIndicator.metricsCost`|fn||1926-1968|const metricsCost = (supportsCostRow && metrics.cost !== ...|
-|`AIBarIndicator.deepseekRecord`|fn||2001-2008|const deepseekRecord = (Array.isArray(raw.deepseek_balanc...|
-|`AIBarIndicator.deepseekValueText`|fn||2022-2031|const deepseekValueText = (`${deepseekCurrency}${deepseek...|
-|`AIBarIndicator.requestCount`|fn||2038-2065|const requestCount = (metrics.requests !== null && metric...|
-|`AIBarIndicator.inputTokens`|fn||2044-2065|const inputTokens = (metrics.input_tokens !== null && met...|
-|`AIBarIndicator.outputTokens`|fn||2050-2065|const outputTokens = (metrics.output_tokens !== null && m...|
-|`AIBarIndicator.openrouterCredits`|fn||2100-2115|const openrouterCredits = (raw.openrouter_credits && type...|
-|`AIBarIndicator._startAutoRefresh`|fn||2178-2190|_startAutoRefresh()|
-|`AIBarIndicator._refreshData`|fn||2198-2234|_refreshData(forceRefresh = false)|
-|`AIBarIndicator._parseOutput`|fn||2256-2372|_parseOutput(output)|
-|`AIBarIndicator.hasFreshnessSection`|fn||2288-2307|const hasFreshnessSection = (json.freshness && typeof jso...|
-|`AIBarIndicator.extensionData`|fn||2293-2307|const extensionData = (json.extension && typeof json.exte...|
-|`AIBarIndicator._panelCostText`|fn||2379-2390|_panelCostText(data)|
-|`AIBarIndicator._panelBalanceText`|fn||2402-2413|_panelBalanceText(data)|
-|`AIBarIndicator._panelCopilotExtraCostText`|fn||2423-2439|_panelCopilotExtraCostText(data)|
-|`AIBarIndicator._updateIconColor`|fn||2447-2482|_updateIconColor(maxPercent)|
-|`AIBarIndicator._updateUI`|fn||2502-2908|_updateUI()|
-|`AIBarIndicator.toPercent`|fn||2520-2525|const toPercent = (value) =>|
-|`AIBarIndicator.getPanelUsageValues`|fn||2546-2732|const getPanelUsageValues = (providerName, data) =>|
-|`AIBarIndicator.statusEntry`|fn||2881-2918|const statusEntry = (providerStatus && typeof providerSta...|
-|`AIBarIndicator._handleError`|fn||2918-2953|_handleError(message)|
-|`AIBarIndicator._openTerminalWithCommand`|fn||2961-2970|_openTerminalWithCommand(command)|
-|`AIBarIndicator.destroy`|fn||2977-2988|destroy()|
-|`AIBarExtension`|class||2997-3023|export default class AIBarExtension extends Extension|
-|`AIBarExtension.enable`|fn||3003-3008|enable()|
-|`AIBarExtension.disable`|fn||3015-3022|disable()|
+|`AIBarIndicator._populateProviderCard`|fn||1502-2191|_populateProviderCard(card, providerName, data, statusEnt...|
+|`AIBarIndicator.statusError`|fn||1526-1579|const statusError = (statusEntry && statusEntry.result ==...|
+|`AIBarIndicator.retryAfterSeconds`|fn||1534-1579|const retryAfterSeconds = (statusEntry && typeof statusEn...|
+|`AIBarIndicator.quotaPercentage`|fn||1618-1630|const quotaPercentage = (typeof quota.percentage === 'num...|
+|`AIBarIndicator.quotaPercentage`|fn||1698-1713|const quotaPercentage = (typeof quota.percentage === 'num...|
+|`AIBarIndicator.updateWindowBar`|fn||1743-1807|const updateWindowBar = (bar, pct, resetTime, useDays, al...|
+|`AIBarIndicator.setResetLabel`|fn||1749-1755|const setResetLabel = (baseText) =>|
+|`AIBarIndicator.showResetPendingHint`|fn||1762-1764|const showResetPendingHint = () =>|
+|`AIBarIndicator.configuredWindowLabel`|fn||1830-1879|const configuredWindowLabel = (this._windowLabels && type...|
+|`AIBarIndicator.metricsCost`|fn||1947-1989|const metricsCost = (supportsCostRow && metrics.cost !== ...|
+|`AIBarIndicator.deepseekRecord`|fn||2022-2029|const deepseekRecord = (Array.isArray(raw.deepseek_balanc...|
+|`AIBarIndicator.deepseekValueText`|fn||2043-2052|const deepseekValueText = (`${deepseekCurrency}${deepseek...|
+|`AIBarIndicator.requestCount`|fn||2059-2086|const requestCount = (metrics.requests !== null && metric...|
+|`AIBarIndicator.inputTokens`|fn||2065-2086|const inputTokens = (metrics.input_tokens !== null && met...|
+|`AIBarIndicator.outputTokens`|fn||2071-2086|const outputTokens = (metrics.output_tokens !== null && m...|
+|`AIBarIndicator.openrouterCredits`|fn||2121-2136|const openrouterCredits = (raw.openrouter_credits && type...|
+|`AIBarIndicator._startAutoRefresh`|fn||2199-2211|_startAutoRefresh()|
+|`AIBarIndicator._refreshData`|fn||2219-2255|_refreshData(forceRefresh = false)|
+|`AIBarIndicator._parseOutput`|fn||2277-2393|_parseOutput(output)|
+|`AIBarIndicator.hasFreshnessSection`|fn||2309-2328|const hasFreshnessSection = (json.freshness && typeof jso...|
+|`AIBarIndicator.extensionData`|fn||2314-2328|const extensionData = (json.extension && typeof json.exte...|
+|`AIBarIndicator._panelCostText`|fn||2400-2411|_panelCostText(data)|
+|`AIBarIndicator._panelBalanceText`|fn||2423-2434|_panelBalanceText(data)|
+|`AIBarIndicator._panelCopilotExtraCostText`|fn||2444-2460|_panelCopilotExtraCostText(data)|
+|`AIBarIndicator._updateIconColor`|fn||2468-2503|_updateIconColor(maxPercent)|
+|`AIBarIndicator._updateUI`|fn||2523-2913|_updateUI()|
+|`AIBarIndicator.toPercent`|fn||2541-2546|const toPercent = (value) =>|
+|`AIBarIndicator.getPanelUsageValues`|fn||2567-2737|const getPanelUsageValues = (providerName, data) =>|
+|`AIBarIndicator.statusEntry`|fn||2886-2923|const statusEntry = (providerStatus && typeof providerSta...|
+|`AIBarIndicator._handleError`|fn||2923-2958|_handleError(message)|
+|`AIBarIndicator._openTerminalWithCommand`|fn||2966-2975|_openTerminalWithCommand(command)|
+|`AIBarIndicator.destroy`|fn||2982-2993|destroy()|
+|`AIBarExtension`|class||3002-3028|export default class AIBarExtension extends Extension|
+|`AIBarExtension.enable`|fn||3008-3013|enable()|
+|`AIBarExtension.disable`|fn||3020-3027|disable()|
 
 
 ---
@@ -4078,31 +4082,31 @@ monthly web-search quota) usage/limit/remaining counters.
 | **CTN-017** | `src/aibar/aibar/cli.py:_enabled_provider_keys (L2273)`, `src/aibar/aibar/cli.py:_serialize_enabled_providers (L2293)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:save_runtime_config (L415)`, `src/aibar/aibar/config.py:resolve_enabled_providers (L433)` |
 | **CTN-020** | `src/aibar/aibar/__init__.py:PROGRAM_NAME (L16)`, `src/aibar/aibar/cli.py:_normalize_github_release_tag (L548)`, `src/aibar/aibar/cli.py:_fetch_github_latest_release (L630)`, `src/aibar/aibar/cli.py:_emit_version_option_release_report (L1267)` |
 | **DES-004** | `src/aibar/aibar/config.py:_sanitize_cache_payload (L294)`, `src/aibar/aibar/config.py:clean (L306)`, `src/aibar/aibar/config.py:save_cli_cache (L516)` |
-| **DES-006** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resetMenuItemFocusVisualState (L285)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_startAutoRefresh (L2178)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2256)` |
-| **PRJ-004** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:AIBarExtension (L2997)` |
-| **PRJ-008** | `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-002** | `src/aibar/aibar/cli.py:_project_next_reset (L2575)`, `src/aibar/aibar/cli.py:_apply_reset_projection (L2607)`, `src/aibar/aibar/cli.py:_build_cached_dual_window_results (L3100)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:_build_dual_window_section (L4565)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4583)` |
-| **REQ-003** | `src/aibar/aibar/cli.py:_serialize_results_payload (L1974)`, `src/aibar/aibar/cli.py:_empty_cache_document (L1992)`, `src/aibar/aibar/cli.py:_normalize_cache_document (L2007)`, `src/aibar/aibar/cli.py:_filter_idle_time_by_provider (L2237)`, `src/aibar/aibar/cli.py:_serialize_idle_time_state (L2310)`, `src/aibar/aibar/cli.py:_serialize_freshness_state (L2326)`, `src/aibar/aibar/cli.py:_serialize_extension_window_labels (L2366)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2256)` |
-| **REQ-005** | `src/aibar/aibar/cli.py:setup (L4882)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)` |
+| **DES-006** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resetMenuItemFocusVisualState (L285)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_startAutoRefresh (L2199)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2277)` |
+| **PRJ-004** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:AIBarExtension (L3002)` |
+| **PRJ-008** | `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-002** | `src/aibar/aibar/cli.py:_project_next_reset (L2575)`, `src/aibar/aibar/cli.py:_apply_reset_projection (L2607)`, `src/aibar/aibar/cli.py:_build_cached_dual_window_results (L3100)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:_build_dual_window_section (L4611)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4629)` |
+| **REQ-003** | `src/aibar/aibar/cli.py:_serialize_results_payload (L1974)`, `src/aibar/aibar/cli.py:_empty_cache_document (L1992)`, `src/aibar/aibar/cli.py:_normalize_cache_document (L2007)`, `src/aibar/aibar/cli.py:_filter_idle_time_by_provider (L2237)`, `src/aibar/aibar/cli.py:_serialize_idle_time_state (L2310)`, `src/aibar/aibar/cli.py:_serialize_freshness_state (L2326)`, `src/aibar/aibar/cli.py:_serialize_extension_window_labels (L2366)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2277)` |
+| **REQ-005** | `src/aibar/aibar/cli.py:setup (L4928)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)` |
 | **REQ-009** | `src/aibar/aibar/cli.py:RetrievalPipelineOutput (L285)`, `src/aibar/aibar/cli.py:_project_cached_window (L2390)`, `src/aibar/aibar/cli.py:_load_cached_results (L2446)`, `src/aibar/aibar/cli.py:_refresh_and_persist_cache_payload (L2824)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/cli.py:show (L3344)` |
 | **REQ-010** | `src/aibar/aibar/cli.py:_fixed_effective_window (L2351)`, `src/aibar/aibar/cli.py:_project_cached_window (L2390)` |
 | **REQ-011** | `src/aibar/aibar/cli.py:_next_utc_month_boundary (L1734)`, `src/aibar/aibar/cli.py:_fixed_effective_window (L2351)`, `src/aibar/aibar/cli.py:_project_cached_window (L2390)` |
-| **REQ-012** | `src/aibar/aibar/cli.py:_fixed_effective_window (L2351)`, `src/aibar/aibar/cli.py:_project_cached_window (L2390)`, `src/aibar/aibar/cli.py:_extract_copilot_extra_premium_cost (L3926)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
-| **REQ-017** | `src/aibar/aibar/cli.py:_serialize_extension_window_labels (L2366)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_providerSupportsApiCounters (L301)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_buildFallbackFreshnessState (L506)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resolveProviderFreshnessState (L540)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_applyBarWidths (L1085)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-018** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:statusEntry (L2881)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_handleError (L2918)` |
+| **REQ-012** | `src/aibar/aibar/cli.py:_fixed_effective_window (L2351)`, `src/aibar/aibar/cli.py:_project_cached_window (L2390)`, `src/aibar/aibar/cli.py:_extract_copilot_extra_premium_cost (L3926)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
+| **REQ-017** | `src/aibar/aibar/cli.py:_serialize_extension_window_labels (L2366)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_providerSupportsApiCounters (L301)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_buildFallbackFreshnessState (L506)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resolveProviderFreshnessState (L540)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_applyBarWidths (L1085)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-018** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:statusEntry (L2886)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_handleError (L2923)` |
 | **REQ-019** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_orderedEnabledProviderNames (L257)` |
-| **REQ-021** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2502)` |
+| **REQ-021** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2523)` |
 | **REQ-024** | `src/aibar/aibar/__main__.py (file)` |
-| **REQ-025** | `src/aibar/aibar/cli.py:_resolve_extension_source_dir (L5508)`, `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-026** | `src/aibar/aibar/cli.py:_resolve_extension_target_dir (L5445)`, `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-027** | `src/aibar/aibar/cli.py:_validate_extension_metadata (L5467)`, `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-028** | `src/aibar/aibar/cli.py:gnome_install (L5600)`, `src/aibar/aibar/cli.py:gnome_uninstall (L5758)` |
-| **REQ-029** | `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-030** | `src/aibar/aibar/cli.py:_validate_extension_metadata (L5467)`, `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-032** | `src/aibar/aibar/cli.py:_read_extension_state_token (L5521)`, `src/aibar/aibar/cli.py:_wait_for_extension_state_inactive (L5540)`, `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-034** | `src/aibar/aibar/cli.py:_next_utc_month_boundary (L1734)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_print_result (L4693)` |
-| **REQ-035** | `src/aibar/aibar/cli.py:_format_bright_white_bold (L3747)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4583)`, `src/aibar/aibar/cli.py:_print_result (L4693)` |
-| **REQ-036** | `src/aibar/aibar/cli.py:_build_cached_dual_window_results (L3100)`, `src/aibar/aibar/cli.py:_provider_supports_api_counters (L3618)`, `src/aibar/aibar/cli.py:_build_fail_panel_lines (L3902)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)` |
+| **REQ-025** | `src/aibar/aibar/cli.py:_resolve_extension_source_dir (L5554)`, `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-026** | `src/aibar/aibar/cli.py:_resolve_extension_target_dir (L5491)`, `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-027** | `src/aibar/aibar/cli.py:_validate_extension_metadata (L5513)`, `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-028** | `src/aibar/aibar/cli.py:gnome_install (L5646)`, `src/aibar/aibar/cli.py:gnome_uninstall (L5804)` |
+| **REQ-029** | `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-030** | `src/aibar/aibar/cli.py:_validate_extension_metadata (L5513)`, `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-032** | `src/aibar/aibar/cli.py:_read_extension_state_token (L5567)`, `src/aibar/aibar/cli.py:_wait_for_extension_state_inactive (L5586)`, `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-034** | `src/aibar/aibar/cli.py:_next_utc_month_boundary (L1734)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_print_result (L4739)` |
+| **REQ-035** | `src/aibar/aibar/cli.py:_format_bright_white_bold (L3747)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4629)`, `src/aibar/aibar/cli.py:_print_result (L4739)` |
+| **REQ-036** | `src/aibar/aibar/cli.py:_build_cached_dual_window_results (L3100)`, `src/aibar/aibar/cli.py:_provider_supports_api_counters (L3618)`, `src/aibar/aibar/cli.py:_build_fail_panel_lines (L3902)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)` |
 | **REQ-037** | `src/aibar/aibar/cli.py:_coerce_retry_after_seconds (L1794)`, `src/aibar/aibar/cli.py:_format_http_status_retry_line (L3878)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_buildHttpStatusRetryLabel (L461)` |
 | **REQ-038** | `src/aibar/aibar/cli.py:_update_idle_time_after_refresh (L2494)`, `src/aibar/aibar/cli.py:_refresh_and_persist_cache_payload (L2824)`, `src/aibar/aibar/cli.py:show (L3344)` |
 | **REQ-039** | `src/aibar/aibar/cli.py:RetrievalPipelineOutput (L285)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/config.py:remove_idle_time_file (L645)` |
@@ -4114,21 +4118,21 @@ monthly web-search quota) usage/limit/remaining counters.
 | **REQ-045** | `src/aibar/aibar/cli.py:RetrievalPipelineOutput (L285)`, `src/aibar/aibar/cli.py:_refresh_and_persist_cache_payload (L2824)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/config.py:save_cli_cache (L516)` |
 | **REQ-046** | `src/aibar/aibar/cli.py:RetrievalPipelineOutput (L285)`, `src/aibar/aibar/cli.py:_record_attempt_status (L2078)`, `src/aibar/aibar/cli.py:_load_cached_results (L2446)`, `src/aibar/aibar/cli.py:_refresh_and_persist_cache_payload (L2824)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/config.py:save_cli_cache (L516)` |
 | **REQ-047** | `src/aibar/aibar/cli.py:RetrievalPipelineOutput (L285)`, `src/aibar/aibar/cli.py:_refresh_and_persist_cache_payload (L2824)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/config.py:load_cli_cache (L457)`, `src/aibar/aibar/config.py:save_cli_cache (L516)` |
-| **REQ-049** | `src/aibar/aibar/cli.py:setup (L4882)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)` |
+| **REQ-049** | `src/aibar/aibar/cli.py:setup (L4928)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)` |
 | **REQ-050** | `src/aibar/aibar/config.py:resolve_currency_symbol (L484)`, `src/aibar/aibar/providers/base.py:UsageMetrics (L42)`, `src/aibar/aibar/providers/codex.py:_resolve_provider_currency (L26)`, `src/aibar/aibar/providers/copilot.py:_resolve_provider_currency (L28)`, `src/aibar/aibar/providers/openai_usage.py:_build_result (L193)` |
-| **REQ-051** | `src/aibar/aibar/cli.py:_format_bright_white_bold (L3747)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_print_result (L4693)`, `src/aibar/aibar/providers/base.py:UsageMetrics (L42)` |
+| **REQ-051** | `src/aibar/aibar/cli.py:_format_bright_white_bold (L3747)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_print_result (L4739)`, `src/aibar/aibar/providers/base.py:UsageMetrics (L42)` |
 | **REQ-052** | `src/aibar/aibar/providers/base.py:UsageMetrics (L42)` |
-| **REQ-053** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2502)`, `src/aibar/aibar/providers/base.py:UsageMetrics (L42)` |
-| **REQ-055** | `src/aibar/aibar/cli.py:setup (L4882)` |
-| **REQ-056** | `src/aibar/aibar/cli.py:setup (L4882)` |
-| **REQ-059** | `src/aibar/aibar/cli.py:setup (L4882)` |
-| **REQ-060** | `src/aibar/aibar/cli.py:_overlay_cached_failure_status (L2123)`, `src/aibar/aibar/cli.py:_load_cached_results (L2446)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)` |
+| **REQ-053** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2523)`, `src/aibar/aibar/providers/base.py:UsageMetrics (L42)` |
+| **REQ-055** | `src/aibar/aibar/cli.py:setup (L4928)` |
+| **REQ-056** | `src/aibar/aibar/cli.py:setup (L4928)` |
+| **REQ-059** | `src/aibar/aibar/cli.py:setup (L4928)` |
+| **REQ-060** | `src/aibar/aibar/cli.py:_overlay_cached_failure_status (L2123)`, `src/aibar/aibar/cli.py:_load_cached_results (L2446)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)` |
 | **REQ-061** | `src/aibar/aibar/cli.py:_overlay_cached_failure_status (L2123)` |
 | **REQ-062** | `src/aibar/aibar/cli.py:_provider_display_name (L3558)` |
 | **REQ-066** | `src/aibar/aibar/cli.py:_refresh_and_persist_cache_payload (L2824)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/config.py:LockAcquisitionTimeoutError (L129)`, `src/aibar/aibar/config.py:_ensure_app_config_dir (L139)`, `src/aibar/aibar/config.py:_lock_file_path (L232)`, `src/aibar/aibar/config.py:_blocking_file_lock (L245)`, `src/aibar/aibar/config.py:load_cli_cache (L457)`, `src/aibar/aibar/config.py:save_cli_cache (L516)`, `src/aibar/aibar/config.py:load_idle_time (L578)`, `src/aibar/aibar/config.py:save_idle_time (L609)`, `src/aibar/aibar/config.py:remove_idle_time_file (L645)` |
-| **REQ-067** | `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:_provider_panel_sort_key (L3575)`, `src/aibar/aibar/cli.py:_ordered_rendered_panels (L3591)`, `src/aibar/aibar/cli.py:_provider_panel_color_code (L3608)`, `src/aibar/aibar/cli.py:_strip_ansi_sequences (L3684)`, `src/aibar/aibar/cli.py:_visible_text_length (L3696)`, `src/aibar/aibar/cli.py:_ansi_ljust (L3708)`, `src/aibar/aibar/cli.py:_ansi_rjust (L3721)`, `src/aibar/aibar/cli.py:_is_right_aligned_panel_line (L3734)`, `src/aibar/aibar/cli.py:_wrap_panel_lines (L3760)`, `src/aibar/aibar/cli.py:_panel_content_width (L3785)`, `src/aibar/aibar/cli.py:_resolve_shared_panel_content_width (L3805)`, `src/aibar/aibar/cli.py:_emit_provider_panel (L3824)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4583)`, `src/aibar/aibar/cli.py:_print_result (L4693)` |
+| **REQ-067** | `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:_provider_panel_sort_key (L3575)`, `src/aibar/aibar/cli.py:_ordered_rendered_panels (L3591)`, `src/aibar/aibar/cli.py:_provider_panel_color_code (L3608)`, `src/aibar/aibar/cli.py:_strip_ansi_sequences (L3684)`, `src/aibar/aibar/cli.py:_visible_text_length (L3696)`, `src/aibar/aibar/cli.py:_ansi_ljust (L3708)`, `src/aibar/aibar/cli.py:_ansi_rjust (L3721)`, `src/aibar/aibar/cli.py:_is_right_aligned_panel_line (L3734)`, `src/aibar/aibar/cli.py:_wrap_panel_lines (L3760)`, `src/aibar/aibar/cli.py:_panel_content_width (L3785)`, `src/aibar/aibar/cli.py:_resolve_shared_panel_content_width (L3805)`, `src/aibar/aibar/cli.py:_emit_provider_panel (L3824)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4629)`, `src/aibar/aibar/cli.py:_print_result (L4739)` |
 | **REQ-068** | `src/aibar/aibar/cli.py:StartupPreflightGroup (L1576)`, `src/aibar/aibar/cli.py:format_epilog (L1586)`, `src/aibar/aibar/cli.py:main (L3301)` |
-| **REQ-069** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateIconColor (L2447)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2502)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2546)` |
+| **REQ-069** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateIconColor (L2468)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2523)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2567)` |
 | **REQ-070** | `src/aibar/aibar/cli.py:StartupReleaseCheckResponse (L316)`, `src/aibar/aibar/cli.py:_run_startup_update_preflight (L737)`, `src/aibar/aibar/cli.py:StartupPreflightGroup (L1576)`, `src/aibar/aibar/cli.py:format_epilog (L1586)`, `src/aibar/aibar/cli.py:main (L1606)` |
 | **REQ-071** | `src/aibar/aibar/cli.py:_run_startup_update_preflight (L737)`, `src/aibar/aibar/cli.py:_startup_force_ignore_idle_from_args (L824)` |
 | **REQ-072** | `src/aibar/aibar/cli.py:_save_startup_idle_state (L432)`, `src/aibar/aibar/cli.py:_run_startup_update_preflight (L737)` |
@@ -4138,11 +4142,11 @@ monthly web-search quota) usage/limit/remaining counters.
 | **REQ-076** | `src/aibar/aibar/cli.py:_resolve_upgrade_lifecycle_command (L945)`, `src/aibar/aibar/cli.py:_resolve_lifecycle_subprocess_env (L981)`, `src/aibar/aibar/cli.py:_execute_lifecycle_subprocess (L1010)`, `src/aibar/aibar/cli.py:_is_linux_runtime (L1094)`, `src/aibar/aibar/cli.py:_handle_upgrade_option (L1134)` |
 | **REQ-077** | `src/aibar/aibar/cli.py:_cleanup_startup_idle_state_artifacts (L463)`, `src/aibar/aibar/cli.py:_resolve_lifecycle_subprocess_env (L981)`, `src/aibar/aibar/cli.py:_execute_lifecycle_subprocess (L1010)`, `src/aibar/aibar/cli.py:_is_linux_runtime (L1094)`, `src/aibar/aibar/cli.py:_handle_uninstall_option (L1185)` |
 | **REQ-078** | `src/aibar/aibar/cli.py:_startup_idle_state_path (L349)`, `src/aibar/aibar/cli.py:_fetch_github_latest_release (L630)`, `src/aibar/aibar/cli.py:_run_startup_update_preflight (L737)`, `src/aibar/aibar/cli.py:_startup_force_ignore_idle_from_args (L824)`, `src/aibar/aibar/cli.py:_format_release_report_value (L1219)`, `src/aibar/aibar/cli.py:_emit_version_option_release_report (L1267)`, `src/aibar/aibar/cli.py:_handle_version_option (L1316)` |
-| **REQ-080** | `src/aibar/aibar/cli.py:gnome_uninstall (L5758)` |
-| **REQ-081** | `src/aibar/aibar/cli.py:_resolve_extension_target_dir (L5445)`, `src/aibar/aibar/cli.py:gnome_uninstall (L5758)` |
-| **REQ-082** | `src/aibar/aibar/cli.py:gnome_uninstall (L5758)` |
-| **REQ-083** | `src/aibar/aibar/cli.py:_resolve_extension_source_dir (L5508)` |
-| **REQ-084** | `src/aibar/aibar/cli.py:_format_local_datetime (L1685)`, `src/aibar/aibar/cli.py:_build_freshness_line (L1707)`, `src/aibar/aibar/cli.py:_filter_idle_time_by_provider (L2237)`, `src/aibar/aibar/cli.py:_serialize_freshness_state (L2326)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:_is_right_aligned_panel_line (L3734)`, `src/aibar/aibar/cli.py:_build_fail_panel_lines (L3902)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4583)` |
+| **REQ-080** | `src/aibar/aibar/cli.py:gnome_uninstall (L5804)` |
+| **REQ-081** | `src/aibar/aibar/cli.py:_resolve_extension_target_dir (L5491)`, `src/aibar/aibar/cli.py:gnome_uninstall (L5804)` |
+| **REQ-082** | `src/aibar/aibar/cli.py:gnome_uninstall (L5804)` |
+| **REQ-083** | `src/aibar/aibar/cli.py:_resolve_extension_source_dir (L5554)` |
+| **REQ-084** | `src/aibar/aibar/cli.py:_format_local_datetime (L1685)`, `src/aibar/aibar/cli.py:_build_freshness_line (L1707)`, `src/aibar/aibar/cli.py:_filter_idle_time_by_provider (L2237)`, `src/aibar/aibar/cli.py:_serialize_freshness_state (L2326)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:_is_right_aligned_panel_line (L3734)`, `src/aibar/aibar/cli.py:_build_fail_panel_lines (L3902)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4629)` |
 | **REQ-085** | `src/aibar/aibar/cli.py:_overlay_cached_failure_status (L2123)`, `src/aibar/aibar/cli.py:show (L3344)` |
 | **REQ-088** | `src/aibar/aibar/cli.py:_is_linux_runtime (L1094)`, `src/aibar/aibar/cli.py:_emit_non_linux_lifecycle_guidance (L1107)`, `src/aibar/aibar/cli.py:_handle_upgrade_option (L1134)`, `src/aibar/aibar/cli.py:_handle_uninstall_option (L1185)` |
 | **REQ-089** | `src/aibar/aibar/cli.py:_emit_non_linux_lifecycle_guidance (L1107)`, `src/aibar/aibar/cli.py:_handle_upgrade_option (L1134)`, `src/aibar/aibar/cli.py:_handle_uninstall_option (L1185)` |
@@ -4153,10 +4157,10 @@ monthly web-search quota) usage/limit/remaining counters.
 | **REQ-095** | `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:get_api_call_timeout_seconds (L661)` |
 | **REQ-096** | `src/aibar/aibar/config.py:RuntimeConfig (L50)` |
 | **REQ-097** | `src/aibar/aibar/cli.py:_fixed_effective_window (L2351)`, `src/aibar/aibar/cli.py:_project_cached_window (L2390)`, `src/aibar/aibar/cli.py:show (L3344)` |
-| **REQ-099** | `src/aibar/aibar/cli.py:_wait_for_extension_state_inactive (L5540)`, `src/aibar/aibar/cli.py:gnome_install (L5600)` |
-| **REQ-106** | `src/aibar/aibar/cli.py:_format_billing_service_descriptions (L4537)` |
+| **REQ-099** | `src/aibar/aibar/cli.py:_wait_for_extension_state_inactive (L5586)`, `src/aibar/aibar/cli.py:gnome_install (L5646)` |
+| **REQ-106** | `src/aibar/aibar/cli.py:_format_billing_service_descriptions (L4583)` |
 | **REQ-107** | `src/aibar/aibar/cli.py:_update_runtime_logging_flags (L1338)`, `src/aibar/aibar/cli.py:_handle_enable_log_option (L1371)`, `src/aibar/aibar/cli.py:_handle_disable_log_option (L1392)`, `src/aibar/aibar/cli.py:_handle_enable_debug_option (L1413)`, `src/aibar/aibar/cli.py:_handle_disable_debug_option (L1434)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:_runtime_log_flags (L170)` |
-| **REQ-108** | `src/aibar/aibar/cli.py:setup (L4882)` |
+| **REQ-108** | `src/aibar/aibar/cli.py:setup (L4928)` |
 | **REQ-109** | `src/aibar/aibar/cli.py:_update_runtime_logging_flags (L1338)`, `src/aibar/aibar/cli.py:_handle_enable_log_option (L1371)`, `src/aibar/aibar/cli.py:_handle_disable_log_option (L1392)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:_runtime_log_flags (L170)` |
 | **REQ-110** | `src/aibar/aibar/cli.py:_update_runtime_logging_flags (L1338)`, `src/aibar/aibar/cli.py:_handle_enable_debug_option (L1413)`, `src/aibar/aibar/cli.py:_handle_disable_debug_option (L1434)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:_runtime_log_flags (L170)` |
 | **REQ-111** | `src/aibar/aibar/cli.py:main (L1606)`, `src/aibar/aibar/config.py:_runtime_log_path (L159)`, `src/aibar/aibar/config.py:append_runtime_log_line (L187)` |
@@ -4164,48 +4168,48 @@ monthly web-search quota) usage/limit/remaining counters.
 | **REQ-113** | `src/aibar/aibar/cli.py:main (L1606)`, `src/aibar/aibar/config.py:append_runtime_log_separator (L213)` |
 | **REQ-114** | `src/aibar/aibar/cli.py:_provider_result_debug_summary (L2697)`, `src/aibar/aibar/cli.py:_extract_error_json_payload_for_debug_log (L2723)`, `src/aibar/aibar/cli.py:_append_provider_debug_runtime_log (L2745)`, `src/aibar/aibar/cli.py:_fetch_result (L2771)`, `src/aibar/aibar/config.py:append_runtime_log_line (L187)` |
 | **REQ-115** | `src/aibar/aibar/cli.py:_classify_provider_failure_log_category (L1847)`, `src/aibar/aibar/cli.py:_append_provider_failure_runtime_log (L1869)`, `src/aibar/aibar/cli.py:_extract_retry_after_for_failure_log (L1907)`, `src/aibar/aibar/cli.py:_retry_after_probe_payload (L1939)`, `src/aibar/aibar/cli.py:_fetch_result (L2771)` |
-| **REQ-116** | `src/aibar/aibar/cli.py:setup (L4882)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
-| **REQ-117** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resolveCopilotExtraPremiumCost (L318)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
-| **REQ-118** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resolveCopilotExtraPremiumCost (L318)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2256)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_panelCopilotExtraCostText (L2423)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2502)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
+| **REQ-116** | `src/aibar/aibar/cli.py:setup (L4928)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
+| **REQ-117** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resolveCopilotExtraPremiumCost (L318)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
+| **REQ-118** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_resolveCopilotExtraPremiumCost (L318)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2277)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_panelCopilotExtraCostText (L2444)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2523)`, `src/aibar/aibar/providers/copilot.py:_parse_response (L309)`, `src/aibar/aibar/providers/copilot.py:_coerce_float (L328)` |
 | **REQ-119** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_applyProgressFillGeometry (L766)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_buildPopupMenu (L1002)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_syncProviderViewportHeight (L1128)` |
-| **REQ-120** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:PROVIDER_VIEWPORT_MAX_HEIGHT_PX (L107)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_buildPopupMenu (L1002)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_syncProviderViewportHeight (L1128)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_switchToProvider (L1180)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2502)` |
+| **REQ-120** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:PROVIDER_VIEWPORT_MAX_HEIGHT_PX (L107)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_buildPopupMenu (L1002)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_syncProviderViewportHeight (L1128)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_switchToProvider (L1180)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2523)` |
 | **REQ-121** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:PROGRESS_ROUNDED_END_MIN_WIDTH_PX (L123)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_attachOverLimitActors (L684)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_applyProgressSegmentRadii (L716)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_applyProgressFillGeometry (L766)` |
-| **REQ-122** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_progress_bar_layout (L4734)`, `src/aibar/aibar/cli.py:_progress_bar (L4767)` |
-| **REQ-123** | `src/aibar/aibar/cli.py:_enabled_provider_keys (L2273)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:setup (L4882)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:resolve_enabled_providers (L433)` |
+| **REQ-122** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_progress_bar_layout (L4780)`, `src/aibar/aibar/cli.py:_progress_bar (L4813)` |
+| **REQ-123** | `src/aibar/aibar/cli.py:_enabled_provider_keys (L2273)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/cli.py:setup (L4928)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:resolve_enabled_providers (L433)` |
 | **REQ-124** | `src/aibar/aibar/cli.py:_filter_idle_time_by_provider (L2237)`, `src/aibar/aibar/cli.py:_enabled_provider_keys (L2273)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:resolve_enabled_providers (L433)` |
 | **REQ-125** | `src/aibar/aibar/cli.py:show (L3344)` |
 | **REQ-126** | `src/aibar/aibar/cli.py:_filter_cached_payload (L2178)`, `src/aibar/aibar/cli.py:_filter_idle_time_by_provider (L2237)`, `src/aibar/aibar/cli.py:_enabled_provider_keys (L2273)`, `src/aibar/aibar/cli.py:_serialize_enabled_providers (L2293)`, `src/aibar/aibar/cli.py:_serialize_extension_window_labels (L2366)`, `src/aibar/aibar/cli.py:retrieve_results_via_cache_pipeline (L2906)`, `src/aibar/aibar/cli.py:show (L3344)`, `src/aibar/aibar/config.py:RuntimeConfig (L50)`, `src/aibar/aibar/config.py:resolve_enabled_providers (L433)` |
-| **REQ-127** | `src/aibar/aibar/cli.py:_serialize_enabled_providers (L2293)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_normalizeEnabledProvidersSection (L211)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_filterProviderObjectByEnabledProviders (L232)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_switchToProvider (L1180)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2256)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2502)` |
-| **REQ-128** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_build_cli_usage_line (L3659)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4583)`, `src/aibar/aibar/cli.py:_print_result (L4693)`, `src/aibar/aibar/cli.py:_progress_bar (L4767)` |
-| **REQ-129** | `src/aibar/aibar/cli.py:_extract_copilot_extra_premium_cost (L3926)`, `src/aibar/aibar/cli.py:_build_copilot_extra_premium_cost_line (L3987)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4583)`, `src/aibar/aibar/cli.py:_print_result (L4693)` |
-| **REQ-130** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-131** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_build_cli_usage_line (L3659)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_print_result (L4693)` |
-| **REQ-132** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_build_cli_usage_line (L3659)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/cli.py:_print_result (L4693)` |
+| **REQ-127** | `src/aibar/aibar/cli.py:_serialize_enabled_providers (L2293)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_normalizeEnabledProvidersSection (L211)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_filterProviderObjectByEnabledProviders (L232)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_switchToProvider (L1180)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_parseOutput (L2277)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2523)` |
+| **REQ-128** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_build_cli_usage_line (L3659)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4629)`, `src/aibar/aibar/cli.py:_print_result (L4739)`, `src/aibar/aibar/cli.py:_progress_bar (L4813)` |
+| **REQ-129** | `src/aibar/aibar/cli.py:_extract_copilot_extra_premium_cost (L3926)`, `src/aibar/aibar/cli.py:_build_copilot_extra_premium_cost_line (L3987)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_build_dual_window_panel (L4629)`, `src/aibar/aibar/cli.py:_print_result (L4739)` |
+| **REQ-130** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-131** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_build_cli_usage_line (L3659)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_print_result (L4739)` |
+| **REQ-132** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_build_cli_usage_line (L3659)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/cli.py:_print_result (L4739)` |
 | **REQ-133** | `src/aibar/aibar/cli.py:_ordered_rendered_panels (L3591)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_orderedEnabledProviderNames (L257)` |
 | **REQ-134** | `src/aibar/aibar/providers/zai.py:ZaiProvider (L27)`, `src/aibar/aibar/providers/zai.py:QUOTA_URL (L41)` |
 | **REQ-135** | `src/aibar/aibar/providers/zai.py:__init__ (L47)`, `src/aibar/aibar/providers/zai.py:is_configured (L64)` |
 | **REQ-136** | `src/aibar/aibar/providers/zai.py:ZaiProvider (L27)`, `src/aibar/aibar/providers/zai.py:QUOTA_URL (L41)` |
 | **REQ-137** | `src/aibar/aibar/cli.py:_coerce_zai_quota_reset_at (L4019)`, `src/aibar/aibar/cli.py:_build_zai_quota_lines (L4052)` |
-| **REQ-139** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2546)` |
+| **REQ-139** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2567)` |
 | **REQ-140** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_build_zai_quota_lines (L4052)` |
 | **REQ-141** | `src/aibar/aibar/providers/zai.py:ZaiProvider (L27)`, `src/aibar/aibar/providers/zai.py:QUOTA_URL (L41)` |
 | **REQ-145** | `src/aibar/aibar/cli.py:_quota_reset_from_epoch_ms (L4003)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_setQuotaResetLabel (L187)` |
 | **REQ-148** | `src/aibar/aibar/config.py:RuntimeConfig (L50)` |
-| **REQ-149** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2502)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2546)` |
-| **REQ-155** | `src/aibar/aibar/cli.py:_provider_supports_api_counters (L3618)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
+| **REQ-149** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_updateUI (L2523)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2567)` |
+| **REQ-155** | `src/aibar/aibar/cli.py:_provider_supports_api_counters (L3618)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
 | **REQ-156** | `src/aibar/aibar/providers/base.py:UsageMetrics (L42)` |
-| **REQ-157** | `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
+| **REQ-157** | `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
 | **REQ-158** | `src/aibar/aibar/providers/agy.py:AntigravityProvider (L41)` |
 | **REQ-159** | `src/aibar/aibar/providers/agy.py:canonicalize_quota_records (L115)` |
 | **REQ-160** | `src/aibar/aibar/providers/agy.py:canonicalize_quota_records (L115)` |
 | **REQ-165** | `src/aibar/aibar/providers/agy.py:AntigravityProvider (L41)` |
 | **REQ-167** | `src/aibar/aibar/providers/agy.py:is_configured (L160)` |
-| **REQ-168** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_quota_reset_from_epoch_ms (L4003)`, `src/aibar/aibar/cli.py:_build_agy_quota_lines (L4100)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_setQuotaResetLabel (L187)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-170** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2546)` |
-| **REQ-172** | `src/aibar/aibar/cli.py:login (L5281)`, `src/aibar/aibar/cli.py:_select_login_error_providers (L5369)`, `src/aibar/aibar/cli.py:_login_error_state_providers (L5399)` |
-| **REQ-173** | `src/aibar/aibar/cli.py:login (L5281)`, `src/aibar/aibar/cli.py:_select_login_error_providers (L5369)` |
-| **REQ-174** | `src/aibar/aibar/cli.py:login (L5281)`, `src/aibar/aibar/cli.py:_login_error_state_providers (L5399)` |
-| **REQ-175** | `src/aibar/aibar/cli.py:login (L5281)`, `src/aibar/aibar/cli.py:_login_error_state_providers (L5399)` |
+| **REQ-168** | `src/aibar/aibar/cli.py:_should_render_cli_progress_bar (L3634)`, `src/aibar/aibar/cli.py:_quota_reset_from_epoch_ms (L4003)`, `src/aibar/aibar/cli.py:_build_agy_quota_lines (L4100)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_setQuotaResetLabel (L187)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-170** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:getPanelUsageValues (L2567)` |
+| **REQ-172** | `src/aibar/aibar/cli.py:login (L5327)`, `src/aibar/aibar/cli.py:_select_login_error_providers (L5415)`, `src/aibar/aibar/cli.py:_login_error_state_providers (L5445)` |
+| **REQ-173** | `src/aibar/aibar/cli.py:login (L5327)`, `src/aibar/aibar/cli.py:_select_login_error_providers (L5415)` |
+| **REQ-174** | `src/aibar/aibar/cli.py:login (L5327)`, `src/aibar/aibar/cli.py:_login_error_state_providers (L5445)` |
+| **REQ-175** | `src/aibar/aibar/cli.py:login (L5327)`, `src/aibar/aibar/cli.py:_login_error_state_providers (L5445)` |
 | **REQ-176** | `src/aibar/aibar/cli.py:_github_upgrade_requested_from_args (L845)`, `src/aibar/aibar/cli.py:_resolve_upgrade_lifecycle_command (L945)` |
 | **REQ-177** | `src/aibar/aibar/cli.py:_resolve_github_upgrade_lifecycle_command (L907)`, `src/aibar/aibar/cli.py:_resolve_upgrade_lifecycle_command (L945)`, `src/aibar/aibar/cli.py:_handle_upgrade_option (L1134)` |
 | **REQ-183** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js (file)` |
@@ -4263,28 +4267,28 @@ monthly web-search quota) usage/limit/remaining counters.
 | **REQ-239** | `src/aibar/aibar/providers/deepseek.py:DeepSeekProvider (L27)`, `src/aibar/aibar/providers/deepseek.py:BALANCE_URL (L42)` |
 | **REQ-240** | `src/aibar/aibar/providers/deepseek.py:__init__ (L45)`, `src/aibar/aibar/providers/deepseek.py:is_configured (L63)` |
 | **REQ-243** | `src/aibar/aibar/providers/deepseek.py:DeepSeekProvider (L27)`, `src/aibar/aibar/providers/deepseek.py:BALANCE_URL (L42)` |
-| **REQ-245** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4153)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)` |
-| **REQ-246** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4153)`, `src/aibar/aibar/cli.py:_build_result_panel (L4230)` |
-| **REQ-248** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_panelBalanceText (L2402)` |
-| **REQ-249** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_panelBalanceText (L2402)` |
+| **REQ-245** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4199)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)` |
+| **REQ-246** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4199)`, `src/aibar/aibar/cli.py:_build_result_panel (L4276)` |
+| **REQ-248** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_panelBalanceText (L2423)` |
+| **REQ-249** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_panelBalanceText (L2423)` |
 | **REQ-250** | `src/aibar/aibar/providers/deepseek.py:DeepSeekProvider (L27)`, `src/aibar/aibar/providers/deepseek.py:BALANCE_URL (L42)`, `src/aibar/aibar/providers/deepseek.py:get_config_help (L71)` |
-| **REQ-251** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4153)` |
-| **REQ-252** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4153)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
+| **REQ-251** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4199)` |
+| **REQ-252** | `src/aibar/aibar/cli.py:_build_deepseek_balance_lines (L4199)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
 | **REQ-254** | `src/aibar/aibar/cli.py:_run_post_upgrade_gnome_install (L1065)`, `src/aibar/aibar/cli.py:_handle_upgrade_option (L1134)` |
 | **REQ-255** | `src/aibar/aibar/cli.py:_resolve_installed_aibar_executable (L1043)`, `src/aibar/aibar/cli.py:_run_post_upgrade_gnome_install (L1065)`, `src/aibar/aibar/cli.py:_handle_upgrade_option (L1134)` |
 | **REQ-256** | `src/aibar/aibar/cli.py:_resolve_installed_aibar_executable (L1043)`, `src/aibar/aibar/cli.py:_run_post_upgrade_gnome_install (L1065)`, `src/aibar/aibar/cli.py:_handle_upgrade_option (L1134)` |
-| **REQ-257** | `src/aibar/aibar/cli.py:setup (L4882)` |
-| **REQ-261** | `src/aibar/aibar/cli.py:_login_geminiai (L5338)` |
-| **REQ-265** | `src/aibar/aibar/cli.py:_expand_user_home_path (L4865)` |
+| **REQ-257** | `src/aibar/aibar/cli.py:setup (L4928)` |
+| **REQ-261** | `src/aibar/aibar/cli.py:_login_geminiai (L5384)` |
+| **REQ-265** | `src/aibar/aibar/cli.py:_expand_user_home_path (L4911)` |
 | **REQ-267** | `src/aibar/aibar/cli.py:_emit_provider_panel (L3824)`, `src/aibar/aibar/config_cli.py:format_config_table (L541)`, `src/aibar/aibar/config_cli.py:render_cells (L572)` |
 | **REQ-268** | `src/aibar/aibar/cli.py:_emit_provider_panel (L3824)`, `src/aibar/aibar/config_cli.py:format_config_table (L541)`, `src/aibar/aibar/config_cli.py:render_cells (L572)` |
-| **REQ-269** | `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-270** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-273** | `src/aibar/aibar/cli.py:_build_result_panel (L4230)` |
-| **REQ-274** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-275** | `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-276** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-277** | `src/aibar/aibar/cli.py:_build_result_panel (L4230)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1501)` |
-| **REQ-278** | `src/aibar/aibar/cli.py:_build_agy_quota_lines (L4100)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:canonicalizeAgyQuotas (L150)`, `src/aibar/aibar/providers/agy.py:canonicalize_quota_records (L115)` |
+| **REQ-269** | `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-270** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-273** | `src/aibar/aibar/cli.py:_build_result_panel (L4276)` |
+| **REQ-274** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-275** | `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-276** | `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-277** | `src/aibar/aibar/cli.py:_build_result_panel (L4276)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)` |
+| **REQ-278** | `src/aibar/aibar/cli.py:_build_agy_quota_lines (L4100)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:canonicalizeAgyQuotas (L150)`, `src/aibar/aibar/gnome-extension/aibar@aibar.panel/extension.js:_populateProviderCard (L1502)`, `src/aibar/aibar/providers/agy.py:canonicalize_quota_records (L115)` |
 | **REQ-279** | `src/aibar/aibar/cli.py:_build_agy_quota_lines (L4100)` |
 | **TST-030** | `src/aibar/aibar/cli.py:_provider_panel_sort_key (L3575)` |

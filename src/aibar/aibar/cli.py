@@ -4099,20 +4099,15 @@ def _build_zai_quota_lines(result: ProviderResult) -> list[str]:
 
 def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
     """
-    @brief Build Antigravity usage rows followed by available reset countdowns.
-    @details Projects the `raw.agy_quotas` array into one
-    `<stored label> <progress_bar> <percent>%` row per quota after
-    reconciling the records through
-    `AntigravityProvider.canonicalize_quota_records(...)`, so cached payloads
-    written before the model-family label format render the canonical
-    REQ-278 render order with the REQ-159/REQ-160 model-family labels. The
-    generic `Usage:` prefix is intentionally omitted because
-    each stored label already carries the model-family description and the
-    quota window token (REQ-279). Quotas without a parseable percentage
-    normalize to `0.0%`. Rows delegate bar rendering to `_progress_bar(...)`
-    so Antigravity renders the standard fixed-width bracketed progress bar
-    like the other bar providers. Quota labels render verbatim (REQ-168) with
-    the round-trip-safe `quota_key` fallback and a `Quota` terminal fallback.
+    @brief Build window-paired Antigravity usage rows and reset countdowns.
+    @details Reconciles `raw.agy_quotas` through
+    `AntigravityProvider.canonicalize_quota_records(...)`, then renders
+    Gemini/Claude 5h rows, Gemini/Claude 7d rows, and `A 7d` last. Matching
+    future reset timestamps in a model pair produce one countdown after both
+    rows; otherwise each valid future countdown stays below its quota row.
+    Cached legacy labels remain canonicalized, the generic `Usage:` prefix is
+    omitted, and fixed-width AGY progress bars use verbatim labels. Complexity
+    O(Q log Q). Side effects: none.
     @param result {ProviderResult} Antigravity provider result.
     @return {list[str]} Ordered quota usage detail lines.
     @satisfies REQ-168
@@ -4127,9 +4122,8 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
 
     quotas = AntigravityProvider.canonicalize_quota_records(quotas)
     now = datetime.now(UTC)
-    for quota in quotas:
-        if not isinstance(quota, dict):
-            continue
+
+    def append_quota(quota: dict, include_reset: bool = True) -> None:
         label = (
             quota.get("label")
             or quota.get("quota_key")
@@ -4143,10 +4137,62 @@ def _build_agy_quota_lines(result: ProviderResult) -> list[str]:
             f"{label} {_progress_bar(percentage_value, ProviderName.AGY)}"
             f" {percentage_value:.1f}%"
         )
+        if not include_reset:
+            return
         reset_at = _quota_reset_from_epoch_ms(quota.get("reset_at_epoch_ms"))
         if reset_at is not None and reset_at > now:
             duration = _format_reset_duration((reset_at - now).total_seconds())
             lines.append(f"Resets in: {duration}")
+
+    quotas_by_key: dict[str, list[dict]] = {}
+    unkeyed_quotas: list[dict] = []
+    for quota in quotas:
+        if not isinstance(quota, dict):
+            continue
+        quota_key = quota.get("quota_key")
+        if isinstance(quota_key, str) and quota_key:
+            quotas_by_key.setdefault(quota_key, []).append(quota)
+        else:
+            unkeyed_quotas.append(quota)
+
+    quota_groups = (
+        ("gemini_five_hour", "claude_gpt_five_hour"),
+        ("gemini_weekly", "claude_gpt_weekly"),
+        ("argon_weekly",),
+    )
+    for quota_group in quota_groups:
+        grouped_quotas: list[dict] = []
+        for quota_key in quota_group:
+            grouped_quotas.extend(quotas_by_key.pop(quota_key, []))
+        if not grouped_quotas:
+            continue
+        if len(quota_group) == 2 and len(grouped_quotas) == 2:
+            first_reset = _quota_reset_from_epoch_ms(
+                grouped_quotas[0].get("reset_at_epoch_ms")
+            )
+            second_reset = _quota_reset_from_epoch_ms(
+                grouped_quotas[1].get("reset_at_epoch_ms")
+            )
+            if (
+                first_reset is not None
+                and first_reset == second_reset
+                and first_reset > now
+            ):
+                for quota in grouped_quotas:
+                    append_quota(quota, include_reset=False)
+                duration = _format_reset_duration(
+                    (first_reset - now).total_seconds()
+                )
+                lines.append(f"Resets in: {duration}")
+                continue
+        for quota in grouped_quotas:
+            append_quota(quota)
+
+    for remaining_quotas in quotas_by_key.values():
+        for quota in remaining_quotas:
+            append_quota(quota)
+    for quota in unkeyed_quotas:
+        append_quota(quota)
     return lines
 
 

@@ -47,15 +47,15 @@ const API_COUNTER_PROVIDERS = new Set(['openai', 'codex', 'geminiai']);
 const PROGRESS_BAR_PROVIDERS = new Set(['agy', 'openrouter', 'copilot', 'codex', 'zai']);
 const AGY_QUOTA_LABELS = Object.freeze([
     'Gemini Models Usage:   5h',
-    'Gemini Models Usage:   7d',
     'Claude and GPT models: 5h',
+    'Gemini Models Usage:   7d',
     'Claude and GPT models: 7d',
     'A 7d',
 ]);
 const AGY_QUOTA_KEY_ORDER = Object.freeze([
     'gemini_five_hour',
-    'gemini_weekly',
     'claude_gpt_five_hour',
+    'gemini_weekly',
     'claude_gpt_weekly',
     'argon_weekly',
 ]);
@@ -139,7 +139,7 @@ function _getProviderDisplayName(providerName) {
  * resolving the identifier from the record field first and from the legacy
  * `G`/`CG` label aliases (`AGY_LEGACY_LABEL_KEYS`) for cached payloads
  * written before the model-family format, then sorts the known records into
- * the canonical REQ-278 render order. Unrecognized records are preserved
+ * the window-paired REQ-278 render order. Unrecognized records are preserved
  * unchanged at the end with their stored labels, and missing quota rows are
  * never fabricated. Idempotent on already-canonical payloads. Time
  * complexity O(Q log Q). Space complexity O(Q).
@@ -1490,6 +1490,7 @@ class AIBarIndicator extends PanelMenu.Button {
      * @satisfies REQ-155
      * @satisfies REQ-157
      * @satisfies REQ-168
+     * @satisfies REQ-278
      * @satisfies REQ-269
      * @satisfies REQ-270
      * @satisfies REQ-274
@@ -1669,6 +1670,23 @@ class AIBarIndicator extends PanelMenu.Button {
             const agyBars = Array.isArray(card.agyQuotaBars) ? card.agyQuotaBars : [];
             const agyBarData = [];
             const agyProgressClass = _getProviderProgressClass('agy');
+            const sharedAgyResetLabels = new Map();
+            for (const [firstKey, secondKey] of [
+                ['gemini_five_hour', 'claude_gpt_five_hour'],
+                ['gemini_weekly', 'claude_gpt_weekly'],
+            ]) {
+                const firstQuota = agyQuotas.find(quota => quota.quota_key === firstKey);
+                const secondQuota = agyQuotas.find(quota => quota.quota_key === secondKey);
+                const resetMs = firstQuota && firstQuota.reset_at_epoch_ms;
+                if (
+                    Number.isFinite(resetMs) &&
+                    resetMs === (secondQuota && secondQuota.reset_at_epoch_ms) &&
+                    resetMs > Date.now()
+                ) {
+                    sharedAgyResetLabels.set(firstKey, null);
+                    sharedAgyResetLabels.set(secondKey, resetMs);
+                }
+            }
             for (let i = 0; i < agyBars.length; i++) {
                 const bar = agyBars[i];
                 const quota = agyQuotas[i];
@@ -1684,7 +1702,10 @@ class AIBarIndicator extends PanelMenu.Button {
                 bar.label.set_text(quotaLabel);
                 bar.pctLabel.set_text(`${quotaPercentage.toFixed(1)}%`);
                 bar.barFill.style_class = `aibar-progress-fill ${agyProgressClass}`;
-                _setQuotaResetLabel(bar.resetLabel, quota.reset_at_epoch_ms, 'Resets in:');
+                const resetMs = sharedAgyResetLabels.has(quota.quota_key)
+                    ? sharedAgyResetLabels.get(quota.quota_key)
+                    : quota.reset_at_epoch_ms;
+                _setQuotaResetLabel(bar.resetLabel, resetMs, 'Resets in:');
                 const pctValue = quotaPercentage;
                 GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
                     _applyProgressFillGeometry(bar.barFill, bar.barBg, pctValue);
@@ -2621,7 +2642,8 @@ class AIBarIndicator extends PanelMenu.Button {
                     let maxPct = null;
                     let fiveHourPct = null;
                     let weeklyPct = null;
-                    for (const quota of quotas) {
+                    const canonicalQuotas = canonicalizeAgyQuotas(quotas);
+                    for (const quota of canonicalQuotas) {
                         if (
                             quota &&
                             typeof quota.percentage === 'number' &&
@@ -2636,23 +2658,6 @@ class AIBarIndicator extends PanelMenu.Button {
                                 weeklyPct = quota.percentage;
                         }
                     }
-                    // Positional fallback mirrors the canonical AGY quota order
-                    // (Gemini Models 5h, Gemini Models 7d, ...) and the
-                    // index-based card bars.
-                    if (
-                        fiveHourPct === null &&
-                        quotas[0] &&
-                        typeof quotas[0].percentage === 'number' &&
-                        Number.isFinite(quotas[0].percentage)
-                    )
-                        fiveHourPct = quotas[0].percentage;
-                    if (
-                        weeklyPct === null &&
-                        quotas[1] &&
-                        typeof quotas[1].percentage === 'number' &&
-                        Number.isFinite(quotas[1].percentage)
-                    )
-                        weeklyPct = quotas[1].percentage;
                     return {
                         primary: toPercent(fiveHourPct),
                         secondary: toPercent(weeklyPct),
